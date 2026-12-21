@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -97,3 +97,7 @@ assert.equal(ui.blockSpread([],4),null)
 assert.deepEqual(ui.blockSpread([true,true,false,false,true].map(win=>({win})),2),{n:2,sd:0.5,low:0,high:1})
 assert.equal(ui.blockSpread([true,false,true,false].map(win=>({win})),2).sd,0)
 console.log('Consistency: partial blocks, insufficient data and known spread passed')
+const goals=ui.deckGoals([0,1,2,3,3].map((pos,i)=>({pos,turn:i+3,win:true,table:['A','B','C']})))
+assert.deepEqual(goals.map(x=>x[1]),[4,1,1])
+assert.deepEqual(ui.deckGoals([]).map(x=>x[1]),[0,0,0])
+console.log('Deck challenges: unique seats, repeated lineups, speed and empty state passed')

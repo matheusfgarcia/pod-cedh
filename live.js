@@ -749,7 +749,7 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
- handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+
+ handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+deckAchievements(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
@@ -848,4 +848,15 @@ function consistencyReport(list){
  const label='<details><summary>Consistency · blocks of '+labSize+'</summary>'
  if(!spread)return label+'<p>Need at least '+(labSize*2)+' games. Select a smaller block above or expand the period.</p></details>'
  return label+'<p>Win rate range · '+percent(spread.low,1)+' to '+percent(spread.high,1)+'</p><p>Standard deviation · '+(100*spread.sd).toFixed(1)+' pp</p><small>'+spread.n+' complete blocks, oldest first. Lower values mean less variation, not necessarily more wins. Incomplete blocks excluded.</small></details>'
+}
+
+function deckGoals(list){
+ const won=list.filter(x=>x.win)
+ const seats=new Set(won.map(x=>x.pos).filter(pos=>Number.isInteger(pos)&&pos>=0&&pos<=3))
+ const trios=tableGroups(won)
+ return [['Win from every seat',seats.size,4],['Win against five different lineups',trios.length,5],['Win on turn three or earlier',won.filter(x=>Number.isInteger(x.turn)&&x.turn>0&&x.turn<=3).length,1]]
+}
+function deckAchievements(list){
+ const goals=deckGoals(list)
+ return '<details><summary>Deck challenges · '+goals.filter(([,a,b])=>a>=b).length+'/'+goals.length+'</summary><small>Based on the selected period and deck. These do not change your public badges.</small>'+goals.map(([title,value,goal])=>'<p>'+title+' · <em>'+(value>=goal?'✓ Complete':value+'/'+goal)+'</em></p>').join('')+'</details>'
 }
