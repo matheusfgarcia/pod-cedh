@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -93,3 +93,7 @@ assert.deepEqual(ui.personalRecords([]),{streak:0,low:null,best:null})
 const r=ui.personalRecords([false,true,true,false,true,false,true,false,false,true,true].map((win,i)=>({win,m:i===4?4:null})))
 assert.deepEqual(r,{streak:2,low:4,best:{wins:6,first:2,last:11}})
 console.log('Personal records: streak, hand size and sliding window passed')
+assert.equal(ui.blockSpread([],4),null)
+assert.deepEqual(ui.blockSpread([true,true,false,false,true].map(win=>({win})),2),{n:2,sd:0.5,low:0,high:1})
+assert.equal(ui.blockSpread([true,false,true,false].map(win=>({win})),2).sd,0)
+console.log('Consistency: partial blocks, insufficient data and known spread passed')
