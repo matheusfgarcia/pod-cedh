@@ -447,3 +447,4 @@ dialog #inviteLink{font-size:16px;line-height:1.35;white-space:nowrap;overflow:h
 .deckLab details{margin:12px 0;padding:12px;background:#20292c;border-radius:10px}
 .deckLab summary{font-weight:600;cursor:pointer;color:#d4efa9;line-height:1.55}
 .deckLab details[open] summary{margin-bottom:12px}
+.turnRow{display:grid;grid-template-columns:48px minmax(0,1fr) 86px;gap:8px;align-items:center;margin:10px 0;font-size:14px}.turnRow meter{width:100%;accent-color:#c9fa82}
