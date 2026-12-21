@@ -1347,3 +1347,23 @@ function monthlyRecap(rows){
  }).join('')
  return '<section class="insight deckLab"><details><summary>Monthly recap</summary><small>Local calendar · Current filters · 7 points per win, 1 per draw. Win rate changes compare consecutive months only. Months may be partial.</small><div class="podHonors">'+entries+'</div></details></section>'
 }
+
+function gameImpact(game,history){
+ const seat=selfSeat(game)
+ if(!seat?.d)return '<p>No commander recorded for this game.</p>'
+ const key=cardKey(seat.d)
+ let n=0,wins=0,same=0,seatWins=0
+ for(const table of history){
+  const prev=selfSeat(table)
+  if(!prev?.d||!(prev.t<seat.t)||cardKey(prev.d)!==key)continue
+  n++
+  wins+=Number(prev.pos===prev.w)
+  if(prev.pos===seat.pos){same++;seatWins+=Number(prev.pos===prev.w)}
+ }
+ const win=Number(seat.pos===seat.w)
+ const rate=(w,n)=>n?percent(w,n)+' ('+w+'/'+n+')':'First game'
+ return '<p><strong>'+e(canon(seat.d))+'</strong> · '+(win?'Win · +7':seat.w===-1?'Draw · +1':'Loss · +0')+' pts</p>'+
+ '<p>Deck · '+rate(wins,n)+' → '+rate(wins+win,n+1)+'</p>'+
+ '<p>Seat '+(seat.pos+1)+' · '+rate(seatWins,same)+' → '+rate(seatWins+win,same+1)+'</p>'+
+ '<small>Win rate before and after this game. All sources, only earlier timestamps in your history.</small>'
+}
