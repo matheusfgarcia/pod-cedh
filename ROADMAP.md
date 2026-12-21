@@ -1,0 +1,40 @@
+# Pod cEDH · Roadmap
+
+A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main. O [ambiente de teste](https://podcedhteste.vercel.app) acompanha staging e usa 48 partidas fictícias. Uma funcionalidade em teste só passa para main após validação e aprovação. Criar uma branch e um PR por funcionalidade. Manter as branches para histórico.
+
+## 1 · Preservação dos dados
+
+- Concluído — recuperação do código e exportação privada das tabelas D1 e pod.
+- Pendente — agendar backups privados e testar a restauração numa base isolada. A exportação das linhas não inclui toda a configuração de autenticação.
+
+## 2 · Infraestrutura
+
+- Produção — GitHub, Vercel, Supabase e login Google no domínio sem hífen.
+- Em teste — prévias Vercel isoladas, sem gravações ou acesso à base de produção.
+- Pendente — base de testes persistente, com contas fictícias e credenciais próprias.
+
+## 3 · Estatísticas
+
+- Em teste — commander por posição, [matchups](https://github.com/matheusfgarcia/pod-cedh/pull/1) e [evolução por blocos de partidas](https://github.com/matheusfgarcia/pod-cedh/pull/2).
+- Pendente — mãos iniciais por posição, turnos de vitória, composições de mesa e comparação direta de jogadores.
+
+## 4 · Competitividade
+
+- Pendente — temporadas, conquistas, recordes e consistência.
+- Proposta — validar regras de Elo para quatro jogadores antes de atribuir classificações oficiais.
+
+## 5 · Integrações
+
+- Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Melhorar o importador Moxfield, versões de listas e sincronização de torneios.
+
+## 6 · Torneios
+
+- Pendente — criação, inscrições, emparelhamento, rondas, classificação e playoffs. Confirmar o regulamento antes de jogos oficiais.
+
+## 7 · Experiência móvel
+
+- Pendente — melhorar navegação e instalação da PWA, validar a recuperação offline e oferecer notificações opcionais.
+
+## Verificação
+
+Executar sh build.sh, node test.mjs, node test-history.mjs, VERCEL_ENV=preview node export.mjs e VERCEL_ENV=preview node test-preview.mjs. Verificar a prévia da branch e a publicação de staging após o merge. Manter backups, credenciais e dados pessoais fora do repositório.
