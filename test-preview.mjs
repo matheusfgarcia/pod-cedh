@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -113,3 +113,11 @@ assert.deepEqual(versions.map(x=>x.n),[8,8])
 assert.equal(versions[0].title,'Revision')
 assert.deepEqual(ui.versionRows('not-a-deck'),[])
 console.log('Version history: exact list scope and chronological order passed')
+const roster=Array.from({length:8},(_,i)=>'Player '+i).join('\n')
+const sim=ui.makeEvent('Test',roster,3)
+assert.equal(sim.names.length,8)
+assert.throws(()=>ui.makeEvent('Test','A\na\nB\nC',3))
+assert.throws(()=>ui.makeEvent('Test','A\nB\nC',1))
+ui.eventScreen()
+assert.match(pick('main').innerHTML,/Register players/)
+console.log('Simulated registration, names, duplicates and pod sizes passed')
