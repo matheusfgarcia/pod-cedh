@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -205,3 +205,19 @@ for(const columns of [2,3,4,5]){
  assert.equal(cells[columns].dataset.caption,'Column '+columns)
 }
 console.log('Mobile profile: section state, labels and variable table widths passed')
+const wrapSimulation=event=>JSON.parse(JSON.stringify({format:'pod-sim-v1',event}))
+for(const event of [practice,sim,ui.makeEvent('Empty',roster,1)]){
+ const restored=ui.restoreSimulation(wrapSimulation(event))
+ assert.deepEqual(restored,event)
+ assert.deepEqual(ui.simRank(restored),ui.simRank(event))
+}
+for(const change of [
+ x=>x.format='unknown',x=>x.event.history[0][0].pod.reverse(),
+ x=>x.event.history[0][0].winner=99,x=>x.event.champion=-1,
+ x=>x.event.replays=-5,x=>x.event.names[0]='A\nB'
+]){
+ const invalid=wrapSimulation(sim)
+ change(invalid)
+ assert.throws(()=>ui.restoreSimulation(invalid))
+}
+console.log('Tournament backups: 3 round trips and 6 invalid inputs passed')
