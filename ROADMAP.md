@@ -1,0 +1,54 @@
+# Pod cEDH · Roadmap
+
+A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main. O [ambiente de teste](https://podcedhteste.vercel.app) acompanha staging e usa 48 partidas fictícias. Uma funcionalidade em teste só passa para main após validação e aprovação. Criar uma branch e um PR por funcionalidade. Manter as branches para histórico.
+
+## 1 · Preservação dos dados
+
+- Concluído — recuperação do código e exportação privada das tabelas D1 e pod.
+- Pendente — agendar backups privados e testar a restauração numa base isolada. A exportação das linhas não inclui toda a configuração de autenticação.
+
+## 2 · Infraestrutura
+
+- Produção — GitHub, Vercel, Supabase e login Google no domínio sem hífen.
+- Em teste — prévias Vercel isoladas, sem gravações ou acesso à base de produção.
+- Pendente — base de testes persistente, com contas fictícias e credenciais próprias.
+
+## 3 · Estatísticas
+
+- Em teste — commander por posição, [matchups](https://github.com/matheusfgarcia/pod-cedh/pull/1) e [evolução por blocos de partidas](https://github.com/matheusfgarcia/pod-cedh/pull/2).
+- Em teste — mãos iniciais por posição e média de mulligans.
+- Em teste — mediana, distribuição e melhor turno de vitória.
+- Em teste — resultados por trio adversário.
+- Em teste — comparação entre jogadores em partidas partilhadas.
+
+## 4 · Competitividade
+
+- Em teste — temporadas trimestrais em UTC com 7 pontos por vitória e 1 por empate.
+- Em teste — recordes por commander e período.
+- Em teste — consistência por blocos completos de partidas.
+- Em teste — três desafios por commander calculados a partir dos filtros, sem gravar distintivos públicos.
+- Experiência no simulador — Elo inicial de 1500, K de 32 dividido por três por confronto, apenas vencedor contra adversários ou todos os pares em caso de empate. Não afeta qualificação. Regras oficiais por aprovar.
+
+## 5 · Integrações
+
+- Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Rever sincronização de torneios.
+- Em teste — histórico de versões por lista com resultados e data da última partida.
+- Em teste — verificação local de até 20 links do Moxfield, com deteção de duplicados.
+
+## 6 · Torneios
+
+- Simulador em teste — criação e inscrições locais de 4 a 64 jogadores fictícios em múltiplos de quatro.
+- Em teste — emparelhamento, rotação de lugares, rondas e resultados.
+- Em teste — classificação simulada com 7 pontos por vitória, 1 por empate e desempate por vitórias e ordem de inscrição.
+- Em teste — mesa final dos quatro primeiros, repetição após empate e registo do campeão. Confirmar o regulamento antes de jogos oficiais.
+
+## 7 · Experiência móvel
+
+- Em teste — painéis móveis, tabelas com deslocamento e alvos de toque maiores.
+- Em teste — recuperação da interface dos atalhos sem rede. A sincronização de partidas exige ligação.
+- Em teste — botão de instalação e instruções para iOS, Android e computador.
+- Em teste — alerta local opcional de sincronização concluída com a aplicação aberta. Validar permissões e entrega num dispositivo real.
+
+## Verificação
+
+Executar sh build.sh, node test.mjs, node test-history.mjs, VERCEL_ENV=preview node export.mjs e VERCEL_ENV=preview node test-preview.mjs. Verificar a prévia da branch e a publicação de staging após o merge. Manter backups, credenciais e dados pessoais fora do repositório.

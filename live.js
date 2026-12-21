@@ -131,7 +131,7 @@ let flushing=false
 async function retryGames(){
 if(!me||me.id==='demo'||!navigator.onLine||flushing||!outbox().length)return
 flushing=true
-try{for(let q of outbox())await sendGame(q);notice='Saved pending games';await load()}
+try{for(let q of outbox())await sendGame(q);notice='Saved pending games';if(!outbox().length)void sendSyncAlert();await load()}
 catch(err){notice=err.message;if($('#outbox'))$('#outbox').textContent=err.message+' · Review pending games'}
 finally{flushing=false}
 }
@@ -635,13 +635,30 @@ function selectInviteLink(){
  selection.removeAllRanges();selection.addRange(range)
  $('#copyInvite').textContent='Link selected · Copy manually'
 }
+function seasonBounds(value){
+ const found=/^(\d{4})-Q([1-4])$/.exec(value)
+ if(!found)return null
+ const year=Number(found[1]),month=(Number(found[2])-1)*3
+ return {since:Date.UTC(year,month,1),until:Date.UTC(year,month+3,1)}
+}
+function seasonCard(c){
+ if(!seasonBounds(communityPeriod))return ''
+ const sorted=c.player.filter(x=>x.total>0).sort((a,b)=>b.points-a.points||b.wins-a.wins||a.name.localeCompare(b.name))
+ const rows=sorted.map((x,i)=>{
+ const rank=sorted.findIndex(y=>y.points===x.points&&y.wins===x.wins)+1
+ return '<tr><th scope="row">'+rank+'. '+e(x.name)+'</th><td>'+x.total+'</td><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>'
+ })
+ return '<section class="insight deckLab"><h3>Season '+e(communityPeriod)+'</h3><small>Calendar quarter · UTC · 7 per win, 1 per draw. Ties use wins, then share rank. All active players.</small>'+(rows.length?'<div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>Games</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p>No games this quarter.</p>')+'</section>'
+}
 function communityBounds(){
+ if(seasonBounds(communityPeriod))return seasonBounds(communityPeriod)
  if(['30','90','365'].includes(communityPeriod))return {since:Date.now()-Number(communityPeriod)*86400000,until:Date.now()+1}
  return periodBounds(communityPeriod)
 }
 function communityControls(c){
  const years=[...new Set([new Date().getFullYear(),...(c.years||[])])].sort((a,b)=>b-a)
- const options=[['last','Last month'],...years.map(y=>[String(y),String(y)]),['all','All time'],['30','Last 30 days'],['90','Last 90 days'],['365','Last 365 days']]
+ const quarters=years.flatMap(y=>[4,3,2,1].map(q=>y+'-Q'+q)).filter(k=>seasonBounds(k).since<=Date.now())
+ const options=[['last','Last month'],...quarters.map(k=>[k,'Season '+k]),...years.map(y=>[String(y),String(y)]),['all','All time'],['30','Last 30 days'],['90','Last 90 days'],['365','Last 365 days']]
  return `<section class="intro metaHeader"><div><span class=eyebrow>Pod cEDH · Community</span><h2>Metagame</h2></div><div class=metaFilters><label>Period<select onchange="communityPeriod=this.value;communityLimit=15;requestCommunity()">${options.map(([k,label])=>opt(k,label,communityPeriod)).join('')}</select></label><label>Min. games<select onchange="communityMin=+this.value;communityScreen()">${[1,3,5,10,20].map(n=>opt(n,n,communityMin)).join('')}</select></label></div></section>`
 }
 function playerLeaders(c){
@@ -649,4 +666,414 @@ function playerLeaders(c){
  return `<div class=playerLeaders><div class=formHead><h3>Best player</h3><button onclick="communityMode='player';communitySort='avg';communityLimit=15;communityTerm='';communityScreen();document.getElementById('metaRanks').scrollIntoView()">Player rankings ↓</button></div>
  <small>Points per game · Minimum ${communityMin} games · More games break ties</small>
  ${top.length?`<div class=leaderGrid>${top.map((x,i)=>`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')"><span>${i===0?icon(4):'#'+(i+1)}</span><div><strong>${e(x.name)}</strong><small>${x.total} games · ${x.wins} W · ${x.draws} D · ${x.total-x.wins-x.draws} L</small></div><div><b>${x.avg.toFixed(2)}</b><small>pts/game</small></div></a>`).join('')}</div>`:'<p>No player meets the minimum. Try fewer games or a longer period.</p>'}</div>`
+}
+
+function seatMatrix(rows){
+ const groups=new Map()
+ for(const row of rows){
+  if(!Number.isInteger(row.pos)||row.pos<0||row.pos>3)continue
+  const name=canon(row.commander||'No deck')
+  if(!groups.has(name))groups.set(name,{name,total:0,wins:0,seats:Array.from({length:4},()=>({total:0,wins:0}))})
+  const group=groups.get(name)
+  for(const item of [group,group.seats[row.pos]]){
+   item.total+=Number(row.total)
+   item.wins+=Number(row.wins)
+  }
+ }
+ return [...groups.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name))
+}
+function seatComparison(rows){
+ const groups=seatMatrix(rows)
+ if(!groups.length)return ''
+ const cell=x=>!x.total?'<td aria-label="No games">—</td>':'<td class="'+(x.total<3?'few':x.wins/x.total>.25?'above':'')+'"><b>'+percent(x.wins,x.total)+'</b><small>'+x.wins+'/'+x.total+'</small></td>'
+ return '<section class="insight crossSeats"><h3>Commander by seat</h3><small>Win rate · wins / games · draws count as games</small><div class="matrixScroll" tabindex="0"><table aria-label="Commander win rates by seat"><thead><tr><th>Commander</th>'+[1,2,3,4].map(i=>'<th>Seat '+i+'</th>').join('')+'<th>All</th></tr></thead><tbody>'+groups.map(g=>'<tr><th scope="row">'+e(g.name)+'</th>'+g.seats.map(cell).join('')+cell(g)+'</tr>').join('')+'</tbody></table></div><small>Green: above 25% with 3+ games. Muted: fewer than 3 games. Dash: no games.</small></section>'
+}
+
+function deckSample(list,filter){
+ const sample=[]
+ for(const g of list){
+  const you=selfSeat(g)
+  if(!you?.d||filter&&cardKey(you.d)!==cardKey(filter))continue
+  const opponents=new Map()
+  for(const seat of g)if(seat!==you&&seat.d)opponents.set(cardKey(seat.d),canon(seat.d))
+  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,rivals:g.filter(s=>s!==you&&s.id).map(s=>({id:s.id,name:s.n,win:s.pos===s.w})),table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
+ }
+ return sample.sort((a,b)=>a.time-b.time)
+}
+function deckNumbers(list){
+ const n=list.length,w=list.filter(x=>x.win).length,d=list.filter(x=>x.draw).length
+ return {n,w,d,rate:n?w/n:null}
+}
+function deckOpponents(list){
+ const byName=new Map()
+ const known=deckNumbers(list.filter(x=>x.known))
+ for(const row of list)for(const [id,name] of row.opponents){
+  if(!byName.has(id))byName.set(id,{name,with:[],complete:[]})
+  const entry=byName.get(id)
+  entry.with.push(row)
+  if(row.known)entry.complete.push(row)
+ }
+ return [...byName.values()].map(item=>{
+  const yes=deckNumbers(item.with),seen=deckNumbers(item.complete)
+  const n=known.n-seen.n,w=known.w-seen.w
+  return {name:item.name,yes,no:{n,w,rate:n?w/n:null}}
+ }).sort((a,b)=>b.yes.n-a.yes.n||a.name.localeCompare(b.name))
+}
+function deckBlocks(list,size){
+ const out=[]
+ for(let i=0;i<list.length;i+=size){
+  const batch=list.slice(i,i+size)
+  out.push({...deckNumbers(batch),first:i+1,last:i+batch.length})
+ }
+ return out
+}
+let labRows=[],labDecks=[],labIndex=0,labSize=4
+function deckLab(matches,filter){
+ labRows=deckSample(matches,filter)
+ if(!labRows.length)return ''
+ labDecks=[...new Map(labRows.map(x=>[x.deck,x.name]))]
+ labIndex=0
+ return '<section class="insight deckLab"><h3>Deck performance</h3><label>Commander<select id="labPicker" onchange="labIndex=this.selectedIndex;refreshLab()">'+labDecks.map(([,name])=>'<option>'+e(name)+'</option>').join('')+'</select></label><div id="labResults">'+labResults()+'</div></section>'
+}
+function refreshLab(){$('#labResults').innerHTML=labResults()}
+function labResults(){
+ const list=labRows.filter(x=>x.deck===labDecks[labIndex][0]),stats=deckNumbers(list)
+ const groups=deckBlocks(list,labSize),opponents=deckOpponents(list)
+ const cell=x=>x.n?'<b>'+percent(x.w,x.n)+'</b><small>'+x.w+'/'+x.n+'</small>':'—'
+ const bars=groups.slice(-10).map(x=>'<div><b>'+percent(x.w,x.n)+'</b><div class="labTrack"><i style="height:'+100*x.rate+'%"></i></div><small>'+x.first+'–'+x.last+'</small><small>'+x.w+'/'+x.n+'</small></div>').join('')
+ const body=opponents.map(x=>{
+  const diff=x.no.n?Math.round(100*(x.yes.rate-x.no.rate)):null
+  const limited=x.yes.n<3||x.no.n<3
+  return '<tr><th scope="row">'+e(x.name)+(limited?'<small>Small sample</small>':'')+'</th><td>'+cell(x.yes)+'</td><td>'+cell(x.no)+'</td><td class="'+(!limited&&diff>0?'above':'')+'">'+(diff===null?'—':(diff>0?'+':'')+diff+' pp')+'</td></tr>'
+ }).join('')
+ return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
+ '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
+ '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
+ handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+deckAchievements(list)+
+ '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll" tabindex="0"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
+}
+
+function handReport(list){
+ const known=list.filter(x=>Number.isInteger(x.m)&&x.m>=0&&x.m<=8)
+ const groups=[...new Set(known.map(x=>x.m))].sort((a,b)=>a-b)
+ const lines=groups.map(m=>{
+  const set=known.filter(x=>x.m===m)
+  const cells=[0,1,2,3,null].map(pos=>{
+   const {w,n}=deckNumbers(pos===null?set:set.filter(x=>x.pos===pos))
+   return '<td>'+(n?percent(w,n)+'<small>'+w+'/'+n+'</small>':'—')+'</td>'
+  })
+  return '<tr><th scope="row">'+e(keep(m))+'</th>'+cells.join('')+'</tr>'
+ })
+ const mean=known.length?(known.reduce((sum,x)=>sum+x.m,0)/known.length).toFixed(2):'—'
+ return '<details><summary>Opening hands · '+known.length+'/'+list.length+' recorded</summary><p>Mean mulligans: '+mean+'</p>'+(lines.length?'<div class="matrixScroll" tabindex="0"><table><thead><tr><th>Keep</th><th>Seat 1</th><th>Seat 2</th><th>Seat 3</th><th>Seat 4</th><th>All</th></tr></thead><tbody>'+lines.join('')+'</tbody></table></div><small>Wins / games. The second seven includes a free mulligan. Missing hands excluded.</small>':'<small>No opening hands recorded.</small>')+'</details>'
+}
+
+function winningTurns(list){
+ const won=list.filter(x=>x.win),turns=won.map(x=>x.turn).filter(x=>Number.isSafeInteger(x)&&x>0).sort((a,b)=>a-b)
+ const n=turns.length
+ return {wins:won.length,n,fastest:turns[0],median:n?(turns[Math.floor((n-1)/2)]+turns[Math.floor(n/2)])/2:null,
+ counts:[turns.filter(t=>t<=3).length,turns.filter(t=>t===4).length,turns.filter(t=>t===5).length,turns.filter(t=>t>=6).length]}
+}
+function turnReport(list){
+ const t=winningTurns(list)
+ return '<details><summary>Winning turns · '+t.n+'/'+t.wins+' recorded</summary>'+(t.n?'<p>Fastest: turn '+t.fastest+' · Median: '+t.median+'</p>'+t.counts.map((count,i)=>'<div class="turnRow"><span>'+['T1–3','T4','T5','T6+'][i]+'</span><meter min="0" max="'+t.n+'" value="'+count+'"></meter><span>'+count+' · '+percent(count,t.n)+'</span></div>').join('')+'<small>Only your wins with a recorded final turn.</small>':'<small>No wins with a recorded turn.</small>')+'</details>'
+}
+
+function tableGroups(list){
+ const groups=new Map()
+ for(const row of list){
+  if(row.table.length!==3||!row.table.every(Boolean))continue
+  const key=JSON.stringify(row.table.map(cardKey).sort())
+  if(!groups.has(key))groups.set(key,{names:row.table,rows:[]})
+  groups.get(key).rows.push(row)
+ }
+ return [...groups.values()].map(g=>({names:g.names,...deckNumbers(g.rows)})).sort((a,b)=>b.n-a.n||b.rate-a.rate)
+}
+function tableReport(list){
+ const groups=tableGroups(list),total=groups.reduce((n,x)=>n+x.n,0)
+ const rows=groups.slice(0,10).map(x=>'<tr><th scope="row">'+x.names.map(e).join('<br>')+'</th><td>'+x.w+'/'+x.n+'</td><td>'+percent(x.w,x.n)+'</td></tr>').join('')
+ return '<details><summary>Table lineups · '+total+'/'+list.length+' complete</summary>'+(rows?'<small>Up to 10 most frequent trios. Seat order ignored. Repeated commanders count separately.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Opposing commanders</th><th>Wins</th><th>Rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No complete tables in this selection.</small>')+'</details>'
+}
+
+function rivalSummary(list){
+ const totals=new Map()
+ for(const row of list){
+  for(const [id,rival] of new Map(row.rivals.map(s=>[s.id,s]))){
+   if(!totals.has(id))totals.set(id,{name:rival.name,n:0,you:0,them:0,draws:0,other:0})
+   const a=totals.get(id)
+   a.n++
+   if(row.draw)a.draws++
+   else if(row.win)a.you++
+   else if(rival.win)a.them++
+   else a.other++
+  }
+ }
+ return [...totals.values()].sort((a,b)=>b.n-a.n||String(a.name).localeCompare(String(b.name)))
+}
+function rivalReport(list){
+ const rows=rivalSummary(list).map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
+ return '<details><summary>Player comparison</summary>'+(rows?'<small>Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
+}
+
+function personalRecords(list){
+ let run=0,streak=0,low=null,best=null,rolling=0
+ for(const [i,x] of list.entries()){
+  run=x.win?run+1:0
+  streak=Math.max(streak,run)
+  if(x.win&&Number.isInteger(x.m)&&x.m>=0&&x.m<=8){
+   const cards=Math.min(7,8-x.m)
+   low=low==null?cards:Math.min(low,cards)
+  }
+  rolling+=Number(x.win)
+  if(i>=10)rolling-=Number(list[i-10].win)
+  if(i>=9&&(!best||rolling>best.wins))best={wins:rolling,first:i-8,last:i+1}
+ }
+ return {streak,low,best}
+}
+function recordReport(list){
+ const {streak,low,best}=personalRecords(list)
+ return '<details><summary>Personal records</summary><small>Within the selected deck and filters</small><p>Longest winning run · '+streak+'</p><p>Smallest winning hand · '+(low==null?'—':low+' cards')+'</p><p>Best 10 games · '+(best?best.wins+' wins (games '+best.first+'–'+best.last+')':'Need 10 games')+'</p></details>'
+}
+
+function blockSpread(list,size){
+ const blocks=deckBlocks(list,size).filter(x=>x.n===size)
+ if(blocks.length<2)return null
+ const rates=blocks.map(x=>x.rate)
+ const mean=rates.reduce((a,b)=>a+b,0)/rates.length
+ const sd=Math.sqrt(rates.reduce((s,x)=>s+(x-mean)**2,0)/rates.length)
+ return {n:rates.length,sd,low:Math.min(...rates),high:Math.max(...rates)}
+}
+function consistencyReport(list){
+ const spread=blockSpread(list,labSize)
+ const label='<details><summary>Consistency · blocks of '+labSize+'</summary>'
+ if(!spread)return label+'<p>Need at least '+(labSize*2)+' games. Select a smaller block above or expand the period.</p></details>'
+ return label+'<p>Win rate range · '+percent(spread.low,1)+' to '+percent(spread.high,1)+'</p><p>Standard deviation · '+(100*spread.sd).toFixed(1)+' pp</p><small>'+spread.n+' complete blocks, oldest first. Lower values mean less variation, not necessarily more wins. Incomplete blocks excluded.</small></details>'
+}
+
+function deckGoals(list){
+ const won=list.filter(x=>x.win)
+ const seats=new Set(won.map(x=>x.pos).filter(pos=>Number.isInteger(pos)&&pos>=0&&pos<=3))
+ const trios=tableGroups(won)
+ return [['Win from every seat',seats.size,4],['Win against five different lineups',trios.length,5],['Win on turn three or earlier',won.filter(x=>Number.isInteger(x.turn)&&x.turn>0&&x.turn<=3).length,1]]
+}
+function deckAchievements(list){
+ const goals=deckGoals(list)
+ return '<details><summary>Deck challenges · '+goals.filter(([,a,b])=>a>=b).length+'/'+goals.length+'</summary><small>Based on the selected period and deck. These do not change your public badges.</small>'+goals.map(([title,value,goal])=>'<p>'+title+' · <em>'+(value>=goal?'✓ Complete':value+'/'+goal)+'</em></p>').join('')+'</details>'
+}
+
+function reviewLinks(value,saved){
+ const seen=new Set(),existing=new Set(saved.map(x=>x.code))
+ return value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,20).map((line,i)=>{
+  const code=deckCode(line)
+  const status=!code?'Invalid link':existing.has(code)?'Already saved':seen.has(code)?'Duplicate':'Ready'
+  if(code)seen.add(code)
+  return {code,status,line:i+1}
+ })
+}
+function moxReview(){
+ modal('<h2>Check Moxfield links</h2><p>Paste one deck per line. The first 20 non-empty lines are checked locally.</p><textarea id="moxText" aria-label="Moxfield links" rows="5"></textarea><button id="reviewLinks">Check links</button><div id="reviewList" aria-live="polite"></div>')
+ $('#reviewLinks').onclick=()=>{
+  const results=reviewLinks($('#moxText').value,library)
+  $('#reviewList').innerHTML=results.map(x=>'<p>'+x.line+' · '+e(x.code||'—')+' · '+x.status+'</p>').join('')||'<p>Paste at least one link.</p>'
+  if(me.id==='demo'){$('#reviewList').innerHTML+='<small>Preview only. No imports are saved.</small>';return}
+  for(const item of results.filter(x=>x.status==='Ready')){
+   const button=document.createElement('button')
+   button.textContent='Review deck '+item.line
+   button.onclick=()=>{box.close();deckForm(-1,item.code)}
+   $('#reviewList').append(button)
+  }
+ }
+}
+
+function versionRows(code){
+ const versions=journal.versions.filter(x=>x.code===code)
+ const byId=new Map(versions.map(x=>[x.id,{title:x.title,n:0,w:0,draws:0,last:null}]))
+ const unknown={title:'No matching snapshot',n:0,w:0,draws:0,last:null}
+ for(const g of games){
+  const note=entry(g),seat=selfSeat(g)
+  if(note.code!==code||!seat)continue
+  const row=byId.get(note.version)||unknown
+  row.n++;row.w+=Number(seat.pos===seat.w);row.draws+=Number(seat.w===-1)
+  row.last=Math.max(row.last||0,seat.t)
+ }
+ const rows=[...byId.values()].sort((a,b)=>(b.last||0)-(a.last||0))
+ if(unknown.n)rows.push(unknown)
+ return rows
+}
+function versionHistory(i){
+ const deck=library[i],rows=versionRows(deck.code)
+ modal('<h2>Version history</h2><p>'+e(deck.title)+'</p><small>By latest game · only games assigned to this list</small>'+ (rows.map(x=>'<aside><b>'+e(x.title)+'</b><p>'+x.n+' games · '+x.w+' wins · '+x.draws+' draws · '+percent(x.w,x.n)+'</p><small>'+(x.last?'Last played '+new Date(x.last).toLocaleDateString('en-GB'):'No games')+'</small></aside>').join('')||'<p>No snapshots or assigned games.</p>')+(me.id!=='demo'&&journal.versions.filter(x=>x.code===deck.code).length>=2?'<button onclick="versionDiff('+i+')">Compare cards</button>':''))
+}
+
+const simKey='pod-test-event-v1'
+let simEvent=null
+function makeEvent(title,text,rounds){
+ const names=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+ if(!title.trim()||title.length>64)throw Error('Enter a title up to 64 characters.')
+ if(names.length<4||names.length>64||names.length%4)throw Error('Use 4 to 64 players in groups of four.')
+ if(names.some(x=>x.length>40)||new Set(names.map(x=>x.toLowerCase())).size!==names.length)throw Error('Use unique names up to 40 characters.')
+ if(!Number.isInteger(rounds)||rounds<1||rounds>6)throw Error('Select 1 to 6 rounds.')
+ return {title:title.trim(),names,rounds,history:[]}
+}
+function saveEvent(){
+ try{localStorage.setItem(simKey,JSON.stringify(simEvent))}catch{alert('Storage unavailable. This simulation is in memory only.')}
+}
+function eventScreen(){
+ if(!sandboxPreview)return
+ if(!simEvent)try{simEvent=JSON.parse(localStorage.getItem(simKey)||'null')}catch{}
+ const top='<button onclick="go(4)">← Community</button><h2>Tournament simulator</h2><p>Practice only · saved on this browser. Use fictional names.</p>'
+ if(!simEvent){
+  root.innerHTML=top+'<label>Name<input id="simTitle" maxlength="64" value="Pod Open"></label><label>Rounds<select id="simRounds">'+[1,2,3,4,5,6].map(n=>opt(n,n,3)).join('')+'</select></label><label>Players · one per line<textarea rows="9" id="simNames">'+Array.from({length:8},(_,i)=>'Player '+(i+1)).join('\n')+'</textarea></label><p role="status" id="simError"></p><button class="primary" onclick="registerEvent()">Register players</button>'
+  return
+ }
+ const a=simEvent
+ root.innerHTML=top+'<h2>'+e(a.title)+'</h2><small>'+a.names.length+' players · '+a.rounds+' rounds</small><details><summary>Registered players</summary><ol>'+a.names.map(n=>'<li>'+e(n)+'</li>').join('')+'</ol></details>'+eventBody(a)+'<button class="light" onclick="clearEvent()">Reset simulation</button>'
+}
+function registerEvent(){
+ try{simEvent=makeEvent($('#simTitle').value,$('#simNames').value,Number($('#simRounds').value));saveEvent();eventScreen()}catch(err){$('#simError').textContent=err.message}
+}
+function clearEvent(){
+ if(confirm('Clear only this local simulation?')){simEvent=null;saveEvent();eventScreen()}
+}
+function pairTables(a){
+ const ids=a.names.map((_,i)=>i),past=ids.map(()=>new Map()),seats=ids.map(()=>[0,0,0,0])
+ for(const round of a.history)for(const {pod} of round)pod.forEach((id,pos)=>{
+  seats[id][pos]++
+  for(const other of pod)past[id].set(other,(past[id].get(other)||0)+1)
+ })
+ const tables=[]
+ while(ids.length){
+  const pod=[]
+  for(let s=0;s<4;s++){
+   const cost=id=>seats[id][s]+pod.reduce((n,k)=>n+4*(past[id].get(k)||0),0)
+   ids.sort((x,y)=>cost(x)-cost(y)||x-y)
+   pod.push(ids.shift())
+  }
+  tables.push({pod,winner:null})
+ }
+ return tables
+}
+function eventBody(a){
+ let out=simStandings(a)+eloPanel(a)+'<p>One winner or a draw per table. Pairing prioritises fewer repeat opponents, then seat rotation.</p>'
+ for(const [i,round] of a.history.entries()){
+  out+='<details><summary>Round '+(i+1)+' · results</summary>'+round.map((t,j)=>'<p>Table '+(j+1)+' · '+(t.winner===-1?'Draw':e(a.names[t.winner]))+'<br><small>'+t.pod.map(id=>e(a.names[id])).join(' · ')+'</small></p>').join('')+'</details>'
+ }
+ if(a.history.length===a.rounds)return out+'<p>All rounds complete.</p>'+finalTable(a)
+ const current=pairTables(a)
+ return out+'<h3>Round '+(a.history.length+1)+'</h3>'+current.map((t,j)=>'<aside><h3>Table '+(j+1)+'</h3><ol>'+t.pod.map(id=>'<li>'+e(a.names[id])+'</li>').join('')+'</ol><label>Result<select id="simPod'+j+'"><option value="">Select result</option>'+t.pod.map(id=>opt(id,a.names[id],null)).join('')+'<option value="-1">Draw</option></select></label></aside>').join('')+'<button class="primary" onclick="finishRound()">Confirm round</button>'
+}
+function recordRound(a,winners){
+ if(a.history.length>=a.rounds)return false
+ const round=pairTables(a)
+ if(winners.length!==round.length||round.some((t,j)=>winners[j]!==-1&&!t.pod.includes(winners[j])))return false
+ round.forEach((t,j)=>t.winner=winners[j])
+ a.history.push(round)
+ return true
+}
+function finishRound(){
+ const winners=pairTables(simEvent).map((_,j)=>Number($('#simPod'+j).value||'NaN'))
+ if(!recordRound(simEvent,winners))return alert('Choose a result at every table.')
+ saveEvent();eventScreen()
+}
+function simRank(a){
+ const all=a.names.map((name,id)=>({id,name,wins:0,draws:0,points:0}))
+ for(const round of a.history)for(const {pod,winner} of round)for(const id of pod){
+  if(winner===id)all[id].wins++
+  if(winner===-1)all[id].draws++
+ }
+ for(const p of all)p.points=score(p.wins,p.draws)
+ return all.sort((x,y)=>y.points-x.points||y.wins-x.wins||x.id-y.id)
+}
+function simStandings(a){
+ return '<section class="deckLab insight"><h3>Standings</h3><small>7 per win, 1 per draw. Ties use wins, then registration order. Simulation rules only.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+simRank(a).map((x,i)=>'<tr><th scope="row">'+(i+1)+'. '+e(x.name)+'</th><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>').join('')+'</tbody></table></div></section>'
+}
+function finalTable(a){
+ if(a.history.length!==a.rounds)return ''
+ const top=simRank(a).slice(0,4)
+ const seats=top.map(x=>'<li>'+e(x.name)+'</li>').join('')
+ const result=Number.isInteger(a.champion)?'<p role="status">Champion · <em>'+e(a.names[a.champion])+'</em></p>':'<label>Final result<select id="simFinal"><option value="">Select winner</option>'+top.map(x=>opt(x.id,x.name,null)).join('')+'<option value="-1">Draw · replay final</option></select></label><button class="primary" onclick="finishFinal()">Confirm final</button>'
+ return '<section class="insight simFinal"><h3>Final table</h3><small>Top four in seed order · draws replayed: '+(a.replays||0)+'</small><ol>'+seats+'</ol>'+result+'</section>'
+}
+function recordFinal(a,id){
+ if(a.history.length!==a.rounds||Number.isInteger(a.champion))return false
+ if(id===-1)a.replays=(a.replays||0)+1
+ else if(simRank(a).slice(0,4).some(x=>x.id===id))a.champion=id
+ else return false
+ return true
+}
+function finishFinal(){
+ const id=Number($('#simFinal').value||'NaN')
+ if(!recordFinal(simEvent,id))return alert('Choose a finalist or draw.')
+ saveEvent();eventScreen()
+}
+
+let installChoice=null
+function installHelp(){
+ return '<h2>Install Pod</h2><p>iPhone or iPad: in Safari, tap Share, then Add to Home Screen.</p><p>Android or desktop: open the browser menu and choose Install app or Add to Home screen when available.</p><a href="/atalhos">iPhone shortcuts</a>'
+}
+async function installPod(){
+ const event=installChoice
+ if(!event)return modal(installHelp())
+ installChoice=null
+ try{
+  await event.prompt()
+  const choice=await event.userChoice
+  if(choice.outcome==='accepted')$('#podInstall').hidden=true
+ }catch{modal(installHelp())}
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+ if(window.matchMedia?.('(display-mode: standalone)').matches||window.navigator?.standalone)$('#podInstall').hidden=true
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installChoice=event})
+ window.addEventListener('appinstalled',()=>{installChoice=null;$('#podInstall').hidden=true})
+}
+
+function alertKey(){return 'pod-sync-alert-'+me.id}
+function syncPreferences(){
+ if(!me)return modal('<h2>Sync alerts</h2><p>Sign in first.</p>')
+ const enabled=localStorage.getItem(alertKey())==='on'
+ modal('<h2>Sync alerts</h2><p>Optional alert on this device when pending games finish syncing while Pod is open. No player or game details are shown.</p><button id="toggleSync">'+(enabled?'Disable alerts':'Enable alerts')+'</button><p id="syncFeedback" role="status"></p>')
+ $('#toggleSync').onclick=async()=>{
+  const status=$('#syncFeedback')
+  try{
+   if(enabled)localStorage.removeItem(alertKey())
+   else{
+    if(!window.Notification||!navigator.serviceWorker){status.textContent='Notifications are unavailable on this device.';return}
+    const permission=await Notification.requestPermission()
+    if(permission!=='granted'){status.textContent='Alerts remain off. Check browser settings.';return}
+    localStorage.setItem(alertKey(),'on')
+   }
+   status.textContent=enabled?'Alerts are off.':'Alerts are on for this device.'
+   $('#toggleSync').hidden=true
+  }catch{status.textContent='Unable to update device preferences.'}
+ }
+}
+async function sendSyncAlert(){
+ try{
+  if(!me||localStorage.getItem(alertKey())!=='on'||window.Notification?.permission!=='granted')return
+  const reg=await navigator.serviceWorker?.getRegistration()
+  await reg?.showNotification('Pod cEDH',{body:'Pending games synced.',tag:'pod-sync',icon:'/logo.png'})
+ }catch{}
+}
+
+// Experimental multiplayer Elo. Regular rounds only. No official standings use it.
+function simulationRatings(a){
+ const scores=a.names.map(()=>1500)
+ for(const round of a.history){
+  const before=scores.slice()
+  for(const {pod,winner} of round){
+   for(const [i,left] of pod.entries())for(const right of pod.slice(i+1)){
+    if(winner!==-1&&winner!==left&&winner!==right)continue
+    const actual=winner===-1?0.5:winner===left?1:0
+    const expected=1/(1+10**((before[right]-before[left])/400))
+    const delta=32*(actual-expected)/(pod.length-1)
+    scores[left]+=delta
+    scores[right]-=delta
+   }
+  }
+ }
+ return scores
+}
+function eloPanel(a){
+ const rows=simulationRatings(a).map((value,id)=>({value,id})).sort((x,y)=>y.value-x.value||x.id-y.id)
+ return '<details class="insight"><summary>Experimental Elo · practice only</summary><p>Starts at 1500. Each winner is compared to the other three players. A draw compares all pairs. K = 32 divided by three per pair. Regular rounds only. No effect on qualification.</p><ol>'+rows.map(x=>'<li>'+e(a.names[x.id])+' · '+Math.round(x.value)+'</li>').join('')+'</ol></details>'
 }

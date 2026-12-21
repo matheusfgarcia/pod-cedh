@@ -417,3 +417,55 @@ dialog #inviteLink{font-size:16px;line-height:1.35;white-space:nowrap;overflow:h
 .leaderGrid a>div:last-child{text-align:right}
 .rankfilters select:only-child{width:100%;grid-column:1/-1}
 @media(max-width:680px){.metaHeader{display:block}.metaFilters{margin-top:12px}.leaderGrid{grid-template-columns:1fr}.playerLeaders{padding:10px 12px 12px}.leaderGrid a{padding:12px 9px;gap:8px}.leaderGrid small{font-size:11px}}
+
+.crossSeats{margin:14px 0;min-width:0}
+.matrixScroll{overflow-x:auto;margin:12px 0}
+.crossSeats table{width:100%;border-spacing:3px;font-size:14px}
+.crossSeats th,.crossSeats td{padding:9px 5px;text-align:center;min-width:49px;border-radius:7px}
+.crossSeats th:first-child{text-align:left;min-width:104px;max-width:180px;overflow-wrap:anywhere;position:sticky;left:0;background:#181f22}
+.crossSeats td{background:#283336}
+.crossSeats td small{display:block;color:#b1bec0;margin-top:3px}
+.crossSeats td.above{background:#294129;color:#ccfa88}
+.crossSeats td.few{color:#afbabf;background:#20282b}
+.crossSeats thead{color:#bcc9ca}
+.previewNote{padding:10px 12px;color:#ffdc98;background:#352b1b;text-align:center;font-size:14px;border-radius:10px;margin:6px 0}
+.deckLab{margin:14px 0;min-width:0}
+.deckLab select{font-size:16px;max-width:100%;margin:5px 0}
+.deckLab h3{margin:18px 0 8px}
+.deckLab>h3{margin-top:0}
+.labHead,.labBars{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.labHead select{width:auto;flex-shrink:0}
+.labBars{overflow:auto;padding:14px 0;align-items:stretch}
+.labBars>div{text-align:center;flex:1;min-width:52px;font-size:14px}
+.labBars small,.deckLab table small{display:block;color:#aab8bc;margin-top:4px}
+.labTrack{height:94px;max-width:58px;background:#293639;margin:6px auto;border-radius:6px;position:relative;overflow:hidden}
+.labTrack i{position:absolute;bottom:0;left:0;right:0;background:#c9fa82;border-radius:5px}
+.deckLab table{width:100%;border-collapse:collapse;font-size:14px}
+.deckLab th,.deckLab td{padding:10px 6px;border-bottom:1px solid #364247;text-align:center;white-space:nowrap}
+.deckLab th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:90px}
+.deckLab td.above{color:#c9fa82}
+.deckLab details{margin:12px 0;padding:12px;background:#20292c;border-radius:10px}
+.deckLab summary{font-weight:600;cursor:pointer;color:#d4efa9;line-height:1.55}
+.deckLab details[open] summary{margin-bottom:12px}
+.turnRow{display:grid;grid-template-columns:48px minmax(0,1fr) 86px;gap:8px;align-items:center;margin:10px 0;font-size:14px}.turnRow meter{width:100%;accent-color:#c9fa82}
+
+/* Keep panels vertical even inside the global flex layout. */
+section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max-width:100%;min-width:0}
+.deckLab>label,.deckLab select,.deckLab details,.deckLab #labResults{min-width:0;max-width:100%}
+.deckLab .labHead{flex-wrap:wrap}
+.matrixScroll,.labBars{overscroll-behavior-inline:contain;scrollbar-width:thin}
+.matrixScroll:focus-visible,summary:focus-visible{outline:2px solid #c9fa82;outline-offset:3px}
+.deckLab table b,.crossSeats table b{font-size:15px;letter-spacing:normal}
+.deckLab summary{min-height:44px;padding:10px 0}
+.tools button:last-child:nth-child(4){grid-column:2/-1}
+.deckHeading{flex-wrap:wrap}
+@media(max-width:520px){
+ .deckLab.insight,.crossSeats.insight{padding:12px}
+ .deckLab details{padding:8px}
+ .labHead h3{margin:8px 0}
+ .labBars>div{min-width:54px}
+ .deckLab th:first-child{position:sticky;left:0;background:#1b2529;max-width:130px}
+ .deckLab td,.deckLab th{padding:9px 5px}
+ .matrixScroll{padding-bottom:6px}
+ .tools button,.deckHeading button{min-height:44px}
+}
