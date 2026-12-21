@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -80,3 +80,12 @@ assert.equal(headToHead[0].draws,1)
 assert.equal(headToHead.reduce((n,x)=>n+x.them,0),1)
 assert.ok(ui.labResults().includes('Player comparison'))
 console.log('Player comparisons separate shared wins, draws and third-party wins')
+assert.deepEqual(ui.seasonBounds('2024-Q4'),{since:Date.UTC(2024,9,1),until:Date.UTC(2025,0,1)})
+assert.equal(ui.seasonBounds('2024-Q5'),null)
+const demo=ui.compileCommunity(ui.demoCommunity())
+assert.equal(demo.player.find(x=>x.id==='demo').wins,matches.filter(g=>g.some(x=>x.id==='demo'&&x.w===x.pos&&new Date(x.t).getFullYear()===new Date().getFullYear())).length)
+ui.selectQuarter('2024-Q1')
+const tied={total:10,wins:4,points:28,draws:0}
+assert.match(ui.seasonCard({player:[{...tied,name:'A'},{...tied,name:'B'}]}),/1\. B/)
+assert.match(ui.seasonCard({player:[]}),/No games/)
+console.log('Quarter boundaries, rotating seats, tied ranks and empty seasons passed')

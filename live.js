@@ -635,13 +635,30 @@ function selectInviteLink(){
  selection.removeAllRanges();selection.addRange(range)
  $('#copyInvite').textContent='Link selected · Copy manually'
 }
+function seasonBounds(value){
+ const found=/^(\d{4})-Q([1-4])$/.exec(value)
+ if(!found)return null
+ const year=Number(found[1]),month=(Number(found[2])-1)*3
+ return {since:Date.UTC(year,month,1),until:Date.UTC(year,month+3,1)}
+}
+function seasonCard(c){
+ if(!seasonBounds(communityPeriod))return ''
+ const sorted=c.player.filter(x=>x.total>0).sort((a,b)=>b.points-a.points||b.wins-a.wins||a.name.localeCompare(b.name))
+ const rows=sorted.map((x,i)=>{
+ const rank=sorted.findIndex(y=>y.points===x.points&&y.wins===x.wins)+1
+ return '<tr><th scope="row">'+rank+'. '+e(x.name)+'</th><td>'+x.total+'</td><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>'
+ })
+ return '<section class="insight deckLab"><h3>Season '+e(communityPeriod)+'</h3><small>Calendar quarter · UTC · 7 per win, 1 per draw. Ties use wins, then share rank. All active players.</small>'+(rows.length?'<div class="matrixScroll"><table><thead><tr><th>Player</th><th>Games</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p>No games this quarter.</p>')+'</section>'
+}
 function communityBounds(){
+ if(seasonBounds(communityPeriod))return seasonBounds(communityPeriod)
  if(['30','90','365'].includes(communityPeriod))return {since:Date.now()-Number(communityPeriod)*86400000,until:Date.now()+1}
  return periodBounds(communityPeriod)
 }
 function communityControls(c){
  const years=[...new Set([new Date().getFullYear(),...(c.years||[])])].sort((a,b)=>b-a)
- const options=[['last','Last month'],...years.map(y=>[String(y),String(y)]),['all','All time'],['30','Last 30 days'],['90','Last 90 days'],['365','Last 365 days']]
+ const quarters=years.flatMap(y=>[4,3,2,1].map(q=>y+'-Q'+q)).filter(k=>seasonBounds(k).since<=Date.now())
+ const options=[['last','Last month'],...quarters.map(k=>[k,'Season '+k]),...years.map(y=>[String(y),String(y)]),['all','All time'],['30','Last 30 days'],['90','Last 90 days'],['365','Last 365 days']]
  return `<section class="intro metaHeader"><div><span class=eyebrow>Pod cEDH · Community</span><h2>Metagame</h2></div><div class=metaFilters><label>Period<select onchange="communityPeriod=this.value;communityLimit=15;requestCommunity()">${options.map(([k,label])=>opt(k,label,communityPeriod)).join('')}</select></label><label>Min. games<select onchange="communityMin=+this.value;communityScreen()">${[1,3,5,10,20].map(n=>opt(n,n,communityMin)).join('')}</select></label></div></section>`
 }
 function playerLeaders(c){

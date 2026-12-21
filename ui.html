@@ -466,7 +466,7 @@ function percent(a,b){return b?Math.round(a*100/b)+'%':'—'}
 let communityData=null,communityPeriod=String(new Date().getFullYear()),communityMode='deck',communitySort='total',communityTerm='',communityMin=10,communityLimit=15,communityRequest=0,fromCommunity=false
 function demoCommunity(){
 const bounds=communityBounds();let rows=[],rounds=games.filter(g=>periodMatches(g[0].t,bounds))
-for(let g of rounds)for(let s of g)for(let [kind,label] of [['deck',s.d],['seat',String(s.pos+1)],['player',players[s.pos].id]]){
+for(let g of rounds)for(let s of g)for(let [kind,label] of [['deck',s.d],['seat',String(s.pos+1)],['player',s.id||players[s.pos].id]]){
 let row=rows.find(x=>x.kind===kind&&x.label===label)
 if(!row){row={kind,label,total:0,wins:0,draws:0};rows.push(row)}
 row.total++;row.wins+=Number(s.pos===s.w);row.draws+=Number(s.w===-1)
@@ -507,6 +507,7 @@ function communityScreen(){
 let c=communityData
 if(!c)return requestCommunity()
 root.innerHTML=`${communityControls(c)}
+${seasonCard(c)}
 ${playerLeaders(c)}
 ${metaBoard(c)}
 <h2 id=metaRanks>Rankings</h2>
