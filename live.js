@@ -702,7 +702,15 @@ function deckOpponents(list){
   return {name:item.name,yes,no:{n,w,rate:n?w/n:null}}
  }).sort((a,b)=>b.yes.n-a.yes.n||a.name.localeCompare(b.name))
 }
-let labRows=[],labDecks=[],labIndex=0
+function deckBlocks(list,size){
+ const out=[]
+ for(let i=0;i<list.length;i+=size){
+  const batch=list.slice(i,i+size)
+  out.push({...deckNumbers(batch),first:i+1,last:i+batch.length})
+ }
+ return out
+}
+let labRows=[],labDecks=[],labIndex=0,labSize=4
 function deckLab(matches,filter){
  labRows=deckSample(matches,filter)
  if(!labRows.length)return ''
@@ -713,13 +721,16 @@ function deckLab(matches,filter){
 function refreshLab(){$('#labResults').innerHTML=labResults()}
 function labResults(){
  const list=labRows.filter(x=>x.deck===labDecks[labIndex][0]),stats=deckNumbers(list)
- const opponents=deckOpponents(list)
+ const groups=deckBlocks(list,labSize),opponents=deckOpponents(list)
  const cell=x=>x.n?'<b>'+percent(x.w,x.n)+'</b><small>'+x.w+'/'+x.n+'</small>':'—'
+ const bars=groups.slice(-10).map(x=>'<div><b>'+percent(x.w,x.n)+'</b><div class="labTrack"><i style="height:'+100*x.rate+'%"></i></div><small>'+x.first+'–'+x.last+'</small><small>'+x.w+'/'+x.n+'</small></div>').join('')
  const body=opponents.map(x=>{
   const diff=x.no.n?Math.round(100*(x.yes.rate-x.no.rate)):null
   const limited=x.yes.n<3||x.no.n<3
   return '<tr><th scope="row">'+e(x.name)+(limited?'<small>Small sample</small>':'')+'</th><td>'+cell(x.yes)+'</td><td>'+cell(x.no)+'</td><td class="'+(!limited&&diff>0?'above':'')+'">'+(diff===null?'—':(diff>0?'+':'')+diff+' pp')+'</td></tr>'
  }).join('')
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
+ '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
+ '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
