@@ -654,6 +654,7 @@ ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,
 ${n?profileSwitch():''}
 <div id="panel-overview">
 ${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
+${own&&n?monthlyRecap(rows):""}
 </div>
 <div id="panel-seats">${n?seatComparison(rows):''}</div>
 <div id="panel-decks">
