@@ -923,7 +923,7 @@ function eventScreen(){
  if(!simEvent)try{simEvent=JSON.parse(localStorage.getItem(simKey)||'null')}catch{}
  const top='<button onclick="go(4)">← Community</button><h2>Tournament simulator</h2><p>Practice only · saved on this browser. Use fictional names.</p>'
  if(!simEvent){
-  root.innerHTML=top+'<label>Name<input id="simTitle" maxlength="64" value="Pod Open"></label><label>Rounds<select id="simRounds">'+[1,2,3,4,5,6].map(n=>opt(n,n,3)).join('')+'</select></label><label>Players · one per line<textarea rows="9" id="simNames">'+Array.from({length:8},(_,i)=>'Player '+(i+1)).join('\\n')+'</textarea></label><p role="status" id="simError"></p><button class="primary" onclick="registerEvent()">Register players</button>'
+  root.innerHTML=top+'<label>Name<input id="simTitle" maxlength="64" value="Pod Open"></label><label>Rounds<select id="simRounds">'+[1,2,3,4,5,6].map(n=>opt(n,n,3)).join('')+'</select></label><label>Players · one per line<textarea rows="9" id="simNames">'+Array.from({length:8},(_,i)=>'Player '+(i+1)).join('\n')+'</textarea></label><p role="status" id="simError"></p><button class="primary" onclick="registerEvent()">Register players</button>'
   return
  }
  const a=simEvent
@@ -954,7 +954,7 @@ function pairTables(a){
  return tables
 }
 function eventBody(a){
- let out='<p>One winner or a draw per table. Pairing prioritises fewer repeat opponents, then seat rotation.</p>'
+ let out=simStandings(a)+'<p>One winner or a draw per table. Pairing prioritises fewer repeat opponents, then seat rotation.</p>'
  for(const [i,round] of a.history.entries()){
   out+='<details><summary>Round '+(i+1)+' · results</summary>'+round.map((t,j)=>'<p>Table '+(j+1)+' · '+(t.winner===-1?'Draw':e(a.names[t.winner]))+'<br><small>'+t.pod.map(id=>e(a.names[id])).join(' · ')+'</small></p>').join('')+'</details>'
  }
@@ -974,4 +974,16 @@ function finishRound(){
  const winners=pairTables(simEvent).map((_,j)=>Number($('#simPod'+j).value||'NaN'))
  if(!recordRound(simEvent,winners))return alert('Choose a result at every table.')
  saveEvent();eventScreen()
+}
+function simRank(a){
+ const all=a.names.map((name,id)=>({id,name,wins:0,draws:0,points:0}))
+ for(const round of a.history)for(const {pod,winner} of round)for(const id of pod){
+  if(winner===id)all[id].wins++
+  if(winner===-1)all[id].draws++
+ }
+ for(const p of all)p.points=score(p.wins,p.draws)
+ return all.sort((x,y)=>y.points-x.points||y.wins-x.wins||x.id-y.id)
+}
+function simStandings(a){
+ return '<section class="deckLab insight"><h3>Standings</h3><small>7 per win, 1 per draw. Ties use wins, then registration order. Simulation rules only.</small><div class="matrixScroll"><table><thead><tr><th>Player</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+simRank(a).map((x,i)=>'<tr><th scope="row">'+(i+1)+'. '+e(x.name)+'</th><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>').join('')+'</tbody></table></div></section>'
 }
