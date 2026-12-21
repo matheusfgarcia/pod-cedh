@@ -96,11 +96,39 @@ await book({action:'note',game:g[0].game,code:l.code,meta:entry(g).meta||{}})
 }box.close()}finally{b.disabled=false;draw()}})
 }
 function compareDecks(){
-let select=library.map((x,i)=>opt(i,x.title,-1)).join('')
-modal('<h2>Compare lists</h2><div class=panels><select aria-label="First list" id=first>'+select+'</select><select aria-label="Second list" id=second>'+select+'</select></div><div class=panels id=comparison></div><small>All games linked to the exact lists.</small>')
-$('#second').selectedIndex=1
-const compare=()=>$('#comparison').innerHTML=[$('#first'),$('#second')].map(s=>{let l=library[s.value],r=roll(games.filter(g=>matchesList(g,l)));return '<aside>'+art(l.commander,true)+'<h2>'+e(l.title)+'</h2><b>'+rate(r.wins,r.n)+'</b><p>'+r.n+' games · '+r.points+' pts</p><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L</p><small>'+(r.n?(r.points/r.n).toFixed(2):'—')+' points per game</small></aside>'}).join('')
-$('#first').onchange=$('#second').onchange=compare;compare()
+ const picker=(id,label,index)=>'<label>'+label+'<select id="'+id+'">'+library.map((x,i)=>opt(i,x.title,index)).join('')+'</select></label>'
+ modal('<h2>Compare lists</h2><div class="duelFilters">'+picker('first','List A',0)+picker('second','List B',1)+
+ '<label>Period<select id="duelDays"><option value="0">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>'+
+ '<label>Source<select id="duelSource"><option value="all">All games</option><option value="td">TopDeck</option><option value="local">Manual</option></select></label></div><div id="comparison" aria-live="polite"></div>')
+ const update=()=>$('#comparison').innerHTML=compareLists(+$('#first').value,+$('#second').value,+$('#duelDays').value,$('#duelSource').value)
+ for(const id of ['first','second','duelDays','duelSource'])$('#'+id).onchange=update
+ update()
+}
+function listStats(list,days,source,now){
+ const rows=deckSample(games.filter(g=>matchesList(g,list)&&bySource(g,source)&&(!days||g[0].t>=now-days*86400000)),'')
+ const stats=deckNumbers(rows)
+ const hands=rows.filter(x=>Number.isInteger(x.m)&&x.m>=0&&x.m<=8)
+ return {...stats,list,points:score(stats.w,stats.d),turn:winningTurns(rows).median,
+  mean:hands.length?(hands.reduce((s,x)=>s+x.m,0)/hands.length).toFixed(2):'—',hands:hands.length,
+  seats:[0,1,2,3].map(i=>deckNumbers(rows.filter(x=>x.pos===i))),
+  foes:new Map(deckOpponents(rows).map(x=>[cardKey(x.name),x]))}
+}
+function compareLists(a,b,days,source,now=Date.now()){
+ if(a===b)return '<p>Select two different lists.</p>'
+ const pair=[a,b].map(i=>listStats(library[i],days,source,now))
+ const [left,right]=pair
+ const heading='<div class="duelPicks">'+pair.map((x,i)=>'<div>'+art(x.list.commander,true)+'<strong>'+(i?'B':'A')+' · '+e(x.list.title)+'</strong><small>'+e(x.list.commander)+'</small></div>').join('')+'</div>'
+ if(!left.n&&!right.n)return heading+'<p>No games in this selection. Try another source or period.</p>'
+ const row=(name,values)=>'<tr><th scope="row">'+e(name)+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+ const metric=(label,fn)=>row(label,pair.map(fn))
+ const table=(title,body)=>'<table class="duelGrid"><thead><tr><th>'+title+'</th><th>A</th><th>B</th></tr></thead><tbody>'+body+'</tbody></table>'
+ const cell=x=>!x?.n?'—':'<span class="'+(x.n<3?'lowSample':x.rate>.25?'positive':x.rate<.25?'negative':'')+'">'+percent(x.w,x.n)+'<small>'+x.w+'/'+x.n+'</small></span>'
+ const delta=Math.round(100*(left.rate-right.rate))
+ const summary=!left.n||!right.n?'One list has no games in this selection.':delta===0?'Same win rate to the nearest percentage point.':(delta>0?'A':'B')+' leads by '+Math.abs(delta)+' pp in win rate.'
+ const overall=metric('Games',x=>x.n)+metric('Win rate',cell)+metric('W / D / L',x=>x.w+' / '+x.d+' / '+(x.n-x.w-x.d))+metric('Points',x=>x.points)+metric('Points per game',x=>x.n?(x.points/x.n).toFixed(2):'—')+metric('Median winning turn',x=>x.turn??'—')+metric('Mean mulligans',x=>x.mean+'<small>'+x.hands+' recorded</small>')
+ const seats=[0,1,2,3].map(i=>metric('Seat '+(i+1),x=>cell(x.seats[i]))).join('')
+ const common=[...left.foes].filter(([id])=>right.foes.has(id)).map(([id,f])=>[f,right.foes.get(id)]).sort((a,b)=>Math.min(b[0].yes.n,b[1].yes.n)-Math.min(a[0].yes.n,a[1].yes.n))
+ return heading+'<p>'+summary+'</p><small>Wins / games · draws count as games. Faded cells have fewer than 3 games. Green above 25%, amber below.</small>'+table('Results',overall)+table('By seat',seats)+'<h3>Shared opponents</h3>'+(common.length?table('Commander',common.map(([x,y])=>row(x.name,[cell(x.yes),cell(y.yes)])).join('')):'<p>No opposing commanders in common.</p>')+'<small>Includes games assigned to each list and unique commander matches when no list was recorded. Each opponent counts once per game.</small>'
 }
 function versionDiff(i){
 let vs=journal.versions.filter(v=>v.code===library[i].code)
