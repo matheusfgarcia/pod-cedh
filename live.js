@@ -138,8 +138,8 @@ let data=await rpcCall('pod_journal',{action:'compare',version:$('#snap1').value
 $('#diff').innerHTML=data.error?e(data.error):['added','removed'].map(k=>'<h2>'+data[k].length+' '+k+'</h2>'+data[k].map(e).join('<br>')).join('')})
 }
 function repeatLast(){
-let last=orderedGames().find(g=>!tdInfo(g).topdeck&&g.length===4)
-if(!last)return alert('No previous four-player manual game.')
+let last=orderedGames().find(g=>!tdInfo(g).topdeck&&[3,4].includes(g.length))
+if(!last)return alert('No previous manual game.')
 if((w!==null||draft.notes||draft.turn)&&!confirm('Replace the current draft?'))return
 p=last.map(x=>({id:x.id,n:x.n,d:x.d,m:null,code:x.id===me.id?entry(last).code:null}))
 w=null;draft={};undone=false;draw()
@@ -311,7 +311,7 @@ window.addEventListener('online',()=>location.reload(),{once:true});draw()
 }
 if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.pathname!=='/demo')navigator.serviceWorker.register('/sw.js').catch(()=>{})
 function gameTools(){
-if(!draft.tracker)draft.tracker={start:Date.now(),turn:1,players:p.map(x=>({life:40,poison:0,damage:[0,0,0,0]}))}
+if(!draft.tracker)draft.tracker={start:Date.now(),turn:1,players:p.map(x=>({life:40,poison:0,damage:p.map(()=>0)}))}
 let t=draft.tracker
 remember()
 modal(`<h2>Table tools</h2><p>Local to this device · Started at ${new Date(t.start).toLocaleTimeString('en-GB')}</p>
@@ -330,7 +330,7 @@ let top=box.scrollTop;gameTools();box.scrollTop=top
 }
 function applyTime(){draft.turn=draft.tracker.turn;draft.minutes=Math.round((Date.now()-draft.tracker.start)/60000);draft.open=true;box.close();draw()}
 function shuffleSeats(){
-for(let i=3;i>0;i--){let j=Math.floor(Math.random()*(i+1));swapSeats(i,j)}
+for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));swapSeats(i,j)}
 undone=false;draw()
 }
 function swapSeats(i,j){
@@ -1192,9 +1192,9 @@ function checkedPractice(raw){
  if(!Array.isArray(rows)||rows.length>500)throw Error('Invalid practice history')
  const ids=new Set()
  for(const g of rows){
-  if(!Array.isArray(g)||g.length!==4||g.filter(x=>x.id==='demo').length!==1)throw Error('Invalid table')
+  if(!Array.isArray(g)||![3,4].includes(g.length)||g.filter(x=>x.id==='demo').length!==1)throw Error('Invalid table')
   const {game,t,w,details}=g[0]
-  if(typeof game!=='string'||!game.startsWith('practice-')||ids.has(game)||!Number.isSafeInteger(t)||!Number.isInteger(w)||w< -1||w>3)throw Error('Invalid result')
+  if(typeof game!=='string'||!game.startsWith('practice-')||ids.has(game)||!Number.isSafeInteger(t)||!Number.isInteger(w)||w< -1||w>=g.length)throw Error('Invalid result')
   ids.add(game)
   const info=JSON.parse(details)
   if(!info||typeof info!=='object'||Array.isArray(info))throw Error('Invalid details')
@@ -1235,7 +1235,7 @@ function recoverPractice(){
  }catch{alert('Could not restore the previous copy. Check device storage.')}
 }
 function practiceTable(seats,winner,info,timestamp,nonce){
- if(!Number.isInteger(winner)||winner< -1||winner>3||seats.length!==4||seats.filter(x=>x.id==='demo').length!==1)throw Error('Select a winner or draw for a four-player table.')
+ if(!Number.isInteger(winner)||winner< -1||winner>=seats.length||![3,4].includes(seats.length)||seats.filter(x=>x.id==='demo').length!==1)throw Error('Select a winner or draw for a three- or four-player table.')
  if(!Number.isFinite(timestamp)||timestamp>Date.now()+60000)throw Error('Check the game date.')
  if(info.turn&&(!Number.isInteger(+info.turn)||+info.turn<1||+info.turn>999))throw Error('Check the final turn.')
  const details=JSON.stringify({turn:info.turn,notes:info.notes,reason:info.reason})
@@ -1377,4 +1377,28 @@ function tournamentScore(rows){
   points+=score(x.wins??Number(x.win),x.draws??Number(x.draw))
  }
  return {games,points,avg:games?(points/games).toFixed(2):'—'}
+}
+
+function removeSeat(i){
+ if(room||!Number.isInteger(i)||p.length!==4||!p[i]||p[i].id===me.id)return
+ p.splice(i,1)
+ if(w===i)w=null
+ else if(w>i)w--
+ const counters=draft.tracker?.players
+ if(counters){counters.splice(i,1);for(const x of counters)x.damage.splice(i,1)}
+ undone=false
+ box.close()
+ draw()
+}
+function restoreSeat(y){
+ if(room||p.length!==3)return
+ p.push({id:y.id,n:y.name,d:'',m:null})
+ const counters=draft.tracker?.players
+ if(counters){
+  for(const x of counters)x.damage.push(0)
+  counters.push({life:40,poison:0,damage:[0,0,0,0]})
+ }
+ undone=false
+ draw()
+ picker(3)
 }

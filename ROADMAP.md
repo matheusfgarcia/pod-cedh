@@ -17,6 +17,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Pendente — base de testes partilhada entre dispositivos com contas fictícias e credenciais próprias.
 
 ## 3 · Estatísticas
+- Em teste — mesa manual de 3 ou 4 jogadores. Aplicar backend/three-seats.sql antes do lançamento.
 - Em teste — pontos do perfil apenas em partidas TopDeck. Aplicar backend/profile-period.sql para perfis de terceiros antes do lançamento.
 - Em teste — resumo pós-partida no histórico, com taxa de vitória anterior e atual por commander e posição.
 - Em teste — retrospectiva mensal pessoal com pontos, decks mais usados e diferença na taxa de vitória entre meses consecutivos.

@@ -116,7 +116,7 @@ periodCache=null;owned=data.owned;totals=data.totals;library=data.decks;me=data.
 games=Object.values(groupBy(data.rows,x=>x.game))
 if(typeof window!=='undefined')await Promise.allSettled([book(),rooms(),communitySettings(),getOfficial()]).catch(()=>{})
 
-if(!p){draft=JSON.parse(localStorage.getItem(key+'-draft')||'{}');w=draft.w??null;let old=JSON.parse(localStorage.getItem('pod-v1')||'null');p=JSON.parse(localStorage.getItem(key)||'null')||games.find(g=>g.length===4&&!tdInfo(g).topdeck)?.map(({id,n,d})=>({id,n,d,m:null}))||Array.from({length:4},(_,i)=>({id:i?null:me.id,n:i?old?.p[i]?.n||'Guest '+i:me.name,d:old?.p[i]?.d||'',m:null}))}
+if(!p){draft=JSON.parse(localStorage.getItem(key+'-draft')||'{}');w=draft.w??null;let old=JSON.parse(localStorage.getItem('pod-v1')||'null');p=JSON.parse(localStorage.getItem(key)||'null')||games.find(g=>[3,4].includes(g.length)&&!tdInfo(g).topdeck)?.map(({id,n,d})=>({id,n,d,m:null}))||Array.from({length:4},(_,i)=>({id:i?null:me.id,n:i?old?.p[i]?.n||'Guest '+i:me.name,d:old?.p[i]?.d||'',m:null}))}
 if(!routeReady&&typeof window!=='undefined')readPath()
 let incoming=new URLSearchParams(location.search).get('import')
 if(incoming&&/^[a-zA-Z0-9_-]{5,80}$/.test(incoming)){
@@ -148,7 +148,7 @@ $('nav').innerHTML=['Mesa','Histórico','Perfil','Decks','Community'].map((x,i)=
 if(page>=7&&page<=10)return adminScreen();if(page===6)return roomScreen();if(page===5)return pulse();if(page===4)return communityScreen();if(page===3)return collection();if(page===1)return historyPage()
 if(page===2)return report()
 localStorage.setItem(key,JSON.stringify(p))
-remember();let head=tableHead().split('<div class=chips>');root.innerHTML=(offlineMode?'<p>Offline · Games stay on this device until you reconnect.</p>':'')+head[0]+(outbox().length?'<button id=outbox onclick="pendingGames()">Pending games · '+outbox().length+'</button>':'')+'<div class=tools><button class=primary onclick="lobby()">Shared table · QR</button><button onclick="repeatLast()">Repeat last</button></div>'+'<div class=layout><div><section class=labels><small>Seat order</small><small>Winner</small></section>'+p.map(seat).join('')+'<div class=tools><button onclick="rotate()">Rotate seats</button>'+(undone?'<button onclick="rotate(true)">Undo rotation</button>':'')+'<button onclick="quick()">Default deck</button></div><details><summary>Optional tools</summary><div class=tools><button onclick="gameTools()">Life & turns</button><button onclick="shuffleSeats()">Shuffle seats</button></div></details></div><div class=controls>'+exactChoices()+'<div class=chips>'+head[1]+extras()+`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Empate</button><button class=primary ${w===null?'disabled':''} id=saveGame onclick="save()">Salvar partida</button></footer></div></div><small>Arraste o número para trocar de lugar. Toque na arte para escolher o deck.</small>`}
+remember();let head=tableHead().split('<div class=chips>');root.innerHTML=(offlineMode?'<p>Offline · Games stay on this device until you reconnect.</p>':'')+head[0]+(outbox().length?'<button id=outbox onclick="pendingGames()">Pending games · '+outbox().length+'</button>':'')+'<div class=tools><button class=primary onclick="lobby()">Shared table · QR</button><button onclick="repeatLast()">Repeat last</button></div>'+'<div class=layout><div><section class=labels><small>Seat order</small><small>Winner</small></section>'+p.map(seat).join('')+(p.length===3?'<button class=openSeat onclick="who(3)">+ Open seat · Add fourth player</button>':'')+'<div class=tools><button onclick="rotate()">Rotate seats</button>'+(undone?'<button onclick="rotate(true)">Undo rotation</button>':'')+'<button onclick="quick()">Default deck</button></div><details><summary>Optional tools</summary><div class=tools><button onclick="gameTools()">Life & turns</button><button onclick="shuffleSeats()">Shuffle seats</button></div></details></div><div class=controls>'+exactChoices()+'<div class=chips>'+head[1]+extras()+`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Empate</button><button class=primary ${w===null?'disabled':''} id=saveGame onclick="save()">Salvar partida</button></footer></div></div><small>Arraste o número para trocar de lugar. Toque na arte para escolher o deck.</small>`}
 function go(i){if(i===2&&page!==5)profilePeriod=String(new Date().getFullYear());profileDeck="";missingPlayer=false;if(offlineMode&&i!==0)return alert('Reconnect to open this section.');if(page===6){roomRevision++;clearTimeout(roomTimer)}if(i===4){page=4;let back=fromCommunity;fromCommunity=false;if(!back)communityData=null;draw();window.scrollTo(0,0);return}fromCommunity=false;if(i===2)selected=me.id;if(me?.id==='demo'){page=i;draw();return}if(i===2)selected=me.id;notice='';page=i;draw();if(i===1||i===2)run(load)}
 root.onpointerdown=a=>{let b=a.target;if(!b.matches('.grip'))return;let i=+b.parentElement.dataset.i;b.setPointerCapture(a.pointerId);let hit=a=>document.elementFromPoint(a.clientX,a.clientY)?.closest('article'),clear=()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));b.onpointermove=a=>{clear();hit(a)?.classList.add('over')};b.onpointercancel=clear;b.onpointerup=a=>{clear();let j=hit(a)?.dataset.i;if(j!=null){undone=false;j=+j;swapSeats(i,j);draw()}}}
 let library=[],draft={},notice='',sortMode='recent',searchTerm=''
@@ -157,7 +157,7 @@ function choose(v){p.find(x=>x.id===me.id).d=v;draw()}
 function quickKeep(i){let mine=p.find(x=>x.id===me.id);mine.m=mine.m===i?null:i;draw()}
 function tableHead(){
 let mine=p.find(x=>x.id===me.id)
-return `<section class=intro><div><span class=eyebrow>cEDH / 4 lugares</span><h2>Nova partida</h2></div><button onclick="deckForm(-1,'',true)">+ Importar deck</button></section>
+return `<section class=intro><div><span class=eyebrow>cEDH / ${p.length} players</span><h2>Nova partida</h2></div><button onclick="deckForm(-1,'',true)">+ Importar deck</button></section>
 <div class=chips><small>Keep</small>${keeps.slice(0,5).map((k,i)=>'<button class="'+(mine.m===i?'active':'')+'" onclick="quickKeep('+i+')">'+k+'</button>').join('')}<button onclick="edit('+p.indexOf(mine)+')">…</button></div>`
 }
 function extras(){
@@ -364,9 +364,10 @@ function modal(markup){box.innerHTML=markup+'<button class=light onclick="box.cl
 if(title&&box.querySelector('.scan,#roomUrl,#rc')){title.tabIndex=-1;title.autofocus=true}
 if(!box.open)box.showModal();box.scrollTop=0}
 function who(i){
-modal('<h2>Quem joga no lugar '+(i+1)+'?</h2><input id=nick maxlength=40 placeholder="Buscar ou nomear guest"><div id=people></div><button id=guest>Usar guest</button>')
+modal('<h2>Quem joga no lugar '+(i+1)+'?</h2><input id=nick maxlength=40 placeholder="Buscar ou nomear guest"><div id=people></div><button id=guest>Usar guest</button>'+(p.length===4&&p[i]?.id!==me.id?'<button class=danger onclick="removeSeat('+i+')">Remove player · Play with 3</button>':''))
 let nick=$('#nick')
 function choosePlayer(y){
+if(i===p.length)return restoreSeat(y)
 let old=p[i];p[i]={...old,id:y.id,n:y.name,m:old.id===y.id?old.m:null};draw();if(old.d)box.close();else picker(i)}
 nick.oninput=()=>{$('#people').innerHTML=players.map((y,j)=>({y,j})).sort((a,b)=>Number(favs('players').includes(b.y.id))-Number(favs('players').includes(a.y.id))).map(({y,j})=>!p.some((s,k)=>s.id===y.id&&i!==k)&&y.name.toLowerCase().includes(nick.value.toLowerCase())?'<button data-j="'+j+'">'+e(y.name)+'</button>':'').join('')}
 $('#people').onclick=a=>{if(a.target.dataset.j)choosePlayer(players[a.target.dataset.j])}
