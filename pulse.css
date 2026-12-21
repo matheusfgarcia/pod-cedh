@@ -556,3 +556,7 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
 .matchMap .heat small{font-weight:400}
 .matchMap .duelFilters select{width:100%;padding-inline:6px}
 @media(max-width:420px){#profilePanels .matchMap .matrixScroll{margin-inline:-6px}#profilePanels .matchMap tbody tr{gap:2px}}
+.podHonors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin-top:12px}
+.podHonors article{background:#202d30;border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.podHonors b{display:block;color:#c9fa82;font-size:24px;margin:6px 0}
+.podHonors a{display:block;color:inherit;padding:10px 0;border-top:1px solid #394649}
