@@ -417,3 +417,15 @@ dialog #inviteLink{font-size:16px;line-height:1.35;white-space:nowrap;overflow:h
 .leaderGrid a>div:last-child{text-align:right}
 .rankfilters select:only-child{width:100%;grid-column:1/-1}
 @media(max-width:680px){.metaHeader{display:block}.metaFilters{margin-top:12px}.leaderGrid{grid-template-columns:1fr}.playerLeaders{padding:10px 12px 12px}.leaderGrid a{padding:12px 9px;gap:8px}.leaderGrid small{font-size:11px}}
+
+.crossSeats{margin:14px 0;min-width:0}
+.matrixScroll{overflow-x:auto;margin:12px 0}
+.crossSeats table{width:100%;border-spacing:3px;font-size:14px}
+.crossSeats th,.crossSeats td{padding:9px 5px;text-align:center;min-width:49px;border-radius:7px}
+.crossSeats th:first-child{text-align:left;min-width:104px;max-width:180px;overflow-wrap:anywhere;position:sticky;left:0;background:#181f22}
+.crossSeats td{background:#283336}
+.crossSeats td small{display:block;color:#b1bec0;margin-top:3px}
+.crossSeats td.above{background:#294129;color:#ccfa88}
+.crossSeats td.few{color:#afbabf;background:#20282b}
+.crossSeats thead{color:#bcc9ca}
+.previewNote{padding:10px 12px;color:#ffdc98;background:#352b1b;text-align:center;font-size:14px;border-radius:10px;margin:6px 0}

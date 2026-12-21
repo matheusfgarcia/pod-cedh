@@ -650,3 +650,24 @@ function playerLeaders(c){
  <small>Points per game · Minimum ${communityMin} games · More games break ties</small>
  ${top.length?`<div class=leaderGrid>${top.map((x,i)=>`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')"><span>${i===0?icon(4):'#'+(i+1)}</span><div><strong>${e(x.name)}</strong><small>${x.total} games · ${x.wins} W · ${x.draws} D · ${x.total-x.wins-x.draws} L</small></div><div><b>${x.avg.toFixed(2)}</b><small>pts/game</small></div></a>`).join('')}</div>`:'<p>No player meets the minimum. Try fewer games or a longer period.</p>'}</div>`
 }
+
+function seatMatrix(rows){
+ const groups=new Map()
+ for(const row of rows){
+  if(!Number.isInteger(row.pos)||row.pos<0||row.pos>3)continue
+  const name=canon(row.commander||'No deck')
+  if(!groups.has(name))groups.set(name,{name,total:0,wins:0,seats:Array.from({length:4},()=>({total:0,wins:0}))})
+  const group=groups.get(name)
+  for(const item of [group,group.seats[row.pos]]){
+   item.total+=Number(row.total)
+   item.wins+=Number(row.wins)
+  }
+ }
+ return [...groups.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name))
+}
+function seatComparison(rows){
+ const groups=seatMatrix(rows)
+ if(!groups.length)return ''
+ const cell=x=>!x.total?'<td aria-label="No games">—</td>':'<td class="'+(x.total<3?'few':x.wins/x.total>.25?'above':'')+'"><b>'+percent(x.wins,x.total)+'</b><small>'+x.wins+'/'+x.total+'</small></td>'
+ return '<section class="insight crossSeats"><h3>Commander by seat</h3><small>Win rate · wins / games · draws count as games</small><div class="matrixScroll"><table aria-label="Commander win rates by seat"><thead><tr><th>Commander</th>'+[1,2,3,4].map(i=>'<th>Seat '+i+'</th>').join('')+'<th>All</th></tr></thead><tbody>'+groups.map(g=>'<tr><th scope="row">'+e(g.name)+'</th>'+g.seats.map(cell).join('')+cell(g)+'</tr>').join('')+'</tbody></table></div><small>Green: above 25% with 3+ games. Muted: fewer than 3 games. Dash: no games.</small></section>'
+}

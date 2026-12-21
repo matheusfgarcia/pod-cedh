@@ -26,3 +26,9 @@ O catálogo privado verified.json fica fora do Git. Sem esse ficheiro, o build u
 ## Vercel
 
 O build usa SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY do ambiente de produção, sem edições manuais nos ficheiros do frontend. Só a chave publicável pode ser usada aqui. Mantenha as credenciais TopDeck e de serviço nas funções Supabase. Execute sh build.sh e node export.mjs para gerar public/. O diretório api/ fornece as rotas dinâmicas. Configure o domínio em Supabase Auth e registe a origem de retorno no TopDeck antes de alterar o callback existente.
+
+## Testes na Vercel
+
+A branch staging usa Vercel Preview. Abra a prévia com uma conta autorizada na Vercel. A página inicial mostra o perfil de teste com 48 partidas sintéticas. Abra History e Profile para comparar os dados. Não há persistência, autenticação ou sincronização com a base real. As duas APIs devolvem 403 neste ambiente.
+
+Para validar localmente, execute sh build.sh, depois VERCEL_ENV=preview node export.mjs e VERCEL_ENV=preview node test-preview.mjs. A produção acompanha main. Reveja e teste as alterações antes de as integrar.

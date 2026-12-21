@@ -16,7 +16,8 @@ function groupBy(a,f){return a.reduce((o,x)=>{(o[f(x)]??=[]).push(x);return o},O
 const $=s=>document.querySelector(s),box=$('dialog'),root=$('main'),e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let me,players,games=[],p,w=null,page=0,busy=false,key
 const sbURL='https://example-project.supabase.co',pk='sb_publishable_REPLACE_ME'
-const db=supabase.createClient(sbURL,pk,{global:{fetch:(input,init)=>fetch(String(input)===sbURL+'/functions/v1/pod-topdeck'?'/api/topdeck':input,init)}})
+const sandboxPreview=false
+const db=sandboxPreview?{rpc:async()=>({error:new Error('Test data only')})}:supabase.createClient(sbURL,pk,{global:{fetch:(input,init)=>fetch(String(input)===sbURL+'/functions/v1/pod-topdeck'?'/api/topdeck':input,init)}})
 let owned=[],totals=[],selected='',catalog={},query='',choice,lookups=[],partner='',token='',reportRange=0
 async function api(data={}){
 if(me?.id==='demo')throw Error('Sign in to save changes.')
@@ -32,15 +33,26 @@ if(incoming){sessionStorage.setItem('pendingTable',incoming[1]);localStorage.set
 
 let incomingGuest=location.hash.match(/^#guest=([a-f0-9-]{36})$/i)
 if(incomingGuest){sessionStorage.setItem('pendingGuest',incomingGuest[1]);history.replaceState(null,'',location.pathname)}
-if(location.pathname==='/demo'||location.pathname==='/demo/perfil'||location.pathname==='/demo/comunidade'){
+if(sandboxPreview||location.pathname==='/demo'||location.pathname==='/demo/perfil'||location.pathname==='/demo/comunidade'){
 catalog=await (await fetch('/catalog.json')).json()
 me={id:'demo',name:'Você'};players=[me];key='demo-pod';library=[];games=[]
 p=['Arcum Dagsson','Kinnan, Bonder Prodigy','Tymna the Weaver + Kraum, Ludevic\'s Opus','Magda, Brazen Outlaw'].map((d,i)=>({n:['Você','Lia','Theo','Iris'][i],id:i?null:'demo',d,m:null}))
 games=Array.from({length:8},(_,j)=>p.map((x,pos)=>({...x,pos,game:'demo'+j,t:Date.now()-j*86400000,w:[0,1,-1,0,1,2,2,0][j],d:pos?x.d:j<5?p[2].d:p[0].d,details:JSON.stringify({turn:[3,4,5,4,4,5,4,3][j]}),m:j%3})))
-library=[0,2].map(i=>({title:i?'Blue Farm':'Artifacts',commander:p[i].d,code:'manual_demo'+i}))
-games.forEach(g=>{g.slice(1).forEach((x,i)=>x.id='demo'+i);journal.notes[g[0].game]={code:library.find(l=>l.commander===g[0].d).code}})
+if(sandboxPreview){
+ games=Array.from({length:48},(_,j)=>{
+  const seat=j%4,deck=Math.floor(j/4)%3,round=Math.floor(j/12)
+  const winner=j%11===0?-1:round<(seat+deck)%4?seat:(seat+1+j%3)%4
+  return p.map((_,pos)=>{
+   const i=(pos-seat+4)%4
+   return {...p[i],pos,game:'sample'+j,t:Date.now()-j*3600000,w:winner,d:i?p[(deck+i)%4].d:p[deck].d,m:j%3,details:JSON.stringify({turn:3+j%5})}
+  })
+ })
+ page=2
+}
+library=(sandboxPreview?[0,1,2]:[0,2]).map(i=>({title:i===1?'Kinnan':i?'Blue Farm':'Artifacts',commander:p[i].d,code:'manual_demo'+i}))
+games.forEach(g=>{g.filter(x=>x.id!=='demo').forEach((x,i)=>x.id='demo'+i);journal.notes[g[0].game]={code:library.find(l=>l.commander===g.find(x=>x.id==='demo').d).code}})
 players=[me,...p.slice(1).map((x,j)=>({id:'demo'+j,name:x.n}))]
-totals=games.flatMap(g=>g.map(x=>({owner:players[x.pos].id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
+totals=games.flatMap(g=>g.map(x=>({owner:sandboxPreview?x.id:players[x.pos].id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
 if(location.pathname==='/demo/comunidade')page=4
 if(location.pathname==='/demo/perfil')page=2;$('#user').textContent='Demonstração'
 draw();return
@@ -615,6 +627,7 @@ ${profileDeck?`<a class=allDecks href="${playerPath(person.id)}" onclick="openPl
 ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,"originFilter='KEY';report()"):'')+'</div>'}
 <small class=periodCaption>${e(periodLabel())} · ${n} games</small>
 ${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
+${n?seatComparison(rows):''}
 ${!profileDeck&&!own?deckLinks(person,saved,decks):''}
 ${n?`<p>Melhor posição · <em>${top(seats)}</em></p><small class=criteria>Destaques por taxa de vitória, com pelo menos 3 jogos e 1 vitória. Mais jogos desempatam.</small>
 <section class=cmdtitle><h2>${profileDeck?'Deck stats':'Commanders'}</h2><small>${decks.length} · By win rate</small></section>
