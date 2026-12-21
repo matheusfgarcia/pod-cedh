@@ -860,3 +860,27 @@ function deckAchievements(list){
  const goals=deckGoals(list)
  return '<details><summary>Deck challenges · '+goals.filter(([,a,b])=>a>=b).length+'/'+goals.length+'</summary><small>Based on the selected period and deck. These do not change your public badges.</small>'+goals.map(([title,value,goal])=>'<p>'+title+' · <em>'+(value>=goal?'✓ Complete':value+'/'+goal)+'</em></p>').join('')+'</details>'
 }
+
+function reviewLinks(value,saved){
+ const seen=new Set(),existing=new Set(saved.map(x=>x.code))
+ return value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,20).map((line,i)=>{
+  const code=deckCode(line)
+  const status=!code?'Invalid link':existing.has(code)?'Already saved':seen.has(code)?'Duplicate':'Ready'
+  if(code)seen.add(code)
+  return {code,status,line:i+1}
+ })
+}
+function moxReview(){
+ modal('<h2>Check Moxfield links</h2><p>Paste one deck per line. The first 20 non-empty lines are checked locally.</p><textarea id="moxText" aria-label="Moxfield links" rows="5"></textarea><button id="reviewLinks">Check links</button><div id="reviewList" aria-live="polite"></div>')
+ $('#reviewLinks').onclick=()=>{
+  const results=reviewLinks($('#moxText').value,library)
+  $('#reviewList').innerHTML=results.map(x=>'<p>'+x.line+' · '+e(x.code||'—')+' · '+x.status+'</p>').join('')||'<p>Paste at least one link.</p>'
+  if(me.id==='demo'){$('#reviewList').innerHTML+='<small>Preview only. No imports are saved.</small>';return}
+  for(const item of results.filter(x=>x.status==='Ready')){
+   const button=document.createElement('button')
+   button.textContent='Review deck '+item.line
+   button.onclick=()=>{box.close();deckForm(-1,item.code)}
+   $('#reviewList').append(button)
+  }
+ }
+}
