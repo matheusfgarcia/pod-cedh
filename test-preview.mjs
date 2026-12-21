@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -184,3 +184,24 @@ const rankingBefore=ui.simRank(sim)
 ui.simulationRatings(sim)
 assert.deepEqual(ui.simRank(sim),rankingBefore)
 console.log('Experimental Elo: draws, conserved points and separation from qualification passed')
+const panes=pick('#profilePanels')
+const switches=['overview','seats','decks'].map(tab=>({dataset:{tab},setAttribute(name,value){this[name]=value}}))
+panes.dataset={}
+panes.querySelectorAll=()=>switches
+for(const button of switches){
+ ui.chooseProfilePanel(button.dataset.tab)
+ assert.equal(panes.dataset.view,button.dataset.tab)
+ assert.equal(switches.filter(b=>b['aria-pressed']==='true').length,1)
+ assert.equal(button['aria-pressed'],'true')
+ assert.ok(ui.profileSwitch().includes('aria-controls="panel-'+button.dataset.tab+'" aria-pressed="true"'))
+}
+ui.chooseProfilePanel('other')
+assert.equal(panes.dataset.view,'decks')
+for(const columns of [2,3,4,5]){
+ const cells=Array.from({length:columns+1},(_,cellIndex)=>({cellIndex,dataset:{},textContent:'Column '+cellIndex}))
+ const table={tHead:{rows:[{cells}]},tBodies:[{rows:[{cells}]}],style:{setProperty(k,v){this[k]=v}}}
+ ui.labelProfileTables({querySelectorAll:()=>[table]})
+ assert.equal(table.style['--seatColumns'],String(columns))
+ assert.equal(cells[columns].dataset.caption,'Column '+columns)
+}
+console.log('Mobile profile: section state, labels and variable table widths passed')

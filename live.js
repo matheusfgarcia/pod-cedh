@@ -735,7 +735,23 @@ function deckLab(matches,filter){
  labIndex=0
  return '<section class="insight deckLab"><h3>Deck performance</h3><label>Commander<select id="labPicker" onchange="labIndex=this.selectedIndex;refreshLab()">'+labDecks.map(([,name])=>'<option>'+e(name)+'</option>').join('')+'</select></label><div id="labResults">'+labResults()+'</div></section>'
 }
-function refreshLab(){$('#labResults').innerHTML=labResults()}
+function labelProfileTables(container){
+ for(const table of container.querySelectorAll?.('table')||[]){
+  const labels=Array.from(table.tHead?.rows[0]?.cells||[],cell=>cell.textContent)
+  table.style.setProperty("--seatColumns",String(Math.max(1,labels.length-1)))
+  if(!labels.length)continue
+  for(const row of table.tBodies[0].rows){
+   for(const cell of row.cells)if(cell.cellIndex)cell.dataset.caption=labels[cell.cellIndex]
+  }
+ }
+}
+function refreshLab(){
+ const container=$('#labResults')
+ const opened=Array.from(container.querySelectorAll('details'),x=>x.open)
+ container.innerHTML=labResults()
+ container.querySelectorAll('details').forEach((el,i)=>el.open=!!opened[i])
+ labelProfileTables(container)
+}
 function labResults(){
  const list=labRows.filter(x=>x.deck===labDecks[labIndex][0]),stats=deckNumbers(list)
  const groups=deckBlocks(list,labSize),opponents=deckOpponents(list)

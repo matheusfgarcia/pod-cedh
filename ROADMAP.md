@@ -44,6 +44,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 ## 7 · Experiência móvel
 
+- Em teste — perfil móvel com resumo, posições e decks em separadores, indicadores em duas colunas e rótulos por célula.
+
 - Em teste — painéis móveis, tabelas com deslocamento e alvos de toque maiores.
 - Em teste — recuperação da interface dos atalhos sem rede. A sincronização de partidas exige ligação.
 - Em teste — botão de instalação e instruções para iOS, Android e computador.
