@@ -561,3 +561,8 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
 .podHonors b{display:block;color:#c9fa82;font-size:24px;margin:6px 0}
 .podHonors a{display:block;color:inherit;padding:10px 0;border-top:1px solid #394649}
 .openSeat{width:100%;margin:8px 0;padding:16px;border:1px dashed #91a599;color:#c9fa82;border-radius:12px}
+#sessionOffer:not([hidden]){margin:12px auto;max-width:820px}
+#sessionOffer .insight{display:block}
+#sessionOffer details{margin:12px 0;max-height:230px;overflow:auto}
+#sessionOffer .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#sessionOffer button{min-height:44px;white-space:normal}

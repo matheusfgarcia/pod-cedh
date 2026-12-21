@@ -250,3 +250,30 @@ assert.deepEqual(qrCalls,[['pod_live','join','qr-fixture']])
 assert.match(pick('main').innerHTML,/Leave table/)
 assert.doesNotMatch(pick('main').innerHTML,/releasePlayer|Start game|saveGame/)
 console.log('QR join uses active Table and keeps host-only actions hidden')
+const sessionNotes={notes:{g0:{code:'deck',version:'v',meta:{notes:'preserve'}},g1:{meta:{minutes:35}}},versions:[]}
+const sessionCalls=[]
+let interrupt=true
+const noteDb={rpc:async(name,{q})=>{
+ assert.equal(name,'pod_journal')
+ if(q.action==='note'){
+  if(interrupt&&sessionCalls.length===1){interrupt=false;throw Error('offline')}
+  sessionCalls.push(q.game)
+  sessionNotes.notes[q.game]={code:q.code,version:q.version,meta:q.meta}
+ }
+ return {data:structuredClone(sessionNotes)}
+}}
+const signedIn=new Function('document','supabase','sessionStorage',js.split('start().catch')[0]+`;
+me={id:'a'};key='mesa-a';games=[0,1].map(i=>[{game:'g'+i,id:'a',t:Date.now()-(5+i)*3600000,d:'A'}])
+return {book,offerSession,decideSession,get:()=>offeredSession}`)({querySelector:pick},{createClient:()=>noteDb},{getItem:()=>null})
+await signedIn.book()
+signedIn.offerSession()
+await signedIn.decideSession(true)
+assert.match(signedIn.get().status,/Retry/)
+await signedIn.decideSession(true)
+assert.deepEqual(sessionCalls,['g0','g1'])
+assert.equal(signedIn.get(),null)
+assert.equal(sessionNotes.notes.g0.meta.session,sessionNotes.notes.g1.meta.session)
+assert.equal(sessionNotes.notes.g0.meta.notes,'preserve')
+assert.equal(sessionNotes.notes.g0.version,'v')
+assert.equal(sessionNotes.notes.g1.meta.minutes,35)
+console.log('Signed-in session grouping retries only unfinished notes')
