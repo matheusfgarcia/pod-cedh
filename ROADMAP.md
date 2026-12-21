@@ -39,7 +39,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 - Simulador em teste — criação e inscrições locais de 4 a 64 jogadores fictícios em múltiplos de quatro.
 - Em teste — emparelhamento, rotação de lugares, rondas e resultados.
-- Pendente — classificação e playoffs. Confirmar o regulamento antes de jogos oficiais.
+- Em teste — classificação simulada com 7 pontos por vitória, 1 por empate e desempate por vitórias e ordem de inscrição.
+- Pendente — playoffs. Confirmar o regulamento antes de jogos oficiais.
 
 ## 7 · Experiência móvel
 
