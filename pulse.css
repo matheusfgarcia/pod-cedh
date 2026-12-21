@@ -429,3 +429,12 @@ dialog #inviteLink{font-size:16px;line-height:1.35;white-space:nowrap;overflow:h
 .crossSeats td.few{color:#afbabf;background:#20282b}
 .crossSeats thead{color:#bcc9ca}
 .previewNote{padding:10px 12px;color:#ffdc98;background:#352b1b;text-align:center;font-size:14px;border-radius:10px;margin:6px 0}
+.deckLab{margin:14px 0;min-width:0}
+.deckLab select{font-size:16px;max-width:100%;margin:5px 0}
+.deckLab h3{margin:18px 0 8px}
+.deckLab>h3{margin-top:0}
+.deckLab table small{display:block;color:#aab8bc;margin-top:4px}
+.deckLab table{width:100%;border-collapse:collapse;font-size:14px}
+.deckLab th,.deckLab td{padding:10px 6px;border-bottom:1px solid #364247;text-align:center;white-space:nowrap}
+.deckLab th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:90px}
+.deckLab td.above{color:#c9fa82}

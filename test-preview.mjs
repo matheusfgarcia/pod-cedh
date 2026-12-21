@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -24,3 +24,20 @@ for(const name of ['deck','topdeck']){
  await mod.default({},{status(code){assert.equal(code,403);return {json(){}}}})
 }
 console.log('Preview: 48 games, 3 commanders, 4 seats, history, profile and API isolation passed')
+const sample=ui.deckSample(matches,'')
+assert.equal(sample.length,48)
+for(let i=0;i<3;i++){
+ ui.pickDeck(i)
+ assert.match(ui.labResults(),/Opponent matchups/)
+ assert.match(ui.labResults(),/16 games/)
+}
+const match=(foes,w,t)=>[{id:'demo',d:'Deck A',pos:0,w,t},...foes.map((d,i)=>({id:String(i),pos:i+1,d,w,t}))]
+const cases=ui.deckSample([match(['B','B','C'],0,3),match(['C','D','E'],-1,1),match(['D','E',''],1,2)],'Deck A')
+const b=ui.deckOpponents(cases).find(x=>x.name==='B')
+assert.equal(b.yes.n,1)
+assert.equal(b.yes.rate,1)
+assert.equal(b.no.n,1)
+assert.equal(b.no.rate,0)
+assert.equal(ui.deckOpponents([cases[2]])[0].no.rate,null)
+assert.equal(ui.deckSample(matches,'Absent').length,0)
+console.log('Matchups: duplicate commanders, draws, missing opponents and empty comparisons passed')

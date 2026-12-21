@@ -44,13 +44,13 @@ if(sandboxPreview){
   const winner=j%11===0?-1:round<(seat+deck)%4?seat:(seat+1+j%3)%4
   return p.map((_,pos)=>{
    const i=(pos-seat+4)%4
-   return {...p[i],pos,game:'sample'+j,t:Date.now()-j*3600000,w:winner,d:i?p[(deck+i)%4].d:p[deck].d,m:j%3,details:JSON.stringify({turn:3+j%5})}
+   return {...p[i],pos,game:'sample'+j,t:Date.now()-j*3600000,w:winner,d:i?p[(deck+i+1+(j+round)%3)%4].d:p[deck].d,m:j%3,details:JSON.stringify({turn:3+j%5})}
   })
  })
  page=2
 }
 library=(sandboxPreview?[0,1,2]:[0,2]).map(i=>({title:i===1?'Kinnan':i?'Blue Farm':'Artifacts',commander:p[i].d,code:'manual_demo'+i}))
-games.forEach(g=>{g.filter(x=>x.id!=='demo').forEach((x,i)=>x.id='demo'+i);journal.notes[g[0].game]={code:library.find(l=>l.commander===g.find(x=>x.id==='demo').d).code}})
+games.forEach(g=>{g.filter(x=>x.id!=='demo').forEach((x,i)=>x.id='demo'+(sandboxPreview?p.findIndex(y=>y.n===x.n)-1:i));journal.notes[g[0].game]={code:library.find(l=>l.commander===g.find(x=>x.id==='demo').d).code}})
 players=[me,...p.slice(1).map((x,j)=>({id:'demo'+j,name:x.n}))]
 totals=games.flatMap(g=>g.map(x=>({owner:sandboxPreview?x.id:players[x.pos].id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
 if(location.pathname==='/demo/comunidade')page=4
@@ -628,6 +628,7 @@ ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,
 <small class=periodCaption>${e(periodLabel())} · ${n} games</small>
 ${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
 ${n?seatComparison(rows):''}
+${own&&n?deckLab(matches,profileDeck):''}
 ${!profileDeck&&!own?deckLinks(person,saved,decks):''}
 ${n?`<p>Melhor posição · <em>${top(seats)}</em></p><small class=criteria>Destaques por taxa de vitória, com pelo menos 3 jogos e 1 vitória. Mais jogos desempatam.</small>
 <section class=cmdtitle><h2>${profileDeck?'Deck stats':'Commanders'}</h2><small>${decks.length} · By win rate</small></section>
