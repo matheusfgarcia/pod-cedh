@@ -1,14 +1,61 @@
 {
-  "buildCommand":"sh build.sh && node export.mjs",
-  "outputDirectory":"public",
-  "rewrites":[
-    {"source":"/privacidade","destination":"/privacidade.html"},
-    {"source":"/atalhos","destination":"/atalhos.html"},
-    {"source":"/topdeck","destination":"/topdeck.html"},
-    {"source":"/","has":[{"type":"query","key":"code"}],"destination":"/app.html"},
-    {"source":"/","has":[{"type":"query","key":"import"}],"destination":"/app.html"},
-    {"source":"/api","destination":"/api/deck"},
-    {"source":"/:path*","destination":"/app.html"}
+  "buildCommand": "sh build.sh && node export.mjs",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade.html"
+    },
+    {
+      "source": "/atalhos",
+      "destination": "/atalhos.html"
+    },
+    {
+      "source": "/topdeck",
+      "destination": "/topdeck.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "code"
+        }
+      ],
+      "destination": "/app.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "import"
+        }
+      ],
+      "destination": "/app.html"
+    },
+    {
+      "source": "/",
+      "destination": "/home.html"
+    },
+    {
+      "source": "/api",
+      "destination": "/api/deck"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/app.html"
+    }
   ],
-  "headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
 }

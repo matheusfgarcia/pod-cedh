@@ -1,4 +1,4 @@
-const name='pod-shell-37'
+const name='pod-shell-38'
 const assets=['/app','/logo.png','/sdk.js','/qr.js','/catalog.json','/duelo.webp']
 self.addEventListener('install',event=>event.waitUntil(caches.open(name).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pod-shell-')&&k!==name).map(k=>caches.delete(k))))])))

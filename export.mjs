@@ -7,7 +7,7 @@ for (const path of ['','app','privacidade','atalhos','topdeck','logo.png','duelo
  const response=await app.fetch(new Request('https://localhost/'+path))
  if(!response.ok) throw Error(path)
  const html=response.headers.get('content-type').startsWith('text/html')
- const name=html?(path||'index')+'.html':path
+ const name=html?(path||'home')+'.html':path
  const body=html?(await response.text()).replaceAll('https://example-project.supabase.co',url).replaceAll('sb_publishable_REPLACE_ME',key).replace('ChatGPT Sites hosts','Vercel hosts'):new Uint8Array(await response.arrayBuffer())
  await writeFile('public/'+name,body)
 }
