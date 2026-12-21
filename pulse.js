@@ -140,6 +140,16 @@ let data=[['Date','Source','Commander','Seat','Keep','Points'],...statsRows.map(
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.map(row=>row.map(esc).join(',')).join('\r\n')],{type:'text/csv'}));a.download='pod-pulse.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 let syncing=false,stopSync=false
+function checkedImport(data){
+ if(!data||!['added','existing','skipped'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw Error('Incomplete import response.')
+ if(data.statsSaved===false)throw Error('Games saved, but standings are incomplete. Retry this batch.')
+ return data
+}
+function checkedCursor(data,before){
+ checkedImport(data)
+ if(data.next!==null&&(!Number.isSafeInteger(data.next)||data.next<1546300800||data.next>=before))throw Error('History date did not advance.')
+ return data.next
+}
 async function syncProfile(full){
 if(syncing)return
 syncing=true;stopSync=false
@@ -151,23 +161,25 @@ let stop=$('#pauseSync');stop.hidden=false;stop.onclick=()=>{stopSync=true;stop.
 try{
 while(!stopSync&&box.open&&owner===key&&status.isConnected){
 status.textContent='Checking through '+new Date(before*1000).toLocaleDateString('en-GB')+' · '+added+' new · '+existing+' already saved · '+skipped+' skipped'
-let {data,error}=await db.functions.invoke('pod-topdeck',{body:{action:'history',before:Math.min(before,Math.floor(Date.now()/1000)-1),days}})
+const requested=Math.min(before,Math.floor(Date.now()/1000)-1)
+let {data,error}=await db.functions.invoke('pod-topdeck',{body:{action:'history',before:requested,days}})
+if(owner!==key)return
 if(error||data?.error){
 if(data?.split&&days>1)days=Math.floor(days/2)
 else throw Error(data?.error||error.message)
 }else{
-if(!Object.hasOwn(data,'next'))throw Error('History service unavailable.')
+const next=checkedCursor(data,requested)
 added+=data.added;existing+=data.existing;skipped+=data.skipped
-before=data.next
+before=next
 if(full){if(before)localStorage.setItem(cursorKey,String(before));else localStorage.removeItem(cursorKey)}
 if(!before||before<=until){if(full){
 localStorage.setItem(owner+'-fullDone','1')
 if(!localStorage.getItem(stamp))localStorage.setItem(stamp,localStorage.getItem(owner+'-started')||String(Date.UTC(2019,0,1)/1000))
 }else localStorage.setItem(stamp,String(start));status.textContent='Finished · '+added+' new · '+existing+' already saved · '+skipped+' skipped';break}
 }
-for(let i=16;i&&box.open&&!stopSync;i--){status.textContent='Next batch in '+i+'s · '+added+' new · '+existing+' already saved · '+skipped+' skipped';await new Promise(r=>setTimeout(r,1000))}
+for(let i=16;i&&box.open&&owner===key&&status.isConnected&&!stopSync;i--){status.textContent='Next batch in '+i+'s · '+added+' new · '+existing+' already saved · '+skipped+' skipped';await new Promise(r=>setTimeout(r,1000))}
 }
-if(stopSync)status.textContent='Paused · '+added+' new games saved.'
+if(stopSync&&owner===key)status.textContent='Paused · '+added+' new games saved.'
 }catch(err){status.textContent=err.message+' Progress saved. Retry after a minute.'}
 finally{syncing=false;stop.hidden=true;stop.textContent='Pause';btn.disabled=false;btn.textContent=localStorage.getItem(cursorKey)?'Resume full history':localStorage.getItem(owner+'-fullDone')?'Update history':'Import full history';if(owner===key&&(added||existing))await load()}
 }
