@@ -17,6 +17,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Pendente — base de testes partilhada entre dispositivos com contas fictícias e credenciais próprias.
 
 ## 3 · Estatísticas
+- Em teste — resumo pós-partida no histórico, com taxa de vitória anterior e atual por commander e posição.
 - Em teste — retrospectiva mensal pessoal com pontos, decks mais usados e diferença na taxa de vitória entre meses consecutivos.
 - Em teste — mapa de matchups por posição, com mínimo ajustável e ordenação por frequência ou taxa de vitória.
 
