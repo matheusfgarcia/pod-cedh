@@ -57,5 +57,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "pod-cedh.vercel.app"
+        }
+      ],
+      "destination": "https://podcedh.vercel.app/:path*",
+      "permanent": true
+    }
   ]
 }
