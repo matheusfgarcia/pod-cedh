@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -58,3 +58,9 @@ for(const size of [4,10,20]){
  }
 }
 console.log('Trends: chronology, draws, partial blocks, empty history and 3 block sizes passed')
+const handHtml=ui.handReport([{m:null},{m:0,win:true,pos:2},{m:1,win:false,pos:1},{m:2,win:false,pos:3}])
+assert.match(handHtml,/3\/4 recorded/)
+assert.match(handHtml,/Mean mulligans: 1.00/)
+assert.match(handHtml,/7 \(2nd\)/)
+assert.match(ui.handReport([]),/No opening hands/)
+console.log('Mulligans by seat and missing hands passed')
