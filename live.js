@@ -248,20 +248,23 @@ page=1;await load();tdPanel()
 async function syncRegistered(){
 if(syncing)return
 syncing=true;stopSync=false
-let ids=JSON.parse(sessionStorage.getItem(key+'-registered')||'[]'),status=$('#tdStatus'),count=0,skip=0
+const owner=key
+let ids=JSON.parse(sessionStorage.getItem(owner+'-registered')||'[]'),status=$('#tdStatus'),count=0,skip=0
 let stop=$('#pauseSync');stop.hidden=false;stop.onclick=()=>stopSync=true
 try{
-while(ids.length&&box.open&&!stopSync){
+while(ids.length&&box.open&&!stopSync&&owner===key&&status.isConnected){
 status.textContent=ids.length+' events left · '+count+' new games'
 let {data,error}=await db.functions.invoke('pod-topdeck',{body:{action:'registered',ids:ids.slice(0,20)}})
 if(error||data?.error)throw Error(data?.error||error.message)
-ids.splice(0,20);sessionStorage.setItem(key+'-registered',JSON.stringify(ids));count+=data.added;skip+=data.skipped
-for(let n=16;n&&ids.length&&!stopSync&&box.open;n--){status.textContent=ids.length+' events left · Next batch in '+n+'s';await new Promise(r=>setTimeout(r,1000))}
+if(owner!==key)return
+checkedImport(data)
+ids.splice(0,20);sessionStorage.setItem(owner+'-registered',JSON.stringify(ids));count+=data.added;skip+=data.skipped
+for(let n=16;n&&ids.length&&!stopSync&&box.open&&owner===key&&status.isConnected;n--){status.textContent=ids.length+' events left · Next batch in '+n+'s';await new Promise(r=>setTimeout(r,1000))}
 }
 status.textContent=(ids.length?'Paused':'Complete')+' · '+count+' new · '+skip+' skipped'
-if(!ids.length)sessionStorage.removeItem(key+'-registered')
+if(!ids.length)sessionStorage.removeItem(owner+'-registered')
 }catch(err){status.textContent=err.message+' Resume after a minute.'}
-finally{syncing=false;stop.hidden=true;await load()}
+finally{syncing=false;stop.hidden=true;if(owner===key)await load()}
 }
 let offlineMode=false
 function cacheQuick(){

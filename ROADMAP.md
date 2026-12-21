@@ -33,7 +33,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 ## 5 · Integrações
 
-- Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Rever sincronização de torneios.
+- Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Validar a sincronização com uma conta TopDeck de teste.
+- Em teste — interromper lotes incompletos, preservar a fila e retomar a partir do último intervalo confirmado.
 - Em teste — histórico de versões por lista com resultados e data da última partida.
 - Em teste — verificação local de até 20 links do Moxfield, com deteção de duplicados.
 

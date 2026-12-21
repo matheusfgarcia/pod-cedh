@@ -297,7 +297,7 @@ if(!info.linked){$('#handle').closest('label').hidden=true;$('#requestTD').previ
 }
 if(info.linked){
 localStorage.removeItem(key+'-waitingTD')
-if(!job?.finished){watchHistory($('#serverHistory'),key);sessionStorage.removeItem(key+'-registered');if(client)$('#tdOAuth').hidden=true}
+if(!job?.finished){watchHistory($('#serverHistory'),key);if(client)$('#tdOAuth').hidden=true}
 else if(client&&remaining)syncRegistered()
 }
 if(!info.linked)$('#requestTD').onclick=()=>run(async()=>{
