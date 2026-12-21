@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -246,3 +246,18 @@ assert.equal(ui.getGames()[0][0].id,'demo')
 assert.equal(ui.practiceGames().length,1)
 assert.ok(![...practiceStorage.keys()].some(k=>k.endsWith('-outbox')))
 console.log('Practice game save, history and reload passed without sync queue')
+ui.protectPractice()
+const backup=practiceStorage.get('pod-preview-games-v1-previous')
+assert.equal(ui.checkedPractice(backup).length,1)
+assert.ok(ui.practiceControls().includes('Restore previous copy'))
+const broken=JSON.parse(backup)
+broken[0][1].w=9
+assert.throws(()=>ui.checkedPractice(JSON.stringify(broken)))
+practiceStorage.set('pod-preview-games-v1','{invalid')
+assert.deepEqual(ui.practiceGames(),[])
+assert.match(ui.practiceControls(),/Saving is paused/)
+assert.throws(()=>ui.protectPractice())
+assert.equal(practiceStorage.get('pod-preview-games-v1-previous'),backup)
+practiceStorage.set('pod-preview-games-v1',backup)
+assert.equal(ui.practiceGames().length,1)
+console.log('Practice recovery: snapshots, malformed input and fallback passed')

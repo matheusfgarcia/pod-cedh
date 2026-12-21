@@ -12,6 +12,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Produção — GitHub, Vercel, Supabase e login Google no domínio sem hífen.
 - Em teste — prévias Vercel isoladas, sem gravações ou acesso à base de produção.
 - Em teste — partidas fictícias adicionais guardadas neste navegador. O histórico pode ser reposto sem apagar o torneio.
+- Em teste — cópia local anterior e recuperação do histórico de treino em History. Dados ilegíveis bloqueiam novas gravações até revisão.
 - Pendente — base de testes partilhada entre dispositivos com contas fictícias e credenciais próprias.
 
 ## 3 · Estatísticas

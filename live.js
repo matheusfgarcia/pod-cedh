@@ -1149,11 +1149,54 @@ async function readSimulation(input){
 }
 
 const practiceKey='pod-preview-games-v1'
+const recoveryKey=practiceKey+'-previous'
+let unreadablePractice=false
+function checkedPractice(raw){
+ const rows=JSON.parse(raw??'[]')
+ if(!Array.isArray(rows)||rows.length>500)throw Error('Invalid practice history')
+ const ids=new Set()
+ for(const g of rows){
+  if(!Array.isArray(g)||g.length!==4||g.filter(x=>x.id==='demo').length!==1)throw Error('Invalid table')
+  const {game,t,w,details}=g[0]
+  if(typeof game!=='string'||!game.startsWith('practice-')||ids.has(game)||!Number.isSafeInteger(t)||!Number.isInteger(w)||w< -1||w>3)throw Error('Invalid result')
+  ids.add(game)
+  const info=JSON.parse(details)
+  if(!info||typeof info!=='object'||Array.isArray(info))throw Error('Invalid details')
+  if(!g.every((x,i)=>x.pos===i&&x.game===game&&x.t===t&&x.w===w&&x.details===details&&typeof x.n==='string'&&typeof x.d==='string'))throw Error('Inconsistent table')
+ }
+ return rows
+}
 function practiceGames(){
  if(!sandboxPreview)return []
- const stored=JSON.parse(localStorage.getItem(practiceKey)||'[]')
- if(!Array.isArray(stored)||!stored.every(g=>Array.isArray(g)&&g.length===4&&g[0].game.startsWith('practice-')&&g.some(x=>x.id==='demo')))throw Error('Unreadable practice history')
- return stored
+ try{
+  const rows=checkedPractice(localStorage.getItem(practiceKey))
+  unreadablePractice=false
+  return rows
+ }catch{unreadablePractice=true;return []}
+}
+function protectPractice(){
+ const raw=localStorage.getItem(practiceKey)
+ if(checkedPractice(raw).length)localStorage.setItem(recoveryKey,raw)
+}
+function practiceControls(){
+ let previous=0
+ try{previous=checkedPractice(localStorage.getItem(recoveryKey)).length}catch{}
+ return (unreadablePractice?'<p role="alert">Saved practice games could not be read. Showing examples only. Saving is paused.</p>':'')+
+ '<details class="simFiles"><summary>Manage practice history</summary><p>One previous copy is kept on this browser before each change. Reset leaves tournaments and examples untouched.</p>'+
+ (previous?'<button onclick="recoverPractice()">Restore previous copy · '+previous+' games</button>':'<small>No previous copy yet.</small>')+
+ '<button class="light" onclick="resetPractice()">Reset added games</button></details>'
+}
+function recoverPractice(){
+ if(!sandboxPreview)return
+ try{
+  const raw=localStorage.getItem(recoveryKey),rows=checkedPractice(raw)
+  if(!rows.length||!confirm('Replace added games with the previous '+rows.length+' games?'))return
+  const current=localStorage.getItem(practiceKey)
+  if(current&&unreadablePractice)localStorage.setItem(practiceKey+'-unreadable',current)
+  localStorage.setItem(practiceKey,raw)
+  if(current&&!unreadablePractice)try{localStorage.setItem(recoveryKey,current)}catch{alert('Restored. Not enough space to keep the previous copy.')}
+  location.reload()
+ }catch{alert('Could not restore the previous copy. Check device storage.')}
 }
 function practiceTable(seats,winner,info,timestamp,nonce){
  if(!Number.isInteger(winner)||winner< -1||winner>3||seats.length!==4||seats.filter(x=>x.id==='demo').length!==1)throw Error('Select a winner or draw for a four-player table.')
@@ -1168,9 +1211,13 @@ function savePracticeGame(){
  try{
   const row=practiceTable(p,w,draft,draft.date?new Date(draft.date).getTime():Date.now(),crypto.randomUUID())
   const previous=practiceGames()
+  if(unreadablePractice)throw Error('Review practice history before saving.')
   if(previous.length>=500)return alert('Practice history is full. Export games before resetting.')
   added=[row,...previous]
-  localStorage.setItem(practiceKey,JSON.stringify(added))
+  const serialized=JSON.stringify(added)
+  checkedPractice(serialized)
+  protectPractice()
+  localStorage.setItem(practiceKey,serialized)
  }catch(err){alert('Game not saved. '+err.message);return}
  games=added.concat(games.filter(g=>!g[0].game.startsWith('practice-')))
  totals=games.flatMap(g=>g.map(x=>({owner:x.id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
@@ -1180,6 +1227,10 @@ function savePracticeGame(){
 }
 function resetPractice(){
  if(!sandboxPreview||!confirm('Remove your added practice games? The 48 examples and tournament simulation will stay.'))return
+ try{
+  if(unreadablePractice)localStorage.setItem(practiceKey+'-unreadable',localStorage.getItem(practiceKey))
+  else protectPractice()
+ }catch{return alert('Could not save a backup. No games removed.')}
  localStorage.removeItem(practiceKey)
  location.reload()
 }
