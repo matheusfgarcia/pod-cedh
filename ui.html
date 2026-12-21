@@ -127,6 +127,10 @@ draw()
 if(typeof sessionStorage!=='undefined'){
 if(sessionStorage.getItem('tdCallback')){await topdeckReturn();return}
 achievementNotice();await destination();let openTable=sessionStorage.getItem('pendingTable');if(!openTable&&readTableIntent()){if(confirm('Continue to the table invitation on this device as '+me.name+'?'))openTable=readTableIntent();localStorage.removeItem('tableIntent')}
+if(!openTable&&!room&&page===0){
+ const active=sessionStorage.getItem(key+'-table')
+ if(active&&roomList.some(x=>x.ticket===active&&x.state!=='finished'))await liveAction('read',{ticket:active})
+}
 if(openTable){localStorage.removeItem('tableIntent');sessionStorage.removeItem('pendingTable');await liveAction('join',{ticket:openTable});return}
 if(outbox().length)setTimeout(retryGames,500)
 let ticket=sessionStorage.getItem('pendingGuest')
@@ -144,15 +148,30 @@ function draw(){
 if(page!==2){profileDeck='';missingPlayer=false}
 if(location.pathname!=='/quick'||page!==0)updatePath()
 $('#searchPod').hidden=false
-$('nav').innerHTML=['Mesa','Histórico','Perfil','Decks','Community'].map((x,i)=>'<button class="'+(page===i||page===6&&i===0||page===5&&i===(statsDeck<0?2:3)?'on':'')+'" onclick="go('+i+')">'+icon(i===4?6:i)+x+'</button>').join('')
-if(page>=7&&page<=10)return adminScreen();if(page===6)return roomScreen();if(page===5)return pulse();if(page===4)return communityScreen();if(page===3)return collection();if(page===1)return historyPage()
+$('nav').innerHTML=['Mesa','Histórico','Perfil','Decks','Community'].map((x,i)=>'<button class="'+(page===i||page===5&&i===(statsDeck<0?2:3)?'on':'')+'" onclick="go('+i+')">'+icon(i===4?6:i)+x+'</button>').join('')
+if(page>=7&&page<=10)return adminScreen();if(page===5)return pulse();if(page===4)return communityScreen();if(page===3)return collection();if(page===1)return historyPage()
 if(page===2)return report()
-localStorage.setItem(key,JSON.stringify(p))
-remember();let head=tableHead().split('<div class=chips>');root.innerHTML=(offlineMode?'<p>Offline · Games stay on this device until you reconnect.</p>':'')+head[0]+(outbox().length?'<button id=outbox onclick="pendingGames()">Pending games · '+outbox().length+'</button>':'')+'<div class=tools><button class=primary onclick="lobby()">Shared table · QR</button><button onclick="repeatLast()">Repeat last</button></div>'+'<div class=layout><div><section class=labels><small>Seat order</small><small>Winner</small></section>'+p.map(seat).join('')+(p.length===3?'<button class=openSeat onclick="who(3)">+ Open seat · Add fourth player</button>':'')+'<div class=tools><button onclick="rotate()">Rotate seats</button>'+(undone?'<button onclick="rotate(true)">Undo rotation</button>':'')+'<button onclick="quick()">Default deck</button></div><details><summary>Optional tools</summary><div class=tools><button onclick="gameTools()">Life & turns</button><button onclick="shuffleSeats()">Shuffle seats</button></div></details></div><div class=controls>'+exactChoices()+'<div class=chips>'+head[1]+extras()+`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Empate</button><button class=primary ${w===null?'disabled':''} id=saveGame onclick="save()">Salvar partida</button></footer></div></div><small>Arraste o número para trocar de lugar. Toque na arte para escolher o deck.</small>`}
-function go(i){if(i===2&&page!==5)profilePeriod=String(new Date().getFullYear());profileDeck="";missingPlayer=false;if(offlineMode&&i!==0)return alert('Reconnect to open this section.');if(page===6){roomRevision++;clearTimeout(roomTimer)}if(i===4){page=4;let back=fromCommunity;fromCommunity=false;if(!back)communityData=null;draw();window.scrollTo(0,0);return}fromCommunity=false;if(i===2)selected=me.id;if(me?.id==='demo'){page=i;draw();return}if(i===2)selected=me.id;notice='';page=i;draw();if(i===1||i===2)run(load)}
-root.onpointerdown=a=>{let b=a.target;if(!b.matches('.grip'))return;let i=+b.parentElement.dataset.i;b.setPointerCapture(a.pointerId);let hit=a=>document.elementFromPoint(a.clientX,a.clientY)?.closest('article'),clear=()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));b.onpointermove=a=>{clear();hit(a)?.classList.add('over')};b.onpointercancel=clear;b.onpointerup=a=>{clear();let j=hit(a)?.dataset.i;if(j!=null){undone=false;j=+j;swapSeats(i,j);draw()}}}
+if(!room)localStorage.setItem(key,JSON.stringify(p))
+else if(typeof window!=='undefined')scheduleRoom()
+remember()
+const head=tableHead().split('<div class=chips>')
+const toolbar=room?`<div class=tools><small id=roomState>${e(room.state)} · ${p.length}/4</small>${room.state==='open'?(sandboxPreview?'<button onclick="previewInvite()">Simulate join</button>':'<button class=primary onclick="roomInvite()">Show QR & link</button>'):''}<button onclick="liveAction('read')">Refresh</button></div>`:
+ '<div class=tools><button class=primary onclick="lobby()">Shared table · QR</button><button onclick="repeatLast()">Repeat last</button></div>'
+const empty=room?(room.state==='open'?Array.from({length:4-p.length},(_,i)=>'<button class=openSeat onclick="roomInvite()">'+(p.length+i+1)+' · Open seat · Invite</button>').join(''):''):
+ (p.length===3?'<button class=openSeat onclick="who(3)">+ Open seat · Add fourth player</button>':'')
+const tools=room?'':'<div class=tools><button onclick="rotate()">Rotate seats</button>'+(undone?'<button onclick="rotate(true)">Undo rotation</button>':'')+'<button onclick="quick()">Default deck</button></div><details><summary>Optional tools</summary><div class=tools><button onclick="gameTools()">Life & turns</button><button onclick="shuffleSeats()">Shuffle seats</button></div></details>'
+const controls=room?((room.host===me.id&&room.state!=='finished'?'<div class=chips>'+keeps.map((k,i)=>'<button class="'+(p.find(x=>x.id===me.id)?.m===i?'active':'')+'" onclick="quickKeep('+i+')">'+k+'</button>').join('')+'</div>'+extras(true):'')+sharedControls()):
+ exactChoices()+'<div class=chips>'+head[1]+extras()+`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Empate</button><button class=primary ${w===null?'disabled':''} id=saveGame onclick="save()">Salvar partida</button></footer>`
+root.innerHTML=(offlineMode?'<p>Offline · Games stay on this device until you reconnect.</p>':'')+
+ (room?'<section class=intro><div><span class=eyebrow>cEDH / Table</span><h2>Shared table</h2>'+(sandboxPreview?'<small>Simulation · This browser only</small>':'')+'</div></section>':head[0])+
+ (outbox().length?'<button id=outbox onclick="pendingGames()">Pending games · '+outbox().length+'</button>':'')+
+ toolbar+'<div class=layout><div><section class=labels><small>Seat order</small><small>'+(room?.state==='open'?'Players':'Winner')+'</small></section>'+p.map(seat).join('')+empty+tools+'</div><div class=controls>'+controls+'</div></div>'+
+ (room?'':'<small>Arraste o número para trocar de lugar. Toque na arte para escolher o deck.</small>')
+}
+function go(i){if(i===2&&page!==5)profilePeriod=String(new Date().getFullYear());profileDeck="";missingPlayer=false;if(offlineMode&&i!==0)return alert('Reconnect to open this section.');if(room&&page===0){roomRevision++;clearTimeout(roomTimer)}if(i===4){page=4;let back=fromCommunity;fromCommunity=false;if(!back)communityData=null;draw();window.scrollTo(0,0);return}fromCommunity=false;if(i===2)selected=me.id;if(me?.id==='demo'){page=i;draw();return}if(i===2)selected=me.id;notice='';page=i;draw();if(i===1||i===2)run(load)}
+root.onpointerdown=a=>{let b=a.target;if(room||!b.matches('.grip'))return;let i=+b.parentElement.dataset.i;b.setPointerCapture(a.pointerId);let hit=a=>document.elementFromPoint(a.clientX,a.clientY)?.closest('article'),clear=()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));b.onpointermove=a=>{clear();hit(a)?.classList.add('over')};b.onpointercancel=clear;b.onpointerup=a=>{clear();let j=hit(a)?.dataset.i;if(j!=null){undone=false;j=+j;swapSeats(i,j);draw()}}}
 let library=[],draft={},notice='',sortMode='recent',searchTerm=''
-function remember(){localStorage.setItem(key+'-draft',JSON.stringify({...draft,w}))}
+function remember(){if(room)return;localStorage.setItem(key+'-draft',JSON.stringify({...draft,w}))}
 function choose(v){p.find(x=>x.id===me.id).d=v;draw()}
 function quickKeep(i){let mine=p.find(x=>x.id===me.id);mine.m=mine.m===i?null:i;draw()}
 function tableHead(){
@@ -160,16 +179,16 @@ let mine=p.find(x=>x.id===me.id)
 return `<section class=intro><div><span class=eyebrow>cEDH / ${p.length} players</span><h2>Nova partida</h2></div><button onclick="deckForm(-1,'',true)">+ Importar deck</button></section>
 <div class=chips><small>Keep</small>${keeps.slice(0,5).map((k,i)=>'<button class="'+(mine.m===i?'active':'')+'" onclick="quickKeep('+i+')">'+k+'</button>').join('')}<button onclick="edit('+p.indexOf(mine)+')">…</button></div>`
 }
-function extras(){
+function extras(shared=false){
 return `<details ${draft.open?'open':''} ontoggle="draft.open=this.open;remember()"><summary>Detalhes opcionais ${draft.turn?'· T'+Number(draft.turn):''}</summary>
-<label>Session<input maxlength=80 value="${e(draft.session)}" oninput="draft.session=this.value;remember()"></label><label>Minutes<input type=number min=0 value="${e(draft.minutes)}" oninput="draft.minutes=this.value;remember()"></label><label>Private notes<textarea maxlength=500 oninput="draft.private=this.value;remember()">${e(draft.private)}</textarea></label><label>Data e hora<input type=datetime-local value="${e(draft.date)}" onchange="draft.date=this.value;remember()"></label>
+<label>Session<input maxlength=80 value="${e(draft.session)}" oninput="draft.session=this.value;remember()"></label><label>Minutes<input type=number min=0 value="${e(draft.minutes)}" oninput="draft.minutes=this.value;remember()"></label><label>Private notes<textarea maxlength=500 oninput="draft.private=this.value;remember()">${e(draft.private)}</textarea></label>${shared?'':`<label>Data e hora<input type=datetime-local value="${e(draft.date)}" onchange="draft.date=this.value;remember()"></label>`}
 <label>Turno final<input type=number min=1 max=999 inputmode=numeric value="${e(draft.turn)}" oninput="draft.turn=this.value;remember()"></label>
 <label>Como terminou?<input maxlength=60 placeholder="Ex. Oracle, combate, tempo" value="${e(draft.reason)}" oninput="draft.reason=this.value;remember()"></label>
 <label>Notas da mesa<textarea maxlength=500 oninput="draft.notes=this.value;remember()">${e(draft.notes)}</textarea></label><small>Visíveis para os participantes</small></details>`
 }
 function summary(g){let a=JSON.parse(g[0].details||'{}');return '<p>'+[a.turn?'Turno '+a.turn:'',a.reason,a.notes].filter(Boolean).map(e).join(' · ')+'</p>'}
 function demoMessage(){modal('<h2>Mesa de demonstração</h2><p>Os jogadores são fictícios. Entre na sua conta para guardar partidas e acompanhar seus resultados.</p><a href="/app">Entrar no Pod →</a>')}
-function save(){if(sandboxPreview)return savePracticeGame();if(me?.id==='demo')return demoMessage();run(async()=>{
+function save(){if(room)return finishRoom(w);if(sandboxPreview)return savePracticeGame();if(me?.id==='demo')return demoMessage();run(async()=>{
 let date=draft.date?new Date(draft.date).getTime():Date.now()
 if(!Number.isFinite(date)||date>Date.now()+60000)return alert('Confira a data da partida.')
 if(draft.turn&&(!Number.isInteger(+draft.turn)||+draft.turn<1||+draft.turn>999))return alert('Confira o turno final.')
@@ -349,6 +368,14 @@ return id&&typeof id==='string'?'<img loading=lazy referrerpolicy=no-referrer al
 }
 function seat(x,i){
 const mine=x.id===me.id
+if(room){
+ const pick=mine&&room.state==='open',host=room.host===me.id
+ const action=room.state==='finished'?'<small>'+e(room.votes[x.id]||'Pending')+'</small>':
+  host&&room.state==='playing'?`<button class="win ${w===i?'active':''}" aria-label="Win · ${e(x.n)}" onclick="w=${i};draw()">${icon(4)}</button>`:
+  host&&!mine&&room.state==='open'?`<button class=win aria-label="Remove ${e(x.n)}" onclick="releasePlayer(${i})">×</button>`:''
+ return `<article data-i="${i}" class="seatRow ${w===i?'won':''}"><span>0${i+1}</span><button class=picture ${pick?'onclick="roomPick()"':'disabled'}>${art(x.d)}</button>
+ <div class=seatInfo><strong>${e(x.n)}${mine?' · You':''}</strong><button class=seatDeck ${pick?'onclick="roomPick()"':'disabled'}><span>${e(x.d||'Choose deck')}</span></button></div>${action}</article>`
+}
 const full=x.d||'+ Comandante'
 const compact=x.d?x.d.split(' + ').map(part=>part.split(',')[0]).join(' + '):full
 return `<article data-i="${i}" class="seatRow ${w===i?'won':''}">
@@ -561,7 +588,7 @@ function readPath(){
 if(typeof window!=='undefined')window.addEventListener('popstate',()=>{
  if(!routeReady)return
  if(box.open)box.close()
- if(page===6){roomRevision++;clearTimeout(roomTimer)}
+ if(room&&page===0){roomRevision++;clearTimeout(roomTimer)}
  readPath();draw()
 })
 function openPlayerLink(ev,id,deck=''){

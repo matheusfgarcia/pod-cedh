@@ -9,15 +9,16 @@ if(me.id==='demo')return
 roomList=(await rpcCall('pod_live',{action:'info'})).rooms
 }
 function lobby(){
+if(sandboxPreview)return previewTable()
 if(me.id==='demo')return demoMessage()
 run(async()=>{await rooms()
 let active=roomList.filter(r=>r.state!=='finished')
-modal('<h2>Shared table</h2><p>Invite three players. Each person chooses their own deck. The host sets the order and records one result.</p><button class=primary onclick="liveAction(\'create\')">Create table & QR</button>'+active.map((x,i)=>'<button onclick="liveAction(\'read\',{ticket:\''+x.ticket+'\'})">Resume table '+(i+1)+' · '+e(x.state)+'</button>').join('')+'<label>Join with an invite<input id=roomUrl type=url placeholder="Paste table link"></label><button id=joinRoom>Join table</button>')
+modal('<h2>Shared table</h2><p>Invite two or three players to Table. Your current commander and match notes carry over. Other seats are filled by QR. Your local lineup is restored when you leave. Each person chooses their own deck. The host sets the order and records one result.</p><button class=primary onclick="liveAction(\'create\')">Create table & QR</button>'+active.map((x,i)=>'<button onclick="liveAction(\'read\',{ticket:\''+x.ticket+'\'})">Resume table '+(i+1)+' · '+e(x.state)+'</button>').join('')+'<label>Join with an invite<input id=roomUrl type=url placeholder="Paste table link"></label><button id=joinRoom>Join table</button>')
 $('#joinRoom').onclick=()=>{try{let url=new URL($('#roomUrl').value);if(url.origin!==location.origin||!/^#table=[a-f0-9-]{36}$/i.test(url.hash))throw Error();liveAction('join',{ticket:url.hash.slice(7)})}catch{alert('Paste a valid Pod table link.')}}})
 }
 function scheduleRoom(){
 clearTimeout(roomTimer)
-if(page!==6||!room||document.hidden||box.open||room.state==='finished')return
+if(sandboxPreview||page!==0||!room||document.hidden||box.open||room.state==='finished')return
 roomTimer=setTimeout(()=>liveAction('read',{},true),room.state==='open'?5000:15000)
 }
 if(typeof window!=='undefined'){
@@ -25,25 +26,34 @@ document.addEventListener('visibilitychange',scheduleRoom)
 box.addEventListener('close',scheduleRoom)
 }
 async function liveAction(action,extra={},silent=false){
+if(silent&&page!==0)return
 if(roomAction)return
 if(['cancel','leave'].includes(action)&&!confirm(action==='leave'?'Leave this table?':'Cancel for everyone and revoke the invitation?'))return
+if(sandboxPreview)return previewAction(action,extra)
 roomAction=true
 let revision=++roomRevision
 clearTimeout(roomTimer)
 try{
-const r=await rpcCall('pod_live',{action,ticket:room?.ticket,...extra})
-if(revision!==roomRevision)return
+let r=await rpcCall('pod_live',{action,ticket:room?.ticket,...extra})
+if(action==='create'){
+ const mine=p.find(x=>x.id===me.id)
+ if(mine?.d){
+  try{r=await rpcCall('pod_live',{action:'pick',ticket:r.ticket,...(mine.code?{code:mine.code,version:draft.version||null}:{cmd:mine.d})})}
+  catch{alert('Select your commander again on Table.')}
+ }
+}
+if(revision!==roomRevision||silent&&page!==0)return
 if(!silent&&box.open)box.close()
-if(['cancel','leave'].includes(action)){room=null;page=0;await rooms();draw();return}
+if(['cancel','leave'].includes(action)){restoreLocalTable();page=0;draw();await rooms();return}
 let changed=JSON.stringify(room)!==JSON.stringify(r)
-room=r;let entering=page!==6;page=6
-if(changed||!silent)draw();if(entering)window.scrollTo(0,0)
+let entering=!room||page!==0;syncTable(r,action);page=0
+if(changed||!silent)draw();if(entering&&typeof window!=='undefined')window.scrollTo(0,0)
 if(r.state==='finished'&&(changed||entering))await load()
 if(['create','join'].includes(action)&&r.state==='open'&&!r.players.find(x=>x.id===me.id)?.d)roomPick()
 }catch(err){
 if(!silent)alert(err.message)
 if($('#roomState'))$('#roomState').textContent=err.message
-if(/closed|expired|Not seated|no rows/i.test(err.message)){room=null;page=0;draw()}
+if(/closed|expired|Not seated|no rows/i.test(err.message)&&(!extra.ticket||room?.ticket===extra.ticket)){restoreLocalTable();page=0;draw()}
 }finally{roomAction=false;scheduleRoom()}
 }
 function roomPick(){
@@ -51,23 +61,63 @@ modal('<h2>Choose your deck</h2>'+library.map((l,i)=>'<button class=gamerow oncl
 $('#rcsave').onclick=()=>liveAction('pick',{cmd:$('#rc').value})
 }
 function roomInvite(){
+if(sandboxPreview)return previewInvite()
 let url=location.origin+'/app#table='+room.ticket
 modal('<h2>Join my table</h2><div class=scan><img alt="Table invitation QR" src="'+inviteQR(url)+'"></div><p>Anyone with this link can take an open seat until '+new Date(room.expires).toLocaleTimeString('en-GB')+' or until the game starts. Cancelling revokes this link.</p><div id=inviteLink>'+e(url)+'</div><button class=primary id=sendInvite>Share</button><button id=copyInvite>Copy link</button>')
 $('#sendInvite').hidden=!navigator.share
 $('#sendInvite').onclick=()=>navigator.share({title:'Pod cEDH',url}).catch(()=>{})
 $('#copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#copyInvite').textContent='Copied'}catch{selectInviteLink()}}
 }
-function finishRoom(i){
-let order=room.players.map(x=>x.id)
-if(confirm((i<0?'Draw':room.players[i].n+' wins')+' · Save for all four players?'))liveAction('finish',{winner:i,order})
+let localTable=null
+function restoreLocalTable(){
+ clearTimeout(roomTimer)
+ if(localTable)({p,draft,w,undone}=localTable)
+ localTable=null
+ if(!sandboxPreview&&typeof sessionStorage!=='undefined')sessionStorage.removeItem(key+'-table')
+ room=null
 }
-function roomScreen(){
-let host=room.host===me.id,open=room.state==='open',done=room.state==='finished',mine=room.players.findIndex(x=>x.id===me.id),game=games.find(g=>g[0].game===room.game),ready=room.players.length===4&&room.players.every(x=>x.d)
-root.innerHTML=`<section class=intro><div><small id=roomState>${e(room.state.toUpperCase())} · SEAT ${mine+1}</small><h2>Shared table</h2></div><button onclick="liveAction('read')">Refresh</button></section>
-<div class=layout><div>${Array.from({length:4},(_,i)=>{let x=room.players[i];return x?`<article class=roomseat>${art(x.d)}<div><strong>${i+1} · ${e(x.n)} ${mine===i?'· You':''}</strong><small>${e(x.d||'Choosing a deck…')}</small></div>${done?'<em>'+e(room.votes[x.id]||'Pending')+'</em>':open&&mine===i?'<button onclick="roomPick()">Deck</button>':!open&&host?'<button class=primary onclick="finishRoom('+i+')">Win</button>':''}</article>`:'<article class=roomseat><small>'+ (i+1)+' · Open seat</small></article>'}).join('')}</div>
-<aside>${done?`<h2>${game?game[0].w===-1?'Draw':e(game.find(x=>x.pos===x.w)?.n)+' wins':'Result saved'}</h2><p>Disputes flag this game for review. The result remains in history until the host deletes it.</p><div class=tools><button onclick="liveAction('confirm')">Confirm</button><button onclick="liveAction('dispute')">Dispute</button></div><button onclick="go(1)">History & keep</button>`:
-open?`<h2>${room.players.length} / 4 seated</h2><button class=primary onclick="roomInvite()">Show QR & link</button>${host?`<div class=tools><button onclick="liveAction('rotate')">Rotate seats</button><button onclick="liveAction('undo')">Undo rotation</button></div><button class=primary ${ready?'':'disabled'} onclick="liveAction('begin')">Start game</button>${ready?'':'<p>All four players need a deck.</p>'}`:'<button onclick="liveAction(\'leave\')">Leave table</button>'}`:`<h2>Game in progress</h2><p>Started at ${new Date(room.started).toLocaleTimeString('en-GB')}</p>${host?'<button onclick="finishRoom(-1)">Draw</button>':'The host will save the result.'}`}
-${host&&!done?'<button class=danger onclick="liveAction(\'cancel\')">Cancel table</button>':''}</aside></div>`
+function syncTable(r,action){
+ const fresh=room?.ticket!==r.ticket||!localTable
+ if(fresh){
+  if(room)restoreLocalTable()
+  localTable={p,draft,w,undone}
+  draft=action==='create'?{...draft,tracker:null,nonce:null}:{}
+  w=null;undone=false
+ }
+ const old=p
+ const mine=old.find(x=>x.id===me.id)
+ p=r.players.map(x=>({...x,d:x.d||'',m:x.id===me.id&&(!fresh||action==='create')?mine?.m??null:null}))
+ if(!fresh&&(old.some((x,i)=>p[i]?.id!==x.id)||old.length!==p.length)){
+  delete draft.tracker
+  w=null
+ }
+ room=r
+ if(!sandboxPreview&&typeof sessionStorage!=='undefined'&&r.ticket)sessionStorage.setItem(key+'-table',r.ticket)
+}
+function finishRoom(i){
+ if(!room||room.host!==me.id||room.state!=='playing'||!Number.isInteger(i)||i< -1||i>=p.length)return
+ if(draft.turn&&(!Number.isInteger(+draft.turn)||+draft.turn<1||+draft.turn>999))return alert('Check the final turn.')
+ const order=p.map(x=>x.id)
+ if(confirm((i<0?'Draw':p[i].n+' wins')+' · Save for all '+p.length+' players?')){
+  liveAction('finish',{winner:i,order,keep:p.find(x=>x.id===me.id).m,turn:draft.turn,reason:draft.reason,notes:draft.notes,
+   meta:{session:draft.session||'',minutes:draft.minutes||'',notes:draft.private||''}})
+ }
+}
+function releasePlayer(i){
+ if(room?.host!==me.id||room.state!=='open'||!p[i]||p[i].id===me.id)return
+ if(confirm('Remove '+p[i].n+' and free this seat?'))liveAction('remove',{player:p[i].id})
+}
+function sharedControls(){
+ const host=room.host===me.id,open=room.state==='open',done=room.state==='finished'
+ const ready=p.length>=3&&p.every(x=>x.d)
+ const game=games.find(g=>g[0].game===room.game)
+ if(done)return `<h2>${game?game[0].w===-1?'Draw':e(game.find(x=>x.pos===x.w)?.n)+' wins':'Result saved'}</h2><p>Disputes flag this game for review.</p><div class=tools><button onclick="liveAction('confirm')">Confirm</button><button onclick="liveAction('dispute')">Dispute</button></div><button onclick="restoreLocalTable();go(1)">History & keep</button><button onclick="restoreLocalTable();draw()">Back to local table</button>`
+ const tools='<button onclick="gameTools()">Life & turns</button>'
+ const rotate=`<div class=tools><button onclick="liveAction('rotate')">Rotate seats</button><button onclick="liveAction('undo')">Undo rotation</button></div>`
+ const start=`<button class=primary ${ready?'':'disabled'} onclick="liveAction('begin',{order:p.map(x=>x.id)})">Start game · ${p.length} players</button>${ready?'':'<p>Seat 3 or 4 players and choose every deck.</p>'}`
+ const result=host?`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Draw</button><button class=primary ${w===null?'disabled':''} onclick="finishRoom(w)">Save game</button></footer>`:'The host will save the result.'
+ return (open?(host?rotate+start:`<button onclick="liveAction('leave')">Leave table</button>`):tools+result)+
+ (host?`<button class=danger onclick="liveAction('cancel')">Cancel table</button>`:'')
 }
 function reviewGame(g){
 let r=roomList.find(x=>x.game===g[0].game)
@@ -1401,4 +1451,41 @@ function restoreSeat(y){
  undone=false
  draw()
  picker(3)
+}
+
+// Staging uses local fixtures only. No live invitations or network writes.
+function previewTable(){
+ const mine=p.find(x=>x.id===me.id)
+ const others=p.filter(x=>x!==mine).map((x,i)=>({...x,id:x.id||'fixture'+i}))
+ const seats=[mine,...others.slice(0,2)].map(x=>({...x,d:x.d||'Arcum Dagsson'}))
+ syncTable({ticket:'preview',state:'open',host:me.id,players:seats,votes:{}},'create')
+ draw()
+}
+function previewInvite(){
+ if(p.length===4)return alert('Table full.')
+ const next=localTable.p.find(x=>x.id&&!p.some(y=>y.id===x.id))||{id:'sample-'+crypto.randomUUID(),n:'Guest',d:'Arcum Dagsson'}
+ syncTable({...room,players:[...p,{...next,d:next.d||'Arcum Dagsson'}]},'read')
+ draw()
+}
+function previewAction(action,extra){
+ let players=p.slice(),state=room.state
+ if(action==='cancel'){restoreLocalTable();draw();return}
+ if(action==='finish'){
+  const previous=games
+  savePracticeGame()
+  if(games!==previous)restoreLocalTable()
+  return
+ }
+ if(action==='remove')players=players.filter(x=>x.id!==extra.player)
+ if(action==='rotate')players.push(players.shift())
+ if(action==='undo')players.unshift(players.pop())
+ if(action==='begin'&&players.length>=3&&players.every(x=>x.d))state='playing'
+ if(action==='pick'){
+  const d=library.find(l=>l.code===extra.code)?.commander||extra.cmd?.trim()
+  if(!d)return alert('Choose a commander.')
+  players=players.map(x=>x.id===me.id?{...x,d}:x)
+  box.close()
+ }
+ syncTable({...room,players,state},action)
+ draw()
 }
