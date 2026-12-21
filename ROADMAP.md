@@ -5,7 +5,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 ## 1 · Preservação dos dados
 
 - Concluído — recuperação do código e exportação privada das tabelas D1 e pod.
-- Pendente — agendar backups privados e testar a restauração numa base isolada. A exportação das linhas não inclui toda a configuração de autenticação.
+- Verificado — reposição D1 em memória e conferência da estrutura e relações essenciais da exportação pod com scripts/check_backup.py.
+- Pendente — agendar backups privados e testar a restauração PostgreSQL isolada. A exportação das linhas não inclui toda a configuração de autenticação.
 
 ## 2 · Infraestrutura
 
