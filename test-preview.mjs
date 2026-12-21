@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -173,3 +173,14 @@ await ui.sendSyncAlert()
 assert.match(html,/Sync alerts/)
 assert.doesNotMatch(html,/requestPermission\(\).*start\(\)/)
 console.log('Sync alerts: per-profile preference and default-off path passed')
+const practice=ui.makeEvent('Sim',roster,3)
+const first=ui.pairTables(practice)[0].pod[0]
+ui.recordRound(practice,[first,-1])
+const scores=ui.simulationRatings(practice)
+assert.ok(Math.abs(scores[first]-1516)<1e-8)
+assert.ok(Math.abs(scores.reduce((x,y)=>x+y,0)-12000)<1e-8)
+assert.deepEqual(scores.slice(4),[1500,1500,1500,1500])
+const rankingBefore=ui.simRank(sim)
+ui.simulationRatings(sim)
+assert.deepEqual(ui.simRank(sim),rankingBefore)
+console.log('Experimental Elo: draws, conserved points and separation from qualification passed')
