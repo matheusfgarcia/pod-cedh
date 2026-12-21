@@ -749,7 +749,7 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
- handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+
+ handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
@@ -813,4 +813,24 @@ function rivalSummary(list){
 function rivalReport(list){
  const rows=rivalSummary(list).map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
  return '<details><summary>Player comparison</summary>'+(rows?'<small>Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
+}
+
+function personalRecords(list){
+ let run=0,streak=0,low=null,best=null,rolling=0
+ for(const [i,x] of list.entries()){
+  run=x.win?run+1:0
+  streak=Math.max(streak,run)
+  if(x.win&&Number.isInteger(x.m)&&x.m>=0&&x.m<=8){
+   const cards=Math.min(7,8-x.m)
+   low=low==null?cards:Math.min(low,cards)
+  }
+  rolling+=Number(x.win)
+  if(i>=10)rolling-=Number(list[i-10].win)
+  if(i>=9&&(!best||rolling>best.wins))best={wins:rolling,first:i-8,last:i+1}
+ }
+ return {streak,low,best}
+}
+function recordReport(list){
+ const {streak,low,best}=personalRecords(list)
+ return '<details><summary>Personal records</summary><small>Within the selected deck and filters</small><p>Longest winning run · '+streak+'</p><p>Smallest winning hand · '+(low==null?'—':low+' cards')+'</p><p>Best 10 games · '+(best?best.wins+' wins (games '+best.first+'–'+best.last+')':'Need 10 games')+'</p></details>'
 }
