@@ -936,8 +936,11 @@ function saveEvent(){
 }
 function eventScreen(){
  if(!sandboxPreview)return
- if(!simEvent)try{simEvent=JSON.parse(localStorage.getItem(simKey)||'null')}catch{}
- const top='<button onclick="go(4)">← Community</button><h2>Tournament simulator</h2><p>Practice only · saved on this browser. Use fictional names.</p>'
+ if(!simEvent)try{
+ const saved=localStorage.getItem(simKey)
+ if(saved&&saved!=='null')simEvent=restoreSimulation({format:'pod-sim-v1',event:JSON.parse(saved)})
+ }catch{root.innerHTML='<p role="alert">Could not read the saved tournament. Your local copy has not been overwritten.</p>'+simulationFiles();return}
+ const top='<button onclick="go(4)">← Community</button><h2>Tournament simulator</h2><p>Practice only · saved on this browser. Use fictional names.</p>'+simulationFiles()
  if(!simEvent){
   root.innerHTML=top+'<label>Name<input id="simTitle" maxlength="64" value="Pod Open"></label><label>Rounds<select id="simRounds">'+[1,2,3,4,5,6].map(n=>opt(n,n,3)).join('')+'</select></label><label>Players · one per line<textarea rows="9" id="simNames">'+Array.from({length:8},(_,i)=>'Player '+(i+1)).join('\n')+'</textarea></label><p role="status" id="simError"></p><button class="primary" onclick="registerEvent()">Register players</button>'
   return
@@ -1092,4 +1095,55 @@ function simulationRatings(a){
 function eloPanel(a){
  const rows=simulationRatings(a).map((value,id)=>({value,id})).sort((x,y)=>y.value-x.value||x.id-y.id)
  return '<details class="insight"><summary>Experimental Elo · practice only</summary><p>Starts at 1500. Each winner is compared to the other three players. A draw compares all pairs. K = 32 divided by three per pair. Regular rounds only. No effect on qualification.</p><ol>'+rows.map(x=>'<li>'+e(a.names[x.id])+' · '+Math.round(x.value)+'</li>').join('')+'</ol></details>'
+}
+
+function simulationFiles(){
+ return '<details class="simFiles"><summary>Save or restore a tournament</summary><p>Only confirmed rounds are included. Files stay on this device.</p>'+
+ (simEvent?'<button onclick="downloadSimulation()">Download JSON</button>':'')+
+ '<label>Restore JSON<input type="file" accept=".json,application/json" onchange="readSimulation(this)"></label><p id="fileStatus" role="status"></p></details>'
+}
+function restoreSimulation(file){
+ const fail=()=>{throw Error('Invalid tournament backup')}
+ if(file?.format!=='pod-sim-v1')fail()
+ const a=file.event
+ if(!a||typeof a.title!=='string'||!Array.isArray(a.names)||a.names.length>64||a.names.some(x=>typeof x!=='string'||!x.trim()||/[\r\n]/.test(x)))fail()
+ const state=makeEvent(a.title,a.names.join('\n'),a.rounds)
+ if(!Array.isArray(a.history)||a.history.length>a.rounds)fail()
+ for(const round of a.history){
+  const expected=pairTables(state)
+  if(!Array.isArray(round)||round.length!==expected.length)fail()
+  for(const [i,t] of round.entries()){
+   if(!Array.isArray(t?.pod)||t.pod.length!==4||t.pod.some((id,j)=>id!==expected[i].pod[j]))fail()
+  }
+  if(!recordRound(state,round.map(t=>t.winner)))fail()
+ }
+ if(a.replays!==undefined){
+  if(!Number.isSafeInteger(a.replays)||a.replays<0||state.history.length!==state.rounds)fail()
+  state.replays=a.replays
+ }
+ if(a.champion!==undefined&&(a.champion===-1||!recordFinal(state,a.champion)))fail()
+ return state
+}
+function downloadSimulation(){
+ if(!sandboxPreview||!simEvent)return
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'pod-sim-v1',event:simEvent},null,2)],{type:'application/json'}))
+ link.download='pod-tournament-'+new Date().toISOString().slice(0,10)+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+async function readSimulation(input){
+ const file=input.files?.[0]
+ if(!sandboxPreview||!file)return
+ const message=$('#fileStatus')
+ try{
+  if(file.size>256*1024)throw Error()
+  const restored=restoreSimulation(JSON.parse(await file.text()))
+  if(!input.isConnected)return
+  if(!confirm('Restore '+restored.title+' ('+restored.history.length+' completed rounds)? This replaces the current local simulation.'))return
+  simEvent=restored
+  saveEvent()
+  eventScreen()
+ }catch{message.textContent='Unable to restore. Choose a valid Pod tournament JSON up to 256 KB. Current data unchanged.'}
+ finally{input.value=''}
 }

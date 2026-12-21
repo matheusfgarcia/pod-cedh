@@ -36,6 +36,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — verificação local de até 20 links do Moxfield, com deteção de duplicados.
 
 ## 6 · Torneios
+- Em teste — exportação e reposição local de simulações em JSON. Os resultados são validados antes de substituir a simulação ativa.
 
 - Simulador em teste — criação e inscrições locais de 4 a 64 jogadores fictícios em múltiplos de quatro.
 - Em teste — emparelhamento, rotação de lugares, rondas e resultados.
