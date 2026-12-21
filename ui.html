@@ -16,7 +16,7 @@ function groupBy(a,f){return a.reduce((o,x)=>{(o[f(x)]??=[]).push(x);return o},O
 const $=s=>document.querySelector(s),box=$('dialog'),root=$('main'),e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let me,players,games=[],p,w=null,page=0,busy=false,key
 const sbURL='https://example-project.supabase.co',pk='sb_publishable_REPLACE_ME'
-const db=supabase.createClient(sbURL,pk)
+const db=supabase.createClient(sbURL,pk,{global:{fetch:(input,init)=>fetch(String(input)===sbURL+'/functions/v1/pod-topdeck'?'/api/topdeck':input,init)}})
 let owned=[],totals=[],selected='',catalog={},query='',choice,lookups=[],partner='',token='',reportRange=0
 async function api(data={}){
 if(me?.id==='demo')throw Error('Sign in to save changes.')

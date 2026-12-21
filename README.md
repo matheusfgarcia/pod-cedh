@@ -22,3 +22,7 @@ O build gera dist/server/index.js. O ponto de entrada é worker/index.js. Os tes
 - O UUID nulo nos três ficheiros backend/admin*.sql substitui o identificador privado do administrador. Configure-o em ambiente privado antes de aplicar esses scripts.
 - A configuração de alojamento omite o identificador original do ChatGPT Sites. Este repositório não inclui os dados de produção nem o histórico Git do Sites.
 O catálogo privado verified.json fica fora do Git. Sem esse ficheiro, o build usa uma lista vazia de decks verificados.
+
+## Vercel
+
+O build usa SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY do ambiente de produção, sem edições manuais nos ficheiros do frontend. Só a chave publicável pode ser usada aqui. Mantenha as credenciais TopDeck e de serviço nas funções Supabase. Execute sh build.sh e node export.mjs para gerar public/. O diretório api/ fornece as rotas dinâmicas. Configure o domínio em Supabase Auth e registe a origem de retorno no TopDeck antes de alterar o callback existente.

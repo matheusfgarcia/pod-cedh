@@ -10,3 +10,4 @@ dist/
 dados.json
 *.sqlite
 verified.json
+public/

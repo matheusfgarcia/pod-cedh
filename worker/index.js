@@ -16,7 +16,7 @@ if(u.pathname!=='/api')return send(html,'text/html')
 const out=data=>Response.json(data,{headers:{'Cache-Control':'no-store'}}),clean=x=>String(x||'').slice(0,60)
 if(!code||!/^[a-zA-Z0-9_-]{5,80}$/.test(code))return out({manual:true})
 const authorization=req.headers.get('authorization')
-if(!authorization||!(await fetch('https://example-project.supabase.co/auth/v1/user',{headers:{authorization,apikey:'sb_publishable_REPLACE_ME'}})).ok)return new Response(null,{status:401})
+if(!authorization||!(await fetch((globalThis.process?.env?.SUPABASE_URL||'https://example-project.supabase.co')+'/auth/v1/user',{headers:{authorization,apikey:globalThis.process?.env?.SUPABASE_PUBLISHABLE_KEY||'sb_publishable_REPLACE_ME'}})).ok)return new Response(null,{status:401})
 const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000)
 let reason='network'
 try{
@@ -32,7 +32,7 @@ else {reason='http_'+r.status;console.warn('Moxfield HTTP',r.status)}
 if(controller.signal.aborted)reason='timeout'
 console.warn('Moxfield request failed',err.name,String(err.message).replaceAll(code,'[deck]').slice(0,160))
 }finally{clearTimeout(timer)}
-if(Object.hasOwn(JSON.parse(verified),code))return out({...JSON.parse(verified)[code],cached:true})
+if(typeof verified!=='undefined'&&Object.hasOwn(JSON.parse(verified),code))return out({...JSON.parse(verified)[code],cached:true})
 return out({manual:true,reason})
 }
 }
