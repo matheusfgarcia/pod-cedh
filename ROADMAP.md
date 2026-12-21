@@ -26,7 +26,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — temporadas trimestrais em UTC com 7 pontos por vitória e 1 por empate.
 - Em teste — recordes por commander e período.
 - Em teste — consistência por blocos completos de partidas.
-- Pendente — conquistas.
+- Em teste — três desafios por commander calculados a partir dos filtros, sem gravar distintivos públicos.
 - Proposta — validar regras de Elo para quatro jogadores antes de atribuir classificações oficiais.
 
 ## 5 · Integrações
