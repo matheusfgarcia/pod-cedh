@@ -444,3 +444,6 @@ dialog #inviteLink{font-size:16px;line-height:1.35;white-space:nowrap;overflow:h
 .deckLab th,.deckLab td{padding:10px 6px;border-bottom:1px solid #364247;text-align:center;white-space:nowrap}
 .deckLab th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:90px}
 .deckLab td.above{color:#c9fa82}
+.deckLab details{margin:12px 0;padding:12px;background:#20292c;border-radius:10px}
+.deckLab summary{font-weight:600;cursor:pointer;color:#d4efa9;line-height:1.55}
+.deckLab details[open] summary{margin-bottom:12px}

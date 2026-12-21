@@ -679,7 +679,7 @@ function deckSample(list,filter){
   if(!you?.d||filter&&cardKey(you.d)!==cardKey(filter))continue
   const opponents=new Map()
   for(const seat of g)if(seat!==you&&seat.d)opponents.set(cardKey(seat.d),canon(seat.d))
-  sample.push({deck:cardKey(you.d),name:canon(you.d),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
+  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
  }
  return sample.sort((a,b)=>a.time-b.time)
 }
@@ -732,5 +732,21 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
+ handReport(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
+}
+
+function handReport(list){
+ const known=list.filter(x=>Number.isInteger(x.m)&&x.m>=0&&x.m<=8)
+ const groups=[...new Set(known.map(x=>x.m))].sort((a,b)=>a-b)
+ const lines=groups.map(m=>{
+  const set=known.filter(x=>x.m===m)
+  const cells=[0,1,2,3,null].map(pos=>{
+   const {w,n}=deckNumbers(pos===null?set:set.filter(x=>x.pos===pos))
+   return '<td>'+(n?percent(w,n)+'<small>'+w+'/'+n+'</small>':'—')+'</td>'
+  })
+  return '<tr><th scope="row">'+e(keep(m))+'</th>'+cells.join('')+'</tr>'
+ })
+ const mean=known.length?(known.reduce((sum,x)=>sum+x.m,0)/known.length).toFixed(2):'—'
+ return '<details><summary>Opening hands · '+known.length+'/'+list.length+' recorded</summary><p>Mean mulligans: '+mean+'</p>'+(lines.length?'<div class="matrixScroll"><table><thead><tr><th>Keep</th><th>Seat 1</th><th>Seat 2</th><th>Seat 3</th><th>Seat 4</th><th>All</th></tr></thead><tbody>'+lines.join('')+'</tbody></table></div><small>Wins / games. The second seven includes a free mulligan. Missing hands excluded.</small>':'<small>No opening hands recorded.</small>')+'</details>'
 }
