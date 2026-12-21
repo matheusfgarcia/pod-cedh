@@ -749,7 +749,7 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
- handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+
+ handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
@@ -833,4 +833,19 @@ function personalRecords(list){
 function recordReport(list){
  const {streak,low,best}=personalRecords(list)
  return '<details><summary>Personal records</summary><small>Within the selected deck and filters</small><p>Longest winning run · '+streak+'</p><p>Smallest winning hand · '+(low==null?'—':low+' cards')+'</p><p>Best 10 games · '+(best?best.wins+' wins (games '+best.first+'–'+best.last+')':'Need 10 games')+'</p></details>'
+}
+
+function blockSpread(list,size){
+ const blocks=deckBlocks(list,size).filter(x=>x.n===size)
+ if(blocks.length<2)return null
+ const rates=blocks.map(x=>x.rate)
+ const mean=rates.reduce((a,b)=>a+b,0)/rates.length
+ const sd=Math.sqrt(rates.reduce((s,x)=>s+(x-mean)**2,0)/rates.length)
+ return {n:rates.length,sd,low:Math.min(...rates),high:Math.max(...rates)}
+}
+function consistencyReport(list){
+ const spread=blockSpread(list,labSize)
+ const label='<details><summary>Consistency · blocks of '+labSize+'</summary>'
+ if(!spread)return label+'<p>Need at least '+(labSize*2)+' games. Select a smaller block above or expand the period.</p></details>'
+ return label+'<p>Win rate range · '+percent(spread.low,1)+' to '+percent(spread.high,1)+'</p><p>Standard deviation · '+(100*spread.sd).toFixed(1)+' pp</p><small>'+spread.n+' complete blocks, oldest first. Lower values mean less variation, not necessarily more wins. Incomplete blocks excluded.</small></details>'
 }
