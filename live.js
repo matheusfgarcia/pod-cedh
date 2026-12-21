@@ -929,10 +929,49 @@ function eventScreen(){
  const a=simEvent
  root.innerHTML=top+'<h2>'+e(a.title)+'</h2><small>'+a.names.length+' players · '+a.rounds+' rounds</small><details><summary>Registered players</summary><ol>'+a.names.map(n=>'<li>'+e(n)+'</li>').join('')+'</ol></details>'+eventBody(a)+'<button class="light" onclick="clearEvent()">Reset simulation</button>'
 }
-function eventBody(a){return ''}
 function registerEvent(){
  try{simEvent=makeEvent($('#simTitle').value,$('#simNames').value,Number($('#simRounds').value));saveEvent();eventScreen()}catch(err){$('#simError').textContent=err.message}
 }
 function clearEvent(){
  if(confirm('Clear only this local simulation?')){simEvent=null;saveEvent();eventScreen()}
+}
+function pairTables(a){
+ const ids=a.names.map((_,i)=>i),past=ids.map(()=>new Map()),seats=ids.map(()=>[0,0,0,0])
+ for(const round of a.history)for(const {pod} of round)pod.forEach((id,pos)=>{
+  seats[id][pos]++
+  for(const other of pod)past[id].set(other,(past[id].get(other)||0)+1)
+ })
+ const tables=[]
+ while(ids.length){
+  const pod=[]
+  for(let s=0;s<4;s++){
+   const cost=id=>seats[id][s]+pod.reduce((n,k)=>n+4*(past[id].get(k)||0),0)
+   ids.sort((x,y)=>cost(x)-cost(y)||x-y)
+   pod.push(ids.shift())
+  }
+  tables.push({pod,winner:null})
+ }
+ return tables
+}
+function eventBody(a){
+ let out='<p>One winner or a draw per table. Pairing prioritises fewer repeat opponents, then seat rotation.</p>'
+ for(const [i,round] of a.history.entries()){
+  out+='<details><summary>Round '+(i+1)+' · results</summary>'+round.map((t,j)=>'<p>Table '+(j+1)+' · '+(t.winner===-1?'Draw':e(a.names[t.winner]))+'<br><small>'+t.pod.map(id=>e(a.names[id])).join(' · ')+'</small></p>').join('')+'</details>'
+ }
+ if(a.history.length===a.rounds)return out+'<p>All rounds complete.</p>'
+ const current=pairTables(a)
+ return out+'<h3>Round '+(a.history.length+1)+'</h3>'+current.map((t,j)=>'<aside><h3>Table '+(j+1)+'</h3><ol>'+t.pod.map(id=>'<li>'+e(a.names[id])+'</li>').join('')+'</ol><label>Result<select id="simPod'+j+'"><option value="">Select result</option>'+t.pod.map(id=>opt(id,a.names[id],null)).join('')+'<option value="-1">Draw</option></select></label></aside>').join('')+'<button class="primary" onclick="finishRound()">Confirm round</button>'
+}
+function recordRound(a,winners){
+ if(a.history.length>=a.rounds)return false
+ const round=pairTables(a)
+ if(winners.length!==round.length||round.some((t,j)=>winners[j]!==-1&&!t.pod.includes(winners[j])))return false
+ round.forEach((t,j)=>t.winner=winners[j])
+ a.history.push(round)
+ return true
+}
+function finishRound(){
+ const winners=pairTables(simEvent).map((_,j)=>Number($('#simPod'+j).value||'NaN'))
+ if(!recordRound(simEvent,winners))return alert('Choose a result at every table.')
+ saveEvent();eventScreen()
 }

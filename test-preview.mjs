@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -121,3 +121,15 @@ assert.throws(()=>ui.makeEvent('Test','A\nB\nC',1))
 ui.eventScreen()
 assert.match(pick('main').innerHTML,/Register players/)
 console.log('Simulated registration, names, duplicates and pod sizes passed')
+assert.equal(ui.recordRound(sim,[NaN,-1]),false)
+assert.equal(ui.recordRound(sim,[7,-1]),false)
+assert.match(ui.eventBody(sim),/Round 1/)
+for(let i=0;i<3;i++){
+ const pods=ui.pairTables(sim)
+ assert.equal(new Set(pods.flatMap(x=>x.pod)).size,8)
+ assert.equal(pods.length,2)
+ assert.equal(ui.recordRound(sim,[pods[0].pod[0],-1]),true)
+}
+assert.equal(ui.recordRound(sim,[-1,-1]),false)
+assert.match(ui.eventBody(sim),/All rounds complete/)
+console.log('Pairings, full rounds, invalid winners and draws passed')

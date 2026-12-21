@@ -38,7 +38,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 ## 6 · Torneios
 
 - Simulador em teste — criação e inscrições locais de 4 a 64 jogadores fictícios em múltiplos de quatro.
-- Pendente — emparelhamento, rondas, classificação e playoffs. Confirmar o regulamento antes de jogos oficiais.
+- Em teste — emparelhamento, rotação de lugares, rondas e resultados.
+- Pendente — classificação e playoffs. Confirmar o regulamento antes de jogos oficiais.
 
 ## 7 · Experiência móvel
 
