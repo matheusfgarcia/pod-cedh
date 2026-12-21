@@ -11,3 +11,7 @@ dados.json
 *.sqlite
 verified.json
 public/
+pod.json
+D1.json
+columns.json
+__pycache__/

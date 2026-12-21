@@ -32,3 +32,7 @@ O build usa SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY do ambiente de produção, s
 A branch staging usa Vercel Preview. Abra a prévia com uma conta autorizada na Vercel. A página inicial mostra o perfil de teste com 48 partidas sintéticas. Abra History e Profile para comparar os dados. Não há persistência, autenticação ou sincronização com a base real. As duas APIs devolvem 403 neste ambiente.
 
 Para validar localmente, execute sh build.sh, depois VERCEL_ENV=preview node export.mjs e VERCEL_ENV=preview node test-preview.mjs. A produção acompanha main. Reveja e teste as alterações antes de as integrar.
+
+## Verificar uma exportação privada
+
+Execute `python3 scripts/check_backup.py /caminho/privado/backup.zip` na raiz do repositório. O ficheiro fica fora do Git. A ferramenta lê pod.json, columns.json e D1.json, confere identificadores e relações essenciais e restaura a D1 em memória com as migrações locais. Não utiliza credenciais nem envia registos. O teste não garante que o ficheiro seja recente ou que contenha todas as linhas da origem. A recuperação completa do PostgreSQL, das políticas e das contas Auth deve ser ensaiada separadamente.
