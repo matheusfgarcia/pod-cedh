@@ -591,6 +591,17 @@ return `${start} class="rankrow"><small>${x.rank||'–'}</small>${mode==='deck'?
 $('#ranking').innerHTML=hits.slice(0,communityLimit).map(render).join('')+(hits.length>communityLimit?'<button onclick="communityLimit+=15;leaderboard()">Mostrar mais</button>':'')+(more.length?'<p>Sem classificação · menos de '+min+' jogos</p>'+more.map(render).join(''):'')+(!hits.length&&!more.length?'<p>Nenhum resultado para estes filtros.</p>':'')
 }
 
+let profilePanel='overview',panelOwner=null
+function chooseProfilePanel(key){
+ if(!['overview','seats','decks'].includes(key))return
+ const panel=$('#profilePanels')
+ profilePanel=key
+ panel.dataset.view=key
+ for(const button of panel.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(button.dataset.tab===key))
+}
+function profileSwitch(){
+ return '<div class="profileSwitch" role="group" aria-label="Profile sections">'+[['overview','Overview'],['seats','Seats'],['decks','Decks']].map(([key,title])=>'<button data-tab="'+key+'" aria-controls="panel-'+key+'" aria-pressed="'+(key===profilePanel)+'" onclick="chooseProfilePanel(this.dataset.tab)">'+title+'</button>').join('')+'</div>'
+}
 function report(){
 if(missingPlayer){root.innerHTML='<h2>Player unavailable</h2><button onclick="go(4)">Community</button>';return}
 let person=players.find(y=>y.id===selected)||me,own=person.id===me.id
@@ -614,6 +625,8 @@ let hasArt=x=>x&&x.key.split(' + ').every(k=>typeof catalog[k.split(' // ')[0]]=
 let artFor=x=>hasArt(x)?art(x.key,true):'<span class="art wide"><img loading=lazy alt="" src="/duelo.webp"></span>'
 let member=players.find(x=>x.id===person.id)||person,handle=tdPath(member)
 let profileUrl=playerPath(person.id,profileDeck)
+const ownerKey=JSON.stringify([person.id,profileDeck])
+if(ownerKey!==panelOwner||!n){profilePanel='overview';panelOwner=ownerKey}
 root.innerHTML=`<div class=playerHero>
 <div class=coverArt>${artFor(best)}${headToHead(person)}<div class=coverTools>
 ${fromCommunity?'<button onclick="go(4)">← Community</button>':''}
@@ -632,8 +645,13 @@ ${own?'<div class=memberNav><button onclick="startPulse()">Pod Pulse</button><bu
 ${profileDeck?`<a class=allDecks href="${playerPath(person.id)}" onclick="openPlayerLink(event,selected)">← All decks</a><h2>${e(profileDeck)}</h2>${moxLinks((own?library:owned.filter(x=>x.owner===person.id)).filter(x=>cardKey(x.commander)===cardKey(profileDeck)).map(x=>own?x.code:x.mox))}`:''}
 ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,"originFilter='KEY';report()"):'')+'</div>'}
 <small class=periodCaption>${e(periodLabel())} · ${n} games</small>
+<div id="profilePanels" data-view="${profilePanel}" class="${n?'hasStats':''}">
+${n?profileSwitch():''}
+<div id="panel-overview">
 ${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
-${n?seatComparison(rows):''}
+</div>
+<div id="panel-seats">${n?seatComparison(rows):''}</div>
+<div id="panel-decks">
 ${own&&n?deckLab(matches,profileDeck):''}
 ${!profileDeck&&!own?deckLinks(person,saved,decks):''}
 ${n?`<p>Melhor posição · <em>${top(seats)}</em></p><small class=criteria>Destaques por taxa de vitória, com pelo menos 3 jogos e 1 vitória. Mais jogos desempatam.</small>
@@ -651,8 +669,10 @@ ${!profileDeck&&me.id!=='demo'?`<a class=cardHit aria-label="View stats for ${e(
 </div></article>`
 }).join('')}</div>
 ${own?bars('Keep',breakdown(x=>keep(x.m))):''}`:'<p>Não há partidas para esse período e origem.</p>'}
+</div></div>
 ${own&&n?'<button onclick="exportGames()">Exportar partidas em JSON</button>':''}
 ${own?`<button class=light onclick="me.id==='demo'?go(0):db.auth.signOut({scope:'local'})">${me.id==='demo'?'Voltar':'Sair'}</button>`:''}`
+labelProfileTables(root)
 if(n&&remote)memberForm(person.id,rows)
 }
 function exportGames(){
