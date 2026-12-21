@@ -324,7 +324,7 @@ if(!input.reportValidity())return
 let button=$('#magic')
 button.disabled=true
 try{
-let {error}=await db.auth.signInWithOtp({email:input.value.trim(),options:{shouldCreateUser:false,emailRedirectTo:location.origin}})
+let {error}=await db.auth.signInWithOtp({email:input.value.trim(),options:{shouldCreateUser:false,emailRedirectTo:location.origin+'/app'}})
 $('#msg').textContent=error?.message||'Open the email link on this device. If needed, scan the table QR again after signing in.'
 }finally{button.disabled=false}
 }
