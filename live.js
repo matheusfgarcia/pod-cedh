@@ -846,8 +846,10 @@ function rivalSummary(list){
  const totals=new Map()
  for(const row of list){
   for(const [id,rival] of new Map(row.rivals.map(s=>[s.id,s]))){
-   if(!totals.has(id))totals.set(id,{name:rival.name,n:0,you:0,them:0,draws:0,other:0})
+   if(!totals.has(id))totals.set(id,{name:rival.name,recent:[],n:0,you:0,them:0,draws:0,other:0})
    const a=totals.get(id)
+   a.recent.push(row.draw?'D':row.win?'W':rival.win?'R':'O')
+   if(a.recent.length>5)a.recent.shift()
    a.n++
    if(row.draw)a.draws++
    else if(row.win)a.you++
@@ -858,8 +860,11 @@ function rivalSummary(list){
  return [...totals.values()].sort((a,b)=>b.n-a.n||String(a.name).localeCompare(String(b.name)))
 }
 function rivalReport(list){
- const rows=rivalSummary(list).map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
- return '<details><summary>Player comparison</summary>'+(rows?'<small>Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
+ const players=rivalSummary(list)
+ const close=players.filter(x=>x.you&&x.them&&x.n>=3).sort((a,b)=>Math.abs(a.you-a.them)-Math.abs(b.you-b.them))[0]
+ const spotlight=close?'<p>Closest rivalry · '+e(close.name)+' · '+close.you+'–'+close.them+'</p><small>At least 3 shared games and a win each. Smallest win gap, then most shared games.</small>':''
+ const rows=players.map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small><small>'+x.recent.join(' ')+'</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
+ return '<details><summary>Player comparison</summary>'+(rows?spotlight+'<small>Last five, oldest first · W you · R rival · O other · D draw. Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
 }
 
 function personalRecords(list){

@@ -28,6 +28,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — comparação entre jogadores em partidas partilhadas.
 
 ## 4 · Competitividade
+- Em teste — rivalidade mais equilibrada e últimos cinco resultados contra cada jogador.
 
 - Em teste — temporadas trimestrais em UTC com 7 pontos por vitória e 1 por empate.
 - Em teste — recordes por commander e período.
