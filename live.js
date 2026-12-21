@@ -884,3 +884,23 @@ function moxReview(){
   }
  }
 }
+
+function versionRows(code){
+ const versions=journal.versions.filter(x=>x.code===code)
+ const byId=new Map(versions.map(x=>[x.id,{title:x.title,n:0,w:0,draws:0,last:null}]))
+ const unknown={title:'No matching snapshot',n:0,w:0,draws:0,last:null}
+ for(const g of games){
+  const note=entry(g),seat=selfSeat(g)
+  if(note.code!==code||!seat)continue
+  const row=byId.get(note.version)||unknown
+  row.n++;row.w+=Number(seat.pos===seat.w);row.draws+=Number(seat.w===-1)
+  row.last=Math.max(row.last||0,seat.t)
+ }
+ const rows=[...byId.values()].sort((a,b)=>(b.last||0)-(a.last||0))
+ if(unknown.n)rows.push(unknown)
+ return rows
+}
+function versionHistory(i){
+ const deck=library[i],rows=versionRows(deck.code)
+ modal('<h2>Version history</h2><p>'+e(deck.title)+'</p><small>By latest game · only games assigned to this list</small>'+ (rows.map(x=>'<aside><b>'+e(x.title)+'</b><p>'+x.n+' games · '+x.w+' wins · '+x.draws+' draws · '+percent(x.w,x.n)+'</p><small>'+(x.last?'Last played '+new Date(x.last).toLocaleDateString('en-GB'):'No games')+'</small></aside>').join('')||'<p>No snapshots or assigned games.</p>')+(me.id!=='demo'&&journal.versions.filter(x=>x.code===deck.code).length>=2?'<button onclick="versionDiff('+i+')">Compare cards</button>':''))
+}
