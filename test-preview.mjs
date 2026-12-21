@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -292,3 +292,9 @@ assert.deepEqual(ui.rivalSummary(rivalry)[0].recent,['R','D','O','W','R'])
 assert.match(ui.rivalReport(rivalry),/Closest rivalry · Sam · 2–2/)
 assert.doesNotMatch(ui.rivalReport(rivalry.slice(0,2)),/Closest rivalry/)
 console.log('Rivalries passed')
+const honors=ui.hallOfFame([{id:'a',name:'Ana',wins:3,total:6},{id:'b',name:'Bea',wins:4,total:8},{id:'c',name:'Cris',wins:1,total:1}],3)
+assert.equal(honors.split('Ana').length-1,1)
+assert.equal(honors.split('Bea').length-1,3)
+assert.doesNotMatch(honors,/Cris/)
+assert.match(ui.hallOfFame([],1),/No qualifying/)
+console.log('Hall of Fame passed')

@@ -1300,3 +1300,21 @@ function matchupMap(list){
  (rows.length?'<div class="matrixScroll" tabindex="0"><table aria-label="Matchups by starting seat"><thead><tr><th>Opponent</th><th>Seat 1</th><th>Seat 2</th><th>Seat 3</th><th>Seat 4</th><th>All</th></tr></thead><tbody>'+
  rows.map(x=>'<tr><th scope="row">'+e(x.name)+'</th>'+x.seats.map(cell).join('')+cell(x)+'</tr>').join('')+'</tbody></table></div><small>Green above 25% · amber below 25% · muted under 3 games · dash for no games. A repeated opponent counts once per table.</small>':'<p>No opponents meet this minimum. Try fewer games or a longer period.</p>')+'</details>'
 }
+
+function hallOfFame(players,min){
+ const eligible=players.filter(x=>x.total>=min&&x.total>0)
+ const awards=[
+  ['Most wins',x=>x.wins,x=>String(x.wins)],
+  ['Highest win rate',x=>x.wins/x.total,x=>percent(x.wins,x.total)],
+  ['Most games',x=>x.total,x=>String(x.total)]
+ ]
+ const cards=awards.map(([label,score,display])=>{
+  const best=eligible.reduce((n,x)=>Math.max(n,score(x)),0)
+  if(!best)return ''
+  const leaders=eligible.filter(x=>score(x)===best)
+  return '<article><small>'+label+'</small><b>'+display(leaders[0])+'</b>'+
+   leaders.map(x=>'<a href="'+e(playerPath(x.id))+'">'+e(x.name)+' · '+x.wins+'/'+x.total+'</a>').join('')+'</article>'
+ }).join('')
+ return '<section class="insight"><h3>Hall of Fame</h3><small>Selected period · Minimum '+min+' games · Shared records · Wins / games</small>'+
+ (cards?'<div class="podHonors">'+cards+'</div>':'<p>No qualifying players in this period.</p>')+'</section>'
+}

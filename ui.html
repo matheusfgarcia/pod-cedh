@@ -518,6 +518,7 @@ root.innerHTML=`${communityControls(c)}
 ${sandboxPreview?'<button class="primary" onclick="eventScreen()">Tournament simulator</button>':''}
 ${seasonCard(c)}
 ${playerLeaders(c)}
+${hallOfFame(c.player,communityMin)}
 ${metaBoard(c)}
 <h2 id=metaRanks>Rankings</h2>
 <div class="chips explore">${[['player','Jogadores'],['deck','Decks'],['seat','Posições']].map(([m,l])=>`<button class="${communityMode===m?'active':''}" onclick="setMode('${m}')">${l}</button>`).join('')}</div>
