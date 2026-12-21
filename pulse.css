@@ -433,7 +433,13 @@ dialog #inviteLink{font-size:16px;line-height:1.35;white-space:nowrap;overflow:h
 .deckLab select{font-size:16px;max-width:100%;margin:5px 0}
 .deckLab h3{margin:18px 0 8px}
 .deckLab>h3{margin-top:0}
-.deckLab table small{display:block;color:#aab8bc;margin-top:4px}
+.labHead,.labBars{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.labHead select{width:auto;flex-shrink:0}
+.labBars{overflow:auto;padding:14px 0;align-items:stretch}
+.labBars>div{text-align:center;flex:1;min-width:52px;font-size:14px}
+.labBars small,.deckLab table small{display:block;color:#aab8bc;margin-top:4px}
+.labTrack{height:94px;max-width:58px;background:#293639;margin:6px auto;border-radius:6px;position:relative;overflow:hidden}
+.labTrack i{position:absolute;bottom:0;left:0;right:0;background:#c9fa82;border-radius:5px}
 .deckLab table{width:100%;border-collapse:collapse;font-size:14px}
 .deckLab th,.deckLab td{padding:10px 6px;border-bottom:1px solid #364247;text-align:center;white-space:nowrap}
 .deckLab th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:90px}

@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -41,3 +41,20 @@ assert.equal(b.no.rate,0)
 assert.equal(ui.deckOpponents([cases[2]])[0].no.rate,null)
 assert.equal(ui.deckSample(matches,'Absent').length,0)
 console.log('Matchups: duplicate commanders, draws, missing opponents and empty comparisons passed')
+assert.deepEqual(cases.map(x=>x.time),[1,2,3])
+assert.deepEqual(ui.deckBlocks(cases,2),[
+ {first:1,last:2,n:2,w:0,d:1,rate:0},
+ {first:3,last:3,n:1,w:1,d:0,rate:1}
+])
+assert.deepEqual(ui.deckBlocks([],4),[])
+for(const size of [4,10,20]){
+ ui.setSize(size)
+ for(let i=0;i<3;i++){
+  ui.pickDeck(i)
+  const html=ui.labResults()
+  assert.equal((html.match(/class="labTrack"/g)||[]).length,Math.ceil(16/size))
+  assert.equal(html.includes('Last block incomplete'),size!==4)
+  assert.ok(html.includes('Opponent matchups'))
+ }
+}
+console.log('Trends: chronology, draws, partial blocks, empty history and 3 block sizes passed')
