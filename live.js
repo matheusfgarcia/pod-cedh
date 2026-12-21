@@ -679,7 +679,7 @@ function deckSample(list,filter){
   if(!you?.d||filter&&cardKey(you.d)!==cardKey(filter))continue
   const opponents=new Map()
   for(const seat of g)if(seat!==you&&seat.d)opponents.set(cardKey(seat.d),canon(seat.d))
-  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
+  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,rivals:g.filter(s=>s!==you&&s.id).map(s=>({id:s.id,name:s.n,win:s.pos===s.w})),table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
  }
  return sample.sort((a,b)=>a.time-b.time)
 }
@@ -732,7 +732,7 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
- handReport(list)+turnReport(list)+tableReport(list)+
+ handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
@@ -776,4 +776,24 @@ function tableReport(list){
  const groups=tableGroups(list),total=groups.reduce((n,x)=>n+x.n,0)
  const rows=groups.slice(0,10).map(x=>'<tr><th scope="row">'+x.names.map(e).join('<br>')+'</th><td>'+x.w+'/'+x.n+'</td><td>'+percent(x.w,x.n)+'</td></tr>').join('')
  return '<details><summary>Table lineups · '+total+'/'+list.length+' complete</summary>'+(rows?'<small>Up to 10 most frequent trios. Seat order ignored. Repeated commanders count separately.</small><div class="matrixScroll"><table><thead><tr><th>Opposing commanders</th><th>Wins</th><th>Rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No complete tables in this selection.</small>')+'</details>'
+}
+
+function rivalSummary(list){
+ const totals=new Map()
+ for(const row of list){
+  for(const [id,rival] of new Map(row.rivals.map(s=>[s.id,s]))){
+   if(!totals.has(id))totals.set(id,{name:rival.name,n:0,you:0,them:0,draws:0,other:0})
+   const a=totals.get(id)
+   a.n++
+   if(row.draw)a.draws++
+   else if(row.win)a.you++
+   else if(rival.win)a.them++
+   else a.other++
+  }
+ }
+ return [...totals.values()].sort((a,b)=>b.n-a.n||String(a.name).localeCompare(String(b.name)))
+}
+function rivalReport(list){
+ const rows=rivalSummary(list).map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
+ return '<details><summary>Player comparison</summary>'+(rows?'<small>Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
 }

@@ -19,7 +19,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — mãos iniciais por posição e média de mulligans.
 - Em teste — mediana, distribuição e melhor turno de vitória.
 - Em teste — resultados por trio adversário.
-- Pendente — comparação direta de jogadores.
+- Em teste — comparação entre jogadores em partidas partilhadas.
 
 ## 4 · Competitividade
 

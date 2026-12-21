@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -73,3 +73,10 @@ assert.equal(tables.length,2)
 assert.equal(tables[0].n,2)
 assert.equal(tables[0].rate,0.5)
 console.log('Lineups: order, duplicates and partial tables passed')
+const headToHead=ui.rivalSummary(cases)
+assert.equal(headToHead.length,3)
+for(const x of headToHead)assert.equal(x.you+x.them+x.other+x.draws,x.n)
+assert.equal(headToHead[0].draws,1)
+assert.equal(headToHead.reduce((n,x)=>n+x.them,0),1)
+assert.ok(ui.labResults().includes('Player comparison'))
+console.log('Player comparisons separate shared wins, draws and third-party wins')
