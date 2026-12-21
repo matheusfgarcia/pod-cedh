@@ -648,7 +648,7 @@ function seasonCard(c){
  const rank=sorted.findIndex(y=>y.points===x.points&&y.wins===x.wins)+1
  return '<tr><th scope="row">'+rank+'. '+e(x.name)+'</th><td>'+x.total+'</td><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>'
  })
- return '<section class="insight deckLab"><h3>Season '+e(communityPeriod)+'</h3><small>Calendar quarter · UTC · 7 per win, 1 per draw. Ties use wins, then share rank. All active players.</small>'+(rows.length?'<div class="matrixScroll"><table><thead><tr><th>Player</th><th>Games</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p>No games this quarter.</p>')+'</section>'
+ return '<section class="insight deckLab"><h3>Season '+e(communityPeriod)+'</h3><small>Calendar quarter · UTC · 7 per win, 1 per draw. Ties use wins, then share rank. All active players.</small>'+(rows.length?'<div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>Games</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p>No games this quarter.</p>')+'</section>'
 }
 function communityBounds(){
  if(seasonBounds(communityPeriod))return seasonBounds(communityPeriod)
@@ -686,7 +686,7 @@ function seatComparison(rows){
  const groups=seatMatrix(rows)
  if(!groups.length)return ''
  const cell=x=>!x.total?'<td aria-label="No games">—</td>':'<td class="'+(x.total<3?'few':x.wins/x.total>.25?'above':'')+'"><b>'+percent(x.wins,x.total)+'</b><small>'+x.wins+'/'+x.total+'</small></td>'
- return '<section class="insight crossSeats"><h3>Commander by seat</h3><small>Win rate · wins / games · draws count as games</small><div class="matrixScroll"><table aria-label="Commander win rates by seat"><thead><tr><th>Commander</th>'+[1,2,3,4].map(i=>'<th>Seat '+i+'</th>').join('')+'<th>All</th></tr></thead><tbody>'+groups.map(g=>'<tr><th scope="row">'+e(g.name)+'</th>'+g.seats.map(cell).join('')+cell(g)+'</tr>').join('')+'</tbody></table></div><small>Green: above 25% with 3+ games. Muted: fewer than 3 games. Dash: no games.</small></section>'
+ return '<section class="insight crossSeats"><h3>Commander by seat</h3><small>Win rate · wins / games · draws count as games</small><div class="matrixScroll" tabindex="0"><table aria-label="Commander win rates by seat"><thead><tr><th>Commander</th>'+[1,2,3,4].map(i=>'<th>Seat '+i+'</th>').join('')+'<th>All</th></tr></thead><tbody>'+groups.map(g=>'<tr><th scope="row">'+e(g.name)+'</th>'+g.seats.map(cell).join('')+cell(g)+'</tr>').join('')+'</tbody></table></div><small>Green: above 25% with 3+ games. Muted: fewer than 3 games. Dash: no games.</small></section>'
 }
 
 function deckSample(list,filter){
@@ -750,7 +750,7 @@ function labResults(){
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
  handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+deckAchievements(list)+
- '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
+ '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll" tabindex="0"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
 function handReport(list){
@@ -765,7 +765,7 @@ function handReport(list){
   return '<tr><th scope="row">'+e(keep(m))+'</th>'+cells.join('')+'</tr>'
  })
  const mean=known.length?(known.reduce((sum,x)=>sum+x.m,0)/known.length).toFixed(2):'—'
- return '<details><summary>Opening hands · '+known.length+'/'+list.length+' recorded</summary><p>Mean mulligans: '+mean+'</p>'+(lines.length?'<div class="matrixScroll"><table><thead><tr><th>Keep</th><th>Seat 1</th><th>Seat 2</th><th>Seat 3</th><th>Seat 4</th><th>All</th></tr></thead><tbody>'+lines.join('')+'</tbody></table></div><small>Wins / games. The second seven includes a free mulligan. Missing hands excluded.</small>':'<small>No opening hands recorded.</small>')+'</details>'
+ return '<details><summary>Opening hands · '+known.length+'/'+list.length+' recorded</summary><p>Mean mulligans: '+mean+'</p>'+(lines.length?'<div class="matrixScroll" tabindex="0"><table><thead><tr><th>Keep</th><th>Seat 1</th><th>Seat 2</th><th>Seat 3</th><th>Seat 4</th><th>All</th></tr></thead><tbody>'+lines.join('')+'</tbody></table></div><small>Wins / games. The second seven includes a free mulligan. Missing hands excluded.</small>':'<small>No opening hands recorded.</small>')+'</details>'
 }
 
 function winningTurns(list){
@@ -792,7 +792,7 @@ function tableGroups(list){
 function tableReport(list){
  const groups=tableGroups(list),total=groups.reduce((n,x)=>n+x.n,0)
  const rows=groups.slice(0,10).map(x=>'<tr><th scope="row">'+x.names.map(e).join('<br>')+'</th><td>'+x.w+'/'+x.n+'</td><td>'+percent(x.w,x.n)+'</td></tr>').join('')
- return '<details><summary>Table lineups · '+total+'/'+list.length+' complete</summary>'+(rows?'<small>Up to 10 most frequent trios. Seat order ignored. Repeated commanders count separately.</small><div class="matrixScroll"><table><thead><tr><th>Opposing commanders</th><th>Wins</th><th>Rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No complete tables in this selection.</small>')+'</details>'
+ return '<details><summary>Table lineups · '+total+'/'+list.length+' complete</summary>'+(rows?'<small>Up to 10 most frequent trios. Seat order ignored. Repeated commanders count separately.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Opposing commanders</th><th>Wins</th><th>Rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No complete tables in this selection.</small>')+'</details>'
 }
 
 function rivalSummary(list){
@@ -812,7 +812,7 @@ function rivalSummary(list){
 }
 function rivalReport(list){
  const rows=rivalSummary(list).map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
- return '<details><summary>Player comparison</summary>'+(rows?'<small>Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
+ return '<details><summary>Player comparison</summary>'+(rows?'<small>Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
 }
 
 function personalRecords(list){
@@ -985,14 +985,14 @@ function simRank(a){
  return all.sort((x,y)=>y.points-x.points||y.wins-x.wins||x.id-y.id)
 }
 function simStandings(a){
- return '<section class="deckLab insight"><h3>Standings</h3><small>7 per win, 1 per draw. Ties use wins, then registration order. Simulation rules only.</small><div class="matrixScroll"><table><thead><tr><th>Player</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+simRank(a).map((x,i)=>'<tr><th scope="row">'+(i+1)+'. '+e(x.name)+'</th><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>').join('')+'</tbody></table></div></section>'
+ return '<section class="deckLab insight"><h3>Standings</h3><small>7 per win, 1 per draw. Ties use wins, then registration order. Simulation rules only.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+simRank(a).map((x,i)=>'<tr><th scope="row">'+(i+1)+'. '+e(x.name)+'</th><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>').join('')+'</tbody></table></div></section>'
 }
 function finalTable(a){
  if(a.history.length!==a.rounds)return ''
  const top=simRank(a).slice(0,4)
  const seats=top.map(x=>'<li>'+e(x.name)+'</li>').join('')
  const result=Number.isInteger(a.champion)?'<p role="status">Champion · <em>'+e(a.names[a.champion])+'</em></p>':'<label>Final result<select id="simFinal"><option value="">Select winner</option>'+top.map(x=>opt(x.id,x.name,null)).join('')+'<option value="-1">Draw · replay final</option></select></label><button class="primary" onclick="finishFinal()">Confirm final</button>'
- return '<section class="insight"><h3>Final table</h3><small>Top four in seed order · draws replayed: '+(a.replays||0)+'</small><ol>'+seats+'</ol>'+result+'</section>'
+ return '<section class="insight simFinal"><h3>Final table</h3><small>Top four in seed order · draws replayed: '+(a.replays||0)+'</small><ol>'+seats+'</ol>'+result+'</section>'
 }
 function recordFinal(a,id){
  if(a.history.length!==a.rounds||Number.isInteger(a.champion))return false
