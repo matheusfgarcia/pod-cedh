@@ -46,7 +46,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 - Em teste — painéis móveis, tabelas com deslocamento e alvos de toque maiores.
 - Em teste — recuperação da interface dos atalhos sem rede. A sincronização de partidas exige ligação.
-- Pendente — instalação da PWA e notificações opcionais.
+- Em teste — botão de instalação e instruções para iOS, Android e computador.
+- Pendente — notificações opcionais.
 
 ## Verificação
 

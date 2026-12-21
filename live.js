@@ -1006,3 +1006,23 @@ function finishFinal(){
  if(!recordFinal(simEvent,id))return alert('Choose a finalist or draw.')
  saveEvent();eventScreen()
 }
+
+let installChoice=null
+function installHelp(){
+ return '<h2>Install Pod</h2><p>iPhone or iPad: in Safari, tap Share, then Add to Home Screen.</p><p>Android or desktop: open the browser menu and choose Install app or Add to Home screen when available.</p><a href="/atalhos">iPhone shortcuts</a>'
+}
+async function installPod(){
+ const event=installChoice
+ if(!event)return modal(installHelp())
+ installChoice=null
+ try{
+  await event.prompt()
+  const choice=await event.userChoice
+  if(choice.outcome==='accepted')$('#podInstall').hidden=true
+ }catch{modal(installHelp())}
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+ if(window.matchMedia?.('(display-mode: standalone)').matches||window.navigator?.standalone)$('#podInstall').hidden=true
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installChoice=event})
+ window.addEventListener('appinstalled',()=>{installChoice=null;$('#podInstall').hidden=true})
+}
