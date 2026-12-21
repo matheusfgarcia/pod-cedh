@@ -56,6 +56,10 @@ if(sandboxPreview){
  games.forEach((g,i)=>{const note=entry(g);note.version=note.code+'-'+(i<24?1:0)})
 }
 players=[me,...p.slice(1).map((x,j)=>({id:'demo'+j,name:x.n}))]
+if(sandboxPreview){
+ p.forEach((seat,i)=>seat.id=players[i].id)
+ games=[...practiceGames(),...games]
+}
 totals=games.flatMap(g=>g.map(x=>({owner:sandboxPreview?x.id:players[x.pos].id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
 if(location.pathname==='/demo/comunidade')page=4
 if(location.pathname==='/demo/perfil')page=2;$('#user').textContent='Demonstração'
@@ -165,7 +169,7 @@ return `<details ${draft.open?'open':''} ontoggle="draft.open=this.open;remember
 }
 function summary(g){let a=JSON.parse(g[0].details||'{}');return '<p>'+[a.turn?'Turno '+a.turn:'',a.reason,a.notes].filter(Boolean).map(e).join(' · ')+'</p>'}
 function demoMessage(){modal('<h2>Mesa de demonstração</h2><p>Os jogadores são fictícios. Entre na sua conta para guardar partidas e acompanhar seus resultados.</p><a href="/app">Entrar no Pod →</a>')}
-function save(){if(me?.id==='demo')return demoMessage();run(async()=>{
+function save(){if(sandboxPreview)return savePracticeGame();if(me?.id==='demo')return demoMessage();run(async()=>{
 let date=draft.date?new Date(draft.date).getTime():Date.now()
 if(!Number.isFinite(date)||date>Date.now()+60000)return alert('Confira a data da partida.')
 if(draft.turn&&(!Number.isInteger(+draft.turn)||+draft.turn<1||+draft.turn>999))return alert('Confira o turno final.')
@@ -329,7 +333,7 @@ box.close();notice=result.linked+' seats linked · Full history queued';if(page=
 }
 function historyPage(){
 let filtered=games.map((g,j)=>({g,j})).filter(({g})=>bySource(g,tdFilter)).sort((a,b)=>{let x=tdInfo(a.g),y=tdInfo(b.g);if(!x.topdeck||x.topdeck!==y.topdeck)return b.g[0].t-a.g[0].t;let order=r=>/^Top /i.test(r)?1000-parseInt(r.slice(4)):r==='Finals'?1001:Number(r)||0;return order(y.round)-order(x.round)})
-root.innerHTML=(notice?'<p><em>'+e(notice)+'</em></p>':'')+'<section><h2>Partidas · '+filtered.length+'</h2><button class=add onclick="go(0)">+ Nova partida</button></section><div class="tools historyActions"><button onclick="tournamentView()">My tournaments</button><button class=tdlink onclick="tdPanel()">Importar do TopDeck.gg</button></div>'+sourceTabs(tdFilter,"tdFilter='KEY';historyPage()")+'<div class=historygrid>'+Array.from(groupByEvents(filtered),([id,items])=>{
+root.innerHTML=(sandboxPreview?'<p class="previewNote">Practice games on this browser: '+games.filter(g=>g[0].game.startsWith('practice-')).length+'</p><button class="light" onclick="resetPractice()">Reset added games</button>':'')+(notice?'<p><em>'+e(notice)+'</em></p>':'')+'<section><h2>Partidas · '+filtered.length+'</h2><button class=add onclick="go(0)">+ Nova partida</button></section><div class="tools historyActions"><button onclick="tournamentView()">My tournaments</button><button class=tdlink onclick="tdPanel()">Importar do TopDeck.gg</button></div>'+sourceTabs(tdFilter,"tdFilter='KEY';historyPage()")+'<div class=historygrid>'+Array.from(groupByEvents(filtered),([id,items])=>{
 let event=tdInfo(items[0].g),group=!!event.topdeck
 return (group?'<details class=tgroup><summary>'+e(event.event)+' · '+items.length+' games · '+roll(items.map(x=>x.g)).points+' Pod pts</summary>':'<div>')+items.map(({g,j},index)=>{
 let a=tdInfo(g),date=new Date(g[0].t),where=a.topdeck?'<small>'+e(a.event)+' · '+e(a.round)+' · Mesa '+e(a.table)+'</small>':''
