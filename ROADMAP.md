@@ -44,7 +44,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 ## 7 · Experiência móvel
 
-- Pendente — melhorar navegação e instalação da PWA, validar a recuperação offline e oferecer notificações opcionais.
+- Em teste — painéis móveis, tabelas com deslocamento e alvos de toque maiores.
+- Pendente — instalação da PWA, recuperação offline e notificações opcionais.
 
 ## Verificação
 

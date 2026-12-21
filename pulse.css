@@ -448,3 +448,24 @@ dialog #inviteLink{font-size:16px;line-height:1.35;white-space:nowrap;overflow:h
 .deckLab summary{font-weight:600;cursor:pointer;color:#d4efa9;line-height:1.55}
 .deckLab details[open] summary{margin-bottom:12px}
 .turnRow{display:grid;grid-template-columns:48px minmax(0,1fr) 86px;gap:8px;align-items:center;margin:10px 0;font-size:14px}.turnRow meter{width:100%;accent-color:#c9fa82}
+
+/* Keep panels vertical even inside the global flex layout. */
+section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max-width:100%;min-width:0}
+.deckLab>label,.deckLab select,.deckLab details,.deckLab #labResults{min-width:0;max-width:100%}
+.deckLab .labHead{flex-wrap:wrap}
+.matrixScroll,.labBars{overscroll-behavior-inline:contain;scrollbar-width:thin}
+.matrixScroll:focus-visible,summary:focus-visible{outline:2px solid #c9fa82;outline-offset:3px}
+.deckLab table b,.crossSeats table b{font-size:15px;letter-spacing:normal}
+.deckLab summary{min-height:44px;padding:10px 0}
+.tools button:last-child:nth-child(4){grid-column:2/-1}
+.deckHeading{flex-wrap:wrap}
+@media(max-width:520px){
+ .deckLab.insight,.crossSeats.insight{padding:12px}
+ .deckLab details{padding:8px}
+ .labHead h3{margin:8px 0}
+ .labBars>div{min-width:54px}
+ .deckLab th:first-child{position:sticky;left:0;background:#1b2529;max-width:130px}
+ .deckLab td,.deckLab th{padding:9px 5px}
+ .matrixScroll{padding-bottom:6px}
+ .tools button,.deckHeading button{min-height:44px}
+}
