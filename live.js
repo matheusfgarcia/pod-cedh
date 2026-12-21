@@ -671,3 +671,55 @@ function seatComparison(rows){
  const cell=x=>!x.total?'<td aria-label="No games">—</td>':'<td class="'+(x.total<3?'few':x.wins/x.total>.25?'above':'')+'"><b>'+percent(x.wins,x.total)+'</b><small>'+x.wins+'/'+x.total+'</small></td>'
  return '<section class="insight crossSeats"><h3>Commander by seat</h3><small>Win rate · wins / games · draws count as games</small><div class="matrixScroll"><table aria-label="Commander win rates by seat"><thead><tr><th>Commander</th>'+[1,2,3,4].map(i=>'<th>Seat '+i+'</th>').join('')+'<th>All</th></tr></thead><tbody>'+groups.map(g=>'<tr><th scope="row">'+e(g.name)+'</th>'+g.seats.map(cell).join('')+cell(g)+'</tr>').join('')+'</tbody></table></div><small>Green: above 25% with 3+ games. Muted: fewer than 3 games. Dash: no games.</small></section>'
 }
+
+function deckSample(list,filter){
+ const sample=[]
+ for(const g of list){
+  const you=selfSeat(g)
+  if(!you?.d||filter&&cardKey(you.d)!==cardKey(filter))continue
+  const opponents=new Map()
+  for(const seat of g)if(seat!==you&&seat.d)opponents.set(cardKey(seat.d),canon(seat.d))
+  sample.push({deck:cardKey(you.d),name:canon(you.d),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
+ }
+ return sample.sort((a,b)=>a.time-b.time)
+}
+function deckNumbers(list){
+ const n=list.length,w=list.filter(x=>x.win).length,d=list.filter(x=>x.draw).length
+ return {n,w,d,rate:n?w/n:null}
+}
+function deckOpponents(list){
+ const byName=new Map()
+ const known=deckNumbers(list.filter(x=>x.known))
+ for(const row of list)for(const [id,name] of row.opponents){
+  if(!byName.has(id))byName.set(id,{name,with:[],complete:[]})
+  const entry=byName.get(id)
+  entry.with.push(row)
+  if(row.known)entry.complete.push(row)
+ }
+ return [...byName.values()].map(item=>{
+  const yes=deckNumbers(item.with),seen=deckNumbers(item.complete)
+  const n=known.n-seen.n,w=known.w-seen.w
+  return {name:item.name,yes,no:{n,w,rate:n?w/n:null}}
+ }).sort((a,b)=>b.yes.n-a.yes.n||a.name.localeCompare(b.name))
+}
+let labRows=[],labDecks=[],labIndex=0
+function deckLab(matches,filter){
+ labRows=deckSample(matches,filter)
+ if(!labRows.length)return ''
+ labDecks=[...new Map(labRows.map(x=>[x.deck,x.name]))]
+ labIndex=0
+ return '<section class="insight deckLab"><h3>Deck performance</h3><label>Commander<select id="labPicker" onchange="labIndex=this.selectedIndex;refreshLab()">'+labDecks.map(([,name])=>'<option>'+e(name)+'</option>').join('')+'</select></label><div id="labResults">'+labResults()+'</div></section>'
+}
+function refreshLab(){$('#labResults').innerHTML=labResults()}
+function labResults(){
+ const list=labRows.filter(x=>x.deck===labDecks[labIndex][0]),stats=deckNumbers(list)
+ const opponents=deckOpponents(list)
+ const cell=x=>x.n?'<b>'+percent(x.w,x.n)+'</b><small>'+x.w+'/'+x.n+'</small>':'—'
+ const body=opponents.map(x=>{
+  const diff=x.no.n?Math.round(100*(x.yes.rate-x.no.rate)):null
+  const limited=x.yes.n<3||x.no.n<3
+  return '<tr><th scope="row">'+e(x.name)+(limited?'<small>Small sample</small>':'')+'</th><td>'+cell(x.yes)+'</td><td>'+cell(x.no)+'</td><td class="'+(!limited&&diff>0?'above':'')+'">'+(diff===null?'—':(diff>0?'+':'')+diff+' pp')+'</td></tr>'
+ }).join('')
+ return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
+ '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
+}
