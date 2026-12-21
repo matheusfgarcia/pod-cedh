@@ -21,7 +21,7 @@ journal=data
 function rotate(back=false){
 if(back&&!undone)return
 if(back)p.unshift(p.pop());else p.push(p.shift())
-if(w!==null&&w>=0)w=(w+(back?1:3))%4
+if(w!==null&&w>=0)w=(w+(back?1:p.length-1))%p.length
 if(draft.tracker){let t=draft.tracker.players;for(let a of [t,...t.map(x=>x.damage)]){if(back)a.unshift(a.pop());else a.push(a.shift())}}
 undone=!back;draw()
 }

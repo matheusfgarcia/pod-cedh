@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -315,3 +315,26 @@ assert.match(pick('main').innerHTML+ (ui.go(1),pick('main').innerHTML),/Post-gam
 console.log('Post-game recap passed')
 assert.deepEqual(ui.tournamentScore([{tournament:true,total:3,wins:1,draws:1},{tournament:false,total:7,wins:7,draws:0}]),{games:3,points:8,avg:'2.67'})
 assert.equal(ui.tournamentScore([{win:true,draw:false}]).avg,'—')
+ui.go(0)
+ui.selectWinner(3)
+ui.removeSeat(0)
+assert.equal(ui.seating().p.length,4)
+ui.removeSeat(1)
+assert.equal(ui.seating().w,2)
+assert.match(pick('main').innerHTML,/Open seat/)
+ui.rotate()
+assert.equal(ui.seating().w,1)
+ui.rotate(true)
+assert.equal(ui.seating().w,2)
+const trio=ui.practiceTable(ui.seating().p,2,{},100,'trio')
+assert.equal(ui.checkedPractice(JSON.stringify([trio]))[0].length,3)
+assert.throws(()=>ui.practiceTable(trio,3,{},100,'bad'))
+assert.throws(()=>ui.practiceTable(trio.slice(0,2),1,{},100,'bad'))
+ui.removeSeat(1)
+assert.equal(ui.seating().p.length,3)
+pick('#find').value=''
+ui.restoreSeat({id:null,name:'Guest'})
+assert.equal(ui.seating().p.length,4)
+ui.removeSeat(2)
+assert.equal(ui.seating().w,null)
+console.log('Three seats, rotation, winner and replacement passed')
