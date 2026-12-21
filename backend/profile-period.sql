@@ -1,12 +1,12 @@
-create function public.pod_profile_period(q jsonb) returns jsonb language sql stable security definer set search_path='' as $$
+create or replace function public.pod_profile_period(q jsonb) returns jsonb language sql stable security definer set search_path='' as $$
 with played as (
-select s.d commander,s.pos,g.w,g.t
+select s.d commander,s.pos,g.w,g.t,coalesce(g.details->>'topdeck','')<>'' tournament
 from pod.seats s join pod.games g on s.game=g.id
 where s.player=(q->>'id')::uuid and exists(select from pod.people where uid=auth.uid())
 ), summary as (
-select commander,pos,count(*) total,count(*) filter(where w=pos) wins,count(*) filter(where w=-1) draws from played
+select commander,pos,tournament,count(*) total,count(*) filter(where w=pos) wins,count(*) filter(where w=-1) draws from played
 where (q->>'since' is null or t>=(q->>'since')::bigint) and (q->>'until' is null or t<(q->>'until')::bigint)
-group by commander,pos
+group by commander,pos,tournament
 )
 select jsonb_build_object('rows',coalesce((select jsonb_agg(to_jsonb(s)) from summary s),'[]'::jsonb),
 'years',coalesce((select jsonb_agg(distinct extract(year from timezone(coalesce(q->>'zone','UTC'),to_timestamp(t/1000.0)))::int) from played),'[]'::jsonb))

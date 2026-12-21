@@ -198,10 +198,10 @@ $('main select').value=sortMode;cards()
 }
 function cards(){
 let favorites=favs("lists");let list=library.map((x,i)=>{
-let a=games.filter(g=>matchesList(g,x)).map(selfSeat),total=a.length,wins=a.filter(s=>s.pos===s.w).length,draws=a.filter(s=>s.w===-1).length
-return {...x,i,total,wins,draws,rate:total?wins/total:-1,recent:a[0]?.t||0}
+let matched=games.filter(g=>matchesList(g,x)),tour=roll(matched),a=matched.map(selfSeat),total=a.length,wins=a.filter(s=>s.pos===s.w).length,draws=a.filter(s=>s.w===-1).length
+return {...x,tour,i,total,wins,draws,rate:total?wins/total:-1,recent:a[0]?.t||0}
 }).filter(x=>matchesName(x.commander,searchTerm)||x.title.toLowerCase().includes(searchTerm.trim().toLowerCase())).sort((a,b)=>Number(favorites.includes(b.code))-Number(favorites.includes(a.code))||(sortMode==='name'?a.title.localeCompare(b.title):b[sortMode]-a[sortMode]))
-$('#cards').innerHTML=list.map(x=>`<aside>${art(x.commander,true)}<small>${x.recent?'Última partida · '+new Date(x.recent).toLocaleDateString('pt-BR'):'Ainda sem partidas'}</small><h2>${e(x.commander)}</h2><p>${x.commander===x.title?'':e(x.title)}</p><section><em>${x.total?Math.round(x.rate*100)+'% vitórias':'—'}</em><small>${x.wins} V · ${x.total-x.wins-x.draws} D · ${x.draws} E</small></section><p><em>${scoreLine(x.wins,x.draws,x.total)}</em></p><div class=tools><button aria-label="Favorite list" onclick="toggleFav('lists',library[${x.i}].code)">${favorites.includes(x.code)?'★':'☆'}</button><button onclick="startPulse(${x.i})">Deck Pulse</button><button onclick="versionHistory(${x.i})">Versions</button><button onclick="favorite(${x.i})">${journal.deck===x.code?'✓ Default':'Set default'}</button></div><footer><button class=primary onclick="useDeck(${x.i})">Usar na mesa</button>${x.code.startsWith('manual_')?'<button onclick="removeManual('+x.i+')">Remover</button>':'<button onclick="deckForm('+x.i+')">Editar</button>'}</footer>${x.code.startsWith('manual_')?'<span class=linkPlaceholder></span>':'<a target="_blank" rel="noopener noreferrer" href="https://moxfield.com/decks/'+x.code+'">Moxfield ↗</a>'}</aside>`).join('')||(library.length?'Nenhum deck encontrado.':'<aside>Cole um link do Moxfield em + Importar para adicionar seu primeiro deck.</aside>')
+$('#cards').innerHTML=list.map(x=>`<aside>${art(x.commander,true)}<small>${x.recent?'Última partida · '+new Date(x.recent).toLocaleDateString('pt-BR'):'Ainda sem partidas'}</small><h2>${e(x.commander)}</h2><p>${x.commander===x.title?'':e(x.title)}</p><section><em>${x.total?Math.round(x.rate*100)+'% vitórias':'—'}</em><small>${x.wins} V · ${x.total-x.wins-x.draws} D · ${x.draws} E</small></section><p><em>${x.tour.points+' event pts'}</em></p><div class=tools><button aria-label="Favorite list" onclick="toggleFav('lists',library[${x.i}].code)">${favorites.includes(x.code)?'★':'☆'}</button><button onclick="startPulse(${x.i})">Deck Pulse</button><button onclick="versionHistory(${x.i})">Versions</button><button onclick="favorite(${x.i})">${journal.deck===x.code?'✓ Default':'Set default'}</button></div><footer><button class=primary onclick="useDeck(${x.i})">Usar na mesa</button>${x.code.startsWith('manual_')?'<button onclick="removeManual('+x.i+')">Remover</button>':'<button onclick="deckForm('+x.i+')">Editar</button>'}</footer>${x.code.startsWith('manual_')?'<span class=linkPlaceholder></span>':'<a target="_blank" rel="noopener noreferrer" href="https://moxfield.com/decks/'+x.code+'">Moxfield ↗</a>'}</aside>`).join('')||(library.length?'Nenhum deck encontrado.':'<aside>Cole um link do Moxfield em + Importar para adicionar seu primeiro deck.</aside>')
 }
 
 function useDeck(i){let x=p.find(x=>x.id===me.id);x.d=library[i].commander;x.code=library[i].code;go(0)}
@@ -337,7 +337,7 @@ root.innerHTML=(sandboxPreview?'<p class="previewNote">Practice games on this br
 let event=tdInfo(items[0].g),group=!!event.topdeck
 return (group?'<details class=tgroup><summary>'+e(event.event)+' · '+items.length+' games · '+roll(items.map(x=>x.g)).points+' Pod pts</summary>':'<div>')+items.map(({g,j},index)=>{
 let a=tdInfo(g),date=new Date(g[0].t),where=a.topdeck?'<small>'+e(a.event)+' · '+e(a.round)+' · Mesa '+e(a.table)+'</small>':''
-return `<details data-index="${j}" class=match ${index?'':'open'}><summary>${a.topdeck?date.toLocaleDateString('pt-BR'):date.toLocaleString('pt-BR')} · <em>${e(g[g[0].w]?.n||'Empate')}</em> · +${g[0].w===-1?1:g[g[0].w]?.id===me.id?7:0} pts${where}</summary>${me.id==='demo'?'':podIdButton(g[0].game)}${a.topdeck?'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(a.topdeck)+'">Torneio no TopDeck.gg ↗</a>':''}${summary(g)}<button type="button" onclick="this.nextElementSibling.innerHTML=gameImpact(games[${j}],games);this.hidden=true">Post-game recap</button><div aria-live="polite"></div>${g.map(x=>'<div class=record>'+art(x.d)+'<div><strong>'+(x.pos+1)+' · '+(x.id&&me.id!=='demo'?`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')">${e(x.n)}</a>`:e(x.n))+'</strong><small>'+e(x.d||'Sem deck')+'</small></div><em>'+(x.pos===x.w?icon(4):'')+' '+(x.m==null?'':'Keep '+keep(x.m))+'</em>'+(x.id==null&&g[0].mine&&!a.topdeck?'<button class=invite onclick="guestLink('+j+','+x.pos+')">Convidar</button>':'')+'</div>').join('')}${reviewGame(g)}<button onclick="notebook(${j})">List & private notes</button><button onclick="edit(${g.findIndex(x=>x.id===me.id)},${j})">Editar meus dados</button>${g[0].mine?'<button class=danger onclick="removeGame('+j+')">Apagar partida</button>':''}</details>`
+return `<details data-index="${j}" class=match ${index?'':'open'}><summary>${a.topdeck?date.toLocaleDateString('pt-BR'):date.toLocaleString('pt-BR')} · <em>${e(g[g[0].w]?.n||'Empate')}</em> · ${a.topdeck?'+'+(g[0].w===-1?1:g.find(s=>s.pos===s.w)?.id===me.id?7:0)+' pts':'Casual'}${where}</summary>${me.id==='demo'?'':podIdButton(g[0].game)}${a.topdeck?'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(a.topdeck)+'">Torneio no TopDeck.gg ↗</a>':''}${summary(g)}<button type="button" onclick="this.nextElementSibling.innerHTML=gameImpact(games[${j}],games);this.hidden=true">Post-game recap</button><div aria-live="polite"></div>${g.map(x=>'<div class=record>'+art(x.d)+'<div><strong>'+(x.pos+1)+' · '+(x.id&&me.id!=='demo'?`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')">${e(x.n)}</a>`:e(x.n))+'</strong><small>'+e(x.d||'Sem deck')+'</small></div><em>'+(x.pos===x.w?icon(4):'')+' '+(x.m==null?'':'Keep '+keep(x.m))+'</em>'+(x.id==null&&g[0].mine&&!a.topdeck?'<button class=invite onclick="guestLink('+j+','+x.pos+')">Convidar</button>':'')+'</div>').join('')}${reviewGame(g)}<button onclick="notebook(${j})">List & private notes</button><button onclick="edit(${g.findIndex(x=>x.id===me.id)},${j})">Editar meus dados</button>${g[0].mine?'<button class=danger onclick="removeGame('+j+')">Apagar partida</button>':''}</details>`
 }).join('')+(group?'</details>':'</div>')}).join('')+'</div>'+(!filtered.length?'Nenhuma partida neste filtro.':'')
 splitHistory()
 }
@@ -616,13 +616,14 @@ const summary=remote?fetchPeriod(person.id,bounds):null
 if(remote&&!summary){root.innerHTML='<p role=status>Loading '+e(periodLabel())+'…</p>';return}
 const years=summary?.years||games.map(g=>new Date(g[0].t).getFullYear())
 let matches=games.filter(g=>bySource(g,originFilter)&&periodMatches(g[0].t,bounds))
-let rows=own?matches.map(g=>{let x=g.find(s=>s.id===me.id);return {...x,commander:x.d,total:1,wins:+(x.pos===x.w),draws:+(x.w===-1)}}):summary?.rows??totals.filter(x=>x.owner===person.id&&(x.t==null||periodMatches(x.t,bounds)))
+let rows=own?matches.map(g=>{let x=g.find(s=>s.id===me.id);return {...x,tournament:!!tdInfo(g).topdeck,commander:x.d,total:1,wins:+(x.pos===x.w),draws:+(x.w===-1)}}):summary?.rows??totals.filter(x=>x.owner===person.id&&(x.t==null||periodMatches(x.t,bounds)))
 let saved=new Set(owned.filter(x=>x.owner===person.id&&x.commander).map(x=>canon(x.commander)))
 if(profileDeck)rows=rows.filter(x=>cardKey(x.commander||'Sem deck')===cardKey(profileDeck))
+const tournament=tournamentScore(rows)
 let sum=k=>rows.reduce((s,x)=>s+x[k],0),n=sum('total'),v=sum('wins'),ties=sum('draws')
-function breakdown(fn){return Object.entries(groupBy(rows,fn)).map(([key,b])=>{let total=b.reduce((s,x)=>s+x.total,0),wins=b.reduce((s,x)=>s+x.wins,0);return {key,total,wins,draws:b.reduce((s,x)=>s+x.draws,0),rate:wins/total}}).sort((a,b)=>b.rate-a.rate||b.total-a.total)}
+function breakdown(fn){return Object.entries(groupBy(rows,fn)).map(([key,b])=>{let total=b.reduce((s,x)=>s+x.total,0),wins=b.reduce((s,x)=>s+x.wins,0);return {key,total,wins,tour:tournamentScore(b),draws:b.reduce((s,x)=>s+x.draws,0),rate:wins/total}}).sort((a,b)=>b.rate-a.rate||b.total-a.total)}
 let seats=breakdown(x=>'Lugar '+(x.pos+1)),decks=breakdown(x=>canon(x.commander||'Sem deck'))
-function bars(title,list){return '<h2>'+title+'</h2>'+list.map(x=>`<div class=bar><section><span>${e(x.key)}</span><em>${percent(x.wins,x.total)} · ${x.wins}/${x.total}</em></section><small>${scoreLine(x.wins,x.draws,x.total)}</small><div style="width:${100*x.rate}%"></div></div>`).join('')}
+function bars(title,list){return '<h2>'+title+'</h2>'+list.map(x=>`<div class=bar><section><span>${e(x.key)}</span><em>${percent(x.wins,x.total)} · ${x.wins}/${x.total}</em></section><small>${x.tour.points+' event pts'}</small><div style="width:${100*x.rate}%"></div></div>`).join('')}
 function top(list){let x=list.find(x=>x.total>=3&&x.key!=='Sem deck'&&x.wins);return x?e(x.key)+' · '+percent(x.wins,x.total)+' ('+x.total+')':'Aguardando mais jogos'}
 let best=decks.find(x=>x.key!=='Sem deck'&&x.total>=3&&x.wins)
 let titleOf=x=>duo(x.key)?.[0]||x.key.split(' + ').map(s=>s.split(',')[0]).join(' + ')
@@ -640,7 +641,7 @@ ${best?'<small>MELHOR DECK · '+e(titleOf(best))+'</small>':''}</div>
 <div class=profileIdentity>
 <div class=monogram>${e(Array.from(person.name)[0]?.toUpperCase()||'P')}</div>
 <div class=handle><h1>${e(person.name)}</h1><div>${member.slug?'@'+e(member.slug):''}${handle?` <a href="https://topdeck.gg/profile/${handle}" target="_blank" rel="noopener noreferrer">TopDeck ↗</a>`:''}</div></div>
-<div class=quickStats><div>Jogos<b>${n}</b></div><div>Win rate<b>${percent(v,n)}</b></div><div>Pontos${scoreHelp()}<b>${score(v,ties)}</b></div><div>Pts/game<b>${n?(score(v,ties)/n).toFixed(2):'—'}</b></div></div>
+<div class=quickStats><div>Jogos<b>${n}</b></div><div>Win rate<b>${percent(v,n)}</b></div><div>Event pts${scoreHelp()}<b>${tournament.points}</b></div><div>Pts/event game<b>${tournament.avg}</b></div></div>
 <div class=memberTools>
 ${me.id==='demo'?'':`<button class=copyProfile aria-label="Copy link" title="Copy link" data-path="${e(profileUrl)}" onclick="copyMember(this)"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg></button>`}
 ${own?'<button class=primary onclick="shareProfile()">Share</button>':`<button onclick="toggleFav('players',selected)">${favs('players').includes(selected)?'★':'☆'} Favorite</button>`}</div>
@@ -663,13 +664,13 @@ ${!profileDeck&&!own?deckLinks(person,saved,decks):''}
 ${n?`<p>Melhor posição · <em>${top(seats)}</em></p><small class=criteria>Destaques por taxa de vitória, com pelo menos 3 jogos e 1 vitória. Mais jogos desempatam.</small>
 <section class=cmdtitle><h2>${profileDeck?'Deck stats':'Commanders'}</h2><small>${decks.length} · By win rate</small></section>
 <div class=cmdgrid>${decks.map(x=>{
-let pts=score(x.wins,x.draws),loss=x.total-x.wins-x.draws
+let pts=x.tour.points,loss=x.total-x.wins-x.draws
 return `<article class=cmdcard>
 ${!profileDeck&&me.id!=='demo'?`<a class=cardHit aria-label="View stats for ${e(x.key)}" href="${e(playerPath(person.id,x.key))}" onclick="openPlayerLink(event,selected,new URL(this.href).searchParams.get('deck'))"></a>`:''}
 <header>${artFor(x)}<strong title="${e(x.key)}">${e(titleOf(x))}</strong></header>
 <div class=cmddata>
 <div class=cmdnames>${e(x.key)}</div>
-<div class=cmdnumbers><div><small>Win rate</small><b>${percent(x.wins,x.total)}</b></div><div><small>Games</small><b>${x.total}</b></div><div><small>Pts/game</small><b>${(pts/x.total).toFixed(2)}</b></div></div>
+<div class=cmdnumbers><div><small>Win rate</small><b>${percent(x.wins,x.total)}</b></div><div><small>Games</small><b>${x.total}</b></div><div><small>Pts/event game</small><b>${x.tour.avg}</b></div></div>
 <div class=cmddist aria-hidden=true><i style="flex:${x.wins}"></i><i style="flex:${x.draws}"></i><i style="flex:${loss}"></i></div>
 <div class=cmdlegend><span>${x.wins} W</span><span>${x.draws} D</span><span>${loss} L</span><strong>${pts} pts</strong></div>
 </div></article>`

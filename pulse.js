@@ -63,12 +63,13 @@ function orderedGames(){
 let order=g=>{let r=String(tdInfo(g).round||0);return /^Top /.test(r)?10000-parseInt(r.slice(4)):r==='Finals'?10001:Number(r)||0}
 return games.slice().sort((a,b)=>b[0].t-a[0].t||order(b)-order(a))}
 function roll(rows){
-let wins=0,draws=0,streak=0,best=0,trail=[]
+let points=0,events=0,wins=0,draws=0,streak=0,best=0,trail=[]
 for(let g of rows.slice().reverse()){
 let x=selfSeat(g),win=x.w===x.pos,draw=x.w===-1
+if(tdInfo(g).topdeck){events++;points+=score(+win,+draw)}
 wins+=+win;draws+=+draw;streak=win?streak+1:0;best=Math.max(best,streak)
-trail.push({g,result:win?'W':draw?'D':'L',pct:wins/(trail.length+1),points:score(wins,draws)})}
-return {wins,draws,best,trail,n:rows.length,points:score(wins,draws)}}
+trail.push({g,result:win?'W':draw?'D':'L',pct:wins/(trail.length+1),points,events})}
+return {wins,draws,best,trail,n:rows.length,points,events}}
 function matchDetail(i){
 let g=games[i],a=tdInfo(g)
 modal('<h2>'+new Date(g[0].t).toLocaleDateString('en-GB')+'</h2><small>'+e(a.topdeck?a.event+' · '+a.round:'Manual')+'</small>'+summary(g)+g.map(x=>'<div class=record>'+art(x.d)+'<div>'+e(x.n)+'<small>'+e(x.d||'Unknown')+'</small></div><em>'+(x.w===x.pos?'Win':x.w===-1?'Draw':'')+'</em></div>').join('')+(me.id==='demo'?'':'<button onclick="notebook('+i+')">List & private notes</button>'))
@@ -91,7 +92,7 @@ let all=available.filter(g=>
 (!filterVersion||entry(g).version===filterVersion)&&(!filterDeck||cardKey(mine(g))===filterDeck)&&
 (!rival||others(g).length)&&(!against||others(g).some(x=>cardKey(x.d)===against)))
 let rows=windowSize?all.slice(0,windowSize):all;statsRows=rows
-let {n,wins,draws,points,trail,best}=roll(rows),base=roll(all)
+let {n,wins,draws,points,events,trail,best}=roll(rows),base=roll(all)
 let rivalWins=rival?rows.filter(g=>g.some(x=>x.id===rival&&x.pos===x.w)).length:0
 let segments=[[wins,rival?'You':'Wins'],[draws,'Draws'],...(rival?[[rivalWins,'Opponent']]:[]),[n-wins-draws-rivalWins,rival?'Others':'Losses']]
 let kpi=(title,val,sub)=>'<div class=metriccard><small>'+title+'</small><b>'+val+'</b><small>'+sub+'</small></div>'
@@ -121,10 +122,10 @@ ${choices('Opponent deck','against',[['','All commanders'],...foes],against)}</d
 ${deck?'<button onclick="newVersion('+statsDeck+')">Save version</button><button onclick="bulkLink('+statsDeck+')">Assign past games</button>'+(journal.versions.filter(v=>v.code===deck.code).length>=2?'<button onclick="versionDiff('+statsDeck+')">Compare versions</button>':'')+'<p>Only confirmed lists count toward exact stats. Assign a list in History or switch scope to see all games with these commanders.</p>':''}
 ${n?`<div class=metrics>
 ${kpi('Victory rate',rate(wins,n),(delta>0?'+':'')+delta.toFixed(1)+' pp vs filtered history')}
-${kpi('Scoring efficiency',(points/n).toFixed(2),points+' points / '+n+' games')}
+${kpi('Tournament pts/game',events?(points/events).toFixed(2):'—',points+' points / '+events+' event games')}
 ${kpi('Unbeaten',rate(wins+draws,n),rate(draws,n)+' draws')}
 ${kpi('Best win streak',best,'Consecutive wins')}
-${rival?kpi('Opponent points',7*rivalWins+draws,((7*rivalWins+draws)/n).toFixed(2)+' per game'):''}
+${rival?kpi('Opponent wins',rivalWins,rate(rivalWins,n)):''}
 </div><div class=panels><aside><h2>Result breakdown</h2><div class=stripe>${segments.map(([k],i)=>'<i style="flex:'+k+';background:'+['#c6f58b','#84cfe9','#e7ad77','#747e8f'][i]+'"></i>').join('')}</div>
 ${segments.map(([k,l])=>'<section><p>'+l+'</p><em>'+k+' · '+rate(k,n)+'</em></section>').join('')}
 </aside><aside><h2>Form curve</h2><small>Cumulative win rate · oldest to newest</small><svg class=curve viewBox="0 0 500 110" role=img aria-label="Win rate over ${n} games ending at ${rate(wins,n)}"><path d="M5 5H495M5 55H495M5 105H495" stroke="#354341"/><polyline fill="none" stroke="#c6f58b" stroke-width="3" points="${curve.join(' ')}"/><circle fill="#c6f58b" cx="${curve.at(-1)[0]}" cy="${curve.at(-1)[1]}" r="4"/></svg><div class=trail>${trail.map(x=>'<button class="'+x.result+'" onclick="matchDetail('+games.indexOf(x.g)+')">'+x.result+'</button>').join('')}</div></aside>
@@ -136,7 +137,7 @@ ${!deck?'<h2>Career milestones</h2><div class=metrics>'+ach.map(([label,val,goal
 }
 function csv(){
 let esc=x=>'"'+String(x??'').replace(/^[=+@\-\s]/,s=>"'"+s).replaceAll('"','""')+'"'
-let data=[['Date','Source','Commander','Seat','Keep','Points'],...statsRows.map(g=>{let s=selfSeat(g);return [new Date(s.t).toISOString(),tdInfo(g).topdeck?'TopDeck':'Manual',s.d,s.pos+1,s.m==null?'':keep(s.m),s.w===-1?1:s.w===s.pos?7:0]})]
+let data=[['Date','Source','Commander','Seat','Keep','Points'],...statsRows.map(g=>{let s=selfSeat(g);return [new Date(s.t).toISOString(),tdInfo(g).topdeck?'TopDeck':'Manual',s.d,s.pos+1,s.m==null?'':keep(s.m),!tdInfo(g).topdeck?'':s.w===-1?1:s.w===s.pos?7:0]})]
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.map(row=>row.map(esc).join(',')).join('\r\n')],{type:'text/csv'}));a.download='pod-pulse.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 let syncing=false,stopSync=false

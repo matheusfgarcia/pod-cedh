@@ -108,7 +108,7 @@ function listStats(list,days,source,now){
  const rows=deckSample(games.filter(g=>matchesList(g,list)&&bySource(g,source)&&(!days||g[0].t>=now-days*86400000)),'')
  const stats=deckNumbers(rows)
  const hands=rows.filter(x=>Number.isInteger(x.m)&&x.m>=0&&x.m<=8)
- return {...stats,list,points:score(stats.w,stats.d),turn:winningTurns(rows).median,
+ return {...stats,list,...tournamentScore(rows),turn:winningTurns(rows).median,
   mean:hands.length?(hands.reduce((s,x)=>s+x.m,0)/hands.length).toFixed(2):'—',hands:hands.length,
   seats:[0,1,2,3].map(i=>deckNumbers(rows.filter(x=>x.pos===i))),
   foes:new Map(deckOpponents(rows).map(x=>[cardKey(x.name),x]))}
@@ -125,7 +125,7 @@ function compareLists(a,b,days,source,now=Date.now()){
  const cell=x=>!x?.n?'—':'<span class="'+(x.n<3?'lowSample':x.rate>.25?'positive':x.rate<.25?'negative':'')+'">'+percent(x.w,x.n)+'<small>'+x.w+'/'+x.n+'</small></span>'
  const delta=Math.round(100*(left.rate-right.rate))
  const summary=!left.n||!right.n?'One list has no games in this selection.':delta===0?'Same win rate to the nearest percentage point.':(delta>0?'A':'B')+' leads by '+Math.abs(delta)+' pp in win rate.'
- const overall=metric('Games',x=>x.n)+metric('Win rate',cell)+metric('W / D / L',x=>x.w+' / '+x.d+' / '+(x.n-x.w-x.d))+metric('Points',x=>x.points)+metric('Points per game',x=>x.n?(x.points/x.n).toFixed(2):'—')+metric('Median winning turn',x=>x.turn??'—')+metric('Mean mulligans',x=>x.mean+'<small>'+x.hands+' recorded</small>')
+ const overall=metric('Games',x=>x.n)+metric('Win rate',cell)+metric('W / D / L',x=>x.w+' / '+x.d+' / '+(x.n-x.w-x.d))+metric('Points',x=>x.points)+metric('Points per tournament game',x=>x.avg)+metric('Median winning turn',x=>x.turn??'—')+metric('Mean mulligans',x=>x.mean+'<small>'+x.hands+' recorded</small>')
  const seats=[0,1,2,3].map(i=>metric('Seat '+(i+1),x=>cell(x.seats[i]))).join('')
  const common=[...left.foes].filter(([id])=>right.foes.has(id)).map(([id,f])=>[f,right.foes.get(id)]).sort((a,b)=>Math.min(b[0].yes.n,b[1].yes.n)-Math.min(a[0].yes.n,a[1].yes.n))
  return heading+'<p>'+summary+'</p><small>Wins / games · draws count as games. Faded cells have fewer than 3 games. Green above 25%, amber below.</small>'+table('Results',overall)+table('By seat',seats)+'<h3>Shared opponents</h3>'+(common.length?table('Commander',common.map(([x,y])=>row(x.name,[cell(x.yes),cell(y.yes)])).join('')):'<p>No opposing commanders in common.</p>')+'<small>Includes games assigned to each list and unique commander matches when no list was recorded. Each opponent counts once per game.</small>'
@@ -437,7 +437,7 @@ function moxLinks(lists){
  return '<div class=moxLinks>'+codes.map(c=>`<a target="_blank" rel="noopener noreferrer" href="https://moxfield.com/decks/${c}">Moxfield${codes.length>1?' · '+c.slice(-6):''} ↗</a>`).join('')+'</div>'
 }
 function scoreHelp(){
- return '<button type=button class=scoreHelp aria-label="How points work" onclick="modal(\'<h2>Pod points</h2><p>Win · 7 points</p><p>Draw · 1 point</p><p>Loss · 0 points</p>\')">?</button>'
+ return '<button type=button class=scoreHelp aria-label="How points work" onclick="modal(\'<h2>Tournament points</h2><p>Only TopDeck games earn profile points. Casual games still count toward win rate.</p><p>Win · 7 points</p><p>Draw · 1 point</p><p>Loss · 0 points</p>\')">?</button>'
 }
 function tdPath(member){
  if(member.tdProfileId)return encodeURIComponent(member.tdProfileId)
@@ -727,7 +727,7 @@ function deckSample(list,filter){
   if(!you?.d||filter&&cardKey(you.d)!==cardKey(filter))continue
   const opponents=new Map()
   for(const seat of g)if(seat!==you&&seat.d)opponents.set(cardKey(seat.d),canon(seat.d))
-  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,rivals:g.filter(s=>s!==you&&s.id).map(s=>({id:s.id,name:s.n,win:s.pos===s.w})),table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
+  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,rivals:g.filter(s=>s!==you&&s.id).map(s=>({id:s.id,name:s.n,win:s.pos===s.w})),table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,tournament:!!tdInfo(g).topdeck,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
  }
  return sample.sort((a,b)=>a.time-b.time)
 }
@@ -1324,11 +1324,12 @@ function monthlyRecap(rows){
  for(const x of rows){
   if(x.t==null||!Number.isFinite(new Date(x.t).getTime()))continue
   const key=pulseDate(x.t).slice(0,7)
-  if(!months.has(key))months.set(key,{n:0,w:0,d:0,decks:new Map()})
+  if(!months.has(key))months.set(key,{n:0,w:0,d:0,pts:0,decks:new Map()})
   const m=months.get(key)
   m.n++
   m.w+=x.wins
   m.d+=x.draws
+  if(x.tournament)m.pts+=score(x.wins,x.draws)
   if(x.commander){
    const name=canon(x.commander)
    m.decks.set(name,(m.decks.get(name)||0)+1)
@@ -1342,10 +1343,10 @@ function monthlyRecap(rows){
   const most=[...m.decks].sort((a,b)=>b[1]-a[1])
   const names=most.filter(x=>x[1]===most[0][1]).map(x=>e(x[0])).join(' · ')
   const label=new Date(year,month-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})
-  return '<article><strong>'+label+'</strong><b>'+percent(m.w,m.n)+'</b><small>'+m.n+' games · '+m.w+' W · '+(m.n-m.w-m.d)+' L · '+m.d+' D</small><p>'+(7*m.w+m.d)+' pts'+(delta===null?'':' · '+(delta>0?'+':'')+delta+' pp vs previous month')+'</p>'+
+  return '<article><strong>'+label+'</strong><b>'+percent(m.w,m.n)+'</b><small>'+m.n+' games · '+m.w+' W · '+(m.n-m.w-m.d)+' L · '+m.d+' D</small><p>'+m.pts+' pts'+(delta===null?'':' · '+(delta>0?'+':'')+delta+' pp vs previous month')+'</p>'+
    (names?'<small>Most played ('+most[0][1]+')</small>'+names:'')+'</article>'
  }).join('')
- return '<section class="insight deckLab"><details><summary>Monthly recap</summary><small>Local calendar · Current filters · 7 points per win, 1 per draw. Win rate changes compare consecutive months only. Months may be partial.</small><div class="podHonors">'+entries+'</div></details></section>'
+ return '<section class="insight deckLab"><details><summary>Monthly recap</summary><small>Local calendar · Current filters · TopDeck only for points · 7 points per win, 1 per draw. Win rate changes compare consecutive months only. Months may be partial.</small><div class="podHonors">'+entries+'</div></details></section>'
 }
 
 function gameImpact(game,history){
@@ -1362,8 +1363,18 @@ function gameImpact(game,history){
  }
  const win=Number(seat.pos===seat.w)
  const rate=(w,n)=>n?percent(w,n)+' ('+w+'/'+n+')':'First game'
- return '<p><strong>'+e(canon(seat.d))+'</strong> · '+(win?'Win · +7':seat.w===-1?'Draw · +1':'Loss · +0')+' pts</p>'+
+ return '<p><strong>'+e(canon(seat.d))+'</strong> · '+(win?'Win':seat.w===-1?'Draw':'Loss')+(tdInfo(game).topdeck?' · +'+score(win,Number(seat.w===-1))+' pts':' · Casual')+'</p>'+
  '<p>Deck · '+rate(wins,n)+' → '+rate(wins+win,n+1)+'</p>'+
  '<p>Seat '+(seat.pos+1)+' · '+rate(seatWins,same)+' → '+rate(seatWins+win,same+1)+'</p>'+
  '<small>Win rate before and after this game. All sources, only earlier timestamps in your history.</small>'
+}
+
+function tournamentScore(rows){
+ if(rows.some(x=>x.tournament==null&&x.total!=null))return {games:0,points:"—",avg:"—"}
+ let games=0,points=0
+ for(const x of rows)if(x.tournament){
+  games+=x.total??1
+  points+=score(x.wins??Number(x.win),x.draws??Number(x.draw))
+ }
+ return {games,points,avg:games?(points/games).toFixed(2):'—'}
 }
