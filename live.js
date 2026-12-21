@@ -131,7 +131,7 @@ let flushing=false
 async function retryGames(){
 if(!me||me.id==='demo'||!navigator.onLine||flushing||!outbox().length)return
 flushing=true
-try{for(let q of outbox())await sendGame(q);notice='Saved pending games';await load()}
+try{for(let q of outbox())await sendGame(q);notice='Saved pending games';if(!outbox().length)void sendSyncAlert();await load()}
 catch(err){notice=err.message;if($('#outbox'))$('#outbox').textContent=err.message+' · Review pending games'}
 finally{flushing=false}
 }
@@ -1025,4 +1025,32 @@ if(typeof window!=='undefined'&&window.addEventListener){
  if(window.matchMedia?.('(display-mode: standalone)').matches||window.navigator?.standalone)$('#podInstall').hidden=true
  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installChoice=event})
  window.addEventListener('appinstalled',()=>{installChoice=null;$('#podInstall').hidden=true})
+}
+
+function alertKey(){return 'pod-sync-alert-'+me.id}
+function syncPreferences(){
+ if(!me)return modal('<h2>Sync alerts</h2><p>Sign in first.</p>')
+ const enabled=localStorage.getItem(alertKey())==='on'
+ modal('<h2>Sync alerts</h2><p>Optional alert on this device when pending games finish syncing while Pod is open. No player or game details are shown.</p><button id="toggleSync">'+(enabled?'Disable alerts':'Enable alerts')+'</button><p id="syncFeedback" role="status"></p>')
+ $('#toggleSync').onclick=async()=>{
+  const status=$('#syncFeedback')
+  try{
+   if(enabled)localStorage.removeItem(alertKey())
+   else{
+    if(!window.Notification||!navigator.serviceWorker){status.textContent='Notifications are unavailable on this device.';return}
+    const permission=await Notification.requestPermission()
+    if(permission!=='granted'){status.textContent='Alerts remain off. Check browser settings.';return}
+    localStorage.setItem(alertKey(),'on')
+   }
+   status.textContent=enabled?'Alerts are off.':'Alerts are on for this device.'
+   $('#toggleSync').hidden=true
+  }catch{status.textContent='Unable to update device preferences.'}
+ }
+}
+async function sendSyncAlert(){
+ try{
+  if(!me||localStorage.getItem(alertKey())!=='on'||window.Notification?.permission!=='granted')return
+  const reg=await navigator.serviceWorker?.getRegistration()
+  await reg?.showNotification('Pod cEDH',{body:'Pending games synced.',tag:'pod-sync',icon:'/logo.png'})
+ }catch{}
 }
