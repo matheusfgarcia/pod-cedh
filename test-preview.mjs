@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -274,3 +274,15 @@ const statsA=ui.listStats(ui.libraryNow()[0],0,'all',Date.now())
 assert.equal(statsA.seats.reduce((s,x)=>s+x.n,0),statsA.n)
 assert.equal(statsA.points,7*statsA.w+statsA.d)
 console.log('Deck comparison: shared opponents, seats, scores, duplicate selection and filters passed')
+const heatSample=ui.deckSample([match(['B','B','C'],0,1),match(['D','C','F'],-1,2),match(['D','B','C'],2,3)],'')
+const heat=ui.matchupRows(heatSample,2,'best')
+assert.deepEqual(heat.map(x=>x.name),['B','C','D'])
+assert.equal(heat[0].n,2)
+assert.equal(heat[0].rate,.5)
+assert.equal(heat[1].seats[0].d,1)
+assert.equal(heat[1].seats[1].rate,null)
+assert.equal(ui.matchupRows(heatSample,2,'worst')[0].name,'D')
+assert.equal(ui.matchupRows(heatSample,3,'games').length,1)
+assert.match(ui.matchupMap([]),/No opponents meet/)
+assert.match(ui.labResults(),/Matchup heatmap/)
+console.log('Heatmap: minimum, ordering, draws, repeated commanders and empty seats passed')

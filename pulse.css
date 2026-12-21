@@ -548,3 +548,11 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
 .duelGrid .positive{color:#c9fa82;background:#213728}
 .duelGrid .negative{color:#ffd39e;background:#392e24}
 .duelGrid .lowSample{color:#aab8bc}
+.matchMap .heat{display:block;border-radius:8px;padding:8px 1px;font-weight:650;font-variant-numeric:tabular-nums}
+.matchMap .heat.high{background:#23452f;color:#c9fa82}
+.matchMap .heat.low{background:#442e21;color:#ffc992}
+.matchMap .heat.even{background:#293b46;color:#a6d9fc}
+.matchMap .heat.muted{color:#b4c1c6}
+.matchMap .heat small{font-weight:400}
+.matchMap .duelFilters select{width:100%;padding-inline:6px}
+@media(max-width:420px){#profilePanels .matchMap .matrixScroll{margin-inline:-6px}#profilePanels .matchMap tbody tr{gap:2px}}
