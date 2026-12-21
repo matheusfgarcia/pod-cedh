@@ -150,3 +150,17 @@ console.log('Final: qualification, replay, champion and result lock passed')
 assert.match(html,/section.crossSeats,section.deckLab,section.simFinal\{display:block/)
 assert.match(ui.labResults(),/class="matrixScroll" tabindex="0"/)
 console.log('Responsive panel rules and keyboard access passed')
+const listeners={}
+new Function('self','location','caches','fetch',fs.readFileSync('public/sw.js','utf8'))(
+ {addEventListener:(name,fn)=>listeners[name]=fn},{origin:'https://test.invalid'},
+ {open:async()=>({match:async path=>path})},async()=>{throw Error('offline')})
+async function cached(path,options){
+ let value
+ listeners.fetch({request:new Request(new URL(path,'https://test.invalid'),options),respondWith:v=>value=v})
+ return value
+}
+for(const path of ['/quick','/quick?repeat=1','/quick?stats=1','/quick?join=1'])assert.equal(await cached(path),'/app')
+for(const path of ['/api','/quick?code=x','/app?code=x','https://other.invalid/app'])assert.equal(await cached(path),undefined)
+assert.equal(await cached('/app',{headers:{authorization:'example'}}),undefined)
+assert.equal(await cached('/app',{method:'POST'}),undefined)
+console.log('Offline shell: shortcut fallback, callbacks, external URLs and private requests passed')
