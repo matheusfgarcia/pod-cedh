@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,suggestSession,decideSession,offerSession,entry,groupByEvents,restorePreviewSessions,offer:()=>offeredSession,reopen:()=>{sessionVisit="";offerSession()},lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -353,3 +353,39 @@ assert.match(pick('main').innerHTML,/finishRoom/)
 ui.restoreLocalTable()
 assert.equal(JSON.stringify(ui.seating()),localBefore)
 console.log('Table tab continuity, joins, player removal and draft recovery passed')
+practiceStorage.delete('pod-preview-games-v1')
+await ui.start()
+ui.reopen()
+const hour=3600000,midnight=new Date(2026,1,1).getTime()
+const sessionGame=(id,offset,td=false)=>[{id:'demo',game:id,t:midnight+offset*hour,details:td?'{"topdeck":"event"}':'{}'}]
+const evening=[sessionGame('one',-1),sessionGame('two',1)]
+assert.equal(ui.suggestSession(evening,midnight+4*hour).length,2)
+assert.equal(ui.suggestSession(evening,midnight+4*hour-1).length,0)
+assert.equal(ui.suggestSession([...evening,sessionGame('td',0,true)],midnight+9*hour).length,0)
+assert.equal(ui.suggestSession([sessionGame('one',-4),sessionGame('two',1)],midnight+9*hour).length,0)
+assert.equal(ui.suggestSession([sessionGame('one',-4)],midnight).length,0)
+assert.equal(ui.offer().batch.length,4)
+await ui.decideSession(null)
+assert.equal(ui.offer(),null)
+ui.offerSession()
+assert.equal(ui.offer(),null)
+ui.reopen()
+const rejected=ui.offer().batch
+await ui.decideSession(false)
+for(const g of rejected)assert.equal(ui.entry(g).meta.skipSession,true)
+for(const g of rejected)delete ui.entry(g).meta
+ui.restorePreviewSessions()
+ui.reopen()
+const accepted=ui.offer().batch
+assert.ok(accepted.every(g=>!rejected.includes(g)))
+const note=ui.entry(accepted[0])
+note.meta={notes:'private',minutes:40}
+const label=ui.offer().title
+await ui.decideSession(true)
+assert.deepEqual(ui.entry(accepted[0]),{...note,meta:{...note.meta,session:label}})
+assert.equal(ui.groupByEvents(accepted.map((g,j)=>({g,j}))).size,1)
+ui.go(1)
+assert.ok(pick('main').innerHTML.includes(label+' · 4 games'))
+ui.reopen()
+assert.ok(ui.offer().batch.every(g=>!rejected.includes(g)&&!accepted.includes(g)))
+console.log('Sessions passed: inactivity, midnight, gaps, events, later, persisted refusal, notes and grouping')

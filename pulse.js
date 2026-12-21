@@ -186,6 +186,96 @@ finally{syncing=false;stop.hidden=true;stop.textContent='Pause';btn.disabled=fal
 }
 function groupByEvents(filtered){
 let events=new Map()
-for(let x of filtered){let k=tdInfo(x.g).topdeck||'manual:'+x.j;if(!events.has(k))events.set(k,[]);events.get(k).push(x)}
+for(let x of filtered){const event=tdInfo(x.g).topdeck,name=entry(x.g).meta?.session?.trim();let k=event?'event:'+event:name?'session:'+name:'manual:'+x.j;if(!events.has(k))events.set(k,[]);events.get(k).push(x)}
 return events
+}
+
+const sessionGap=3*3600000
+let offeredSession=null,sessionVisit='',sessionSaving=false
+function suggestSession(history,now=Date.now()){
+ const ordered=history.filter(g=>g[0]?.game&&Number.isFinite(g[0].t)&&selfSeat(g)).sort((a,b)=>b[0].t-a[0].t)
+ if(!ordered.length||now-ordered[0][0].t<sessionGap)return []
+ let batch=[]
+ for(const g of ordered){
+  const meta=entry(g).meta
+  const skip=tdInfo(g).topdeck||meta?.session?.trim()||meta?.skipSession
+  if(skip||batch.length&&batch.at(-1)[0].t-g[0].t>sessionGap){
+   if(batch.length>=2)return batch
+   batch=[]
+  }
+  if(!skip)batch.push(g)
+ }
+ return batch.length>=2?batch:[]
+}
+function sessionTitle(batch){
+ const date=new Date(batch.at(-1)[0].t)
+ const used=new Set(games.map(g=>entry(g).meta?.session))
+ const base=pulseDate(date)+' · '+date.toTimeString().slice(0,5)
+ let title=base
+ for(let i=2;used.has(title);i++)title=base+' ('+i+')'
+ return title
+}
+function offerSession(){
+ if(sessionVisit===key||!key||room||offlineMode||sessionStorage.getItem('pendingTable')||sessionStorage.getItem('pendingGuest'))return
+ sessionVisit=key
+ const batch=suggestSession(games)
+ offeredSession=batch.length?{batch,title:sessionTitle(batch),owner:key}:null
+ renderSessionOffer()
+}
+function renderSessionOffer(){
+ const node=$('#sessionOffer')
+ if(!node)return
+ if(offeredSession&&!sessionSaving&&games.some(g=>g[0].t>Date.now()-sessionGap))offeredSession=null
+ const offer=offeredSession
+ node.hidden=!offer||offer.owner!==key||!!room||![0,1,2].includes(page)||page===2&&selected&&selected!==me.id
+ if(node.hidden)return
+ const {batch,title}=offer
+ const time=g=>new Date(g[0].t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+ node.innerHTML='<section class="insight deckLab"><h3>Group '+batch.length+' casual games?</h3><small>'+e(time(batch.at(-1)))+' – '+e(time(batch[0]))+' · Private session</small>'+
+ '<details><summary>Review games</summary>'+batch.map(g=>'<p>'+e(time(g))+' · '+e(selfSeat(g).d||'No commander')+'</p>').join('')+'</details>'+
+ '<div class=tools><button class=primary onclick="decideSession(true)">Group games</button><button onclick="decideSession(null)">Later</button><button onclick="decideSession(false)">Never ask for these games</button></div><small role=status>'+e(offer.status||title)+'</small></section>'
+ node.querySelectorAll?.('button').forEach(b=>b.disabled=sessionSaving)
+}
+const previewSessionsKey='pod-preview-sessions-v1'
+function restorePreviewSessions(){
+ if(!sandboxPreview)return
+ try{
+  const saved=JSON.parse(localStorage.getItem(previewSessionsKey)||'{}')
+  for(const g of games){
+   const id=g[0].game,value=saved[id]
+   if(value===false||typeof value==='string'){
+    const note=journal.notes[id]??={}
+    note.meta=value===false?{skipSession:true}:{session:value}
+   }
+  }
+ }catch{}
+}
+async function decideSession(choice){
+ const offer=offeredSession
+ if(!offer||offer.owner!==key||sessionSaving)return
+ if(choice===null){offeredSession=null;renderSessionOffer();return}
+ sessionSaving=true
+ offer.status='Saving…'
+ renderSessionOffer()
+ try{
+  if(!sandboxPreview)await book()
+  if(offer.owner!==key)throw Error('Profile changed')
+  const pending=offer.batch.filter(g=>games.some(x=>x[0].game===g[0].game)&&!entry(g).meta?.session?.trim()&&!entry(g).meta?.skipSession)
+  if(sandboxPreview){
+   const saved=JSON.parse(localStorage.getItem(previewSessionsKey)||'{}')
+   for(const g of pending)saved[g[0].game]=choice?offer.title:false
+   localStorage.setItem(previewSessionsKey,JSON.stringify(saved))
+  }
+  for(const g of pending){
+   if(key!==offer.owner)throw Error('Profile changed')
+   const game=g[0].game,note=entry(g)
+   const meta={...note.meta,...(choice?{session:offer.title}:{skipSession:true})}
+   if(sandboxPreview)journal.notes[game]={...note,meta}
+   else await book({action:'note',game,code:note.code??null,version:note.version??null,meta})
+  }
+  offeredSession=null
+  if(page===1)historyPage()
+ }catch{
+  offer.status='Could not finish saving. Retry to save the remaining games.'
+ }finally{sessionSaving=false;renderSessionOffer()}
 }
