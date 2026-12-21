@@ -904,3 +904,35 @@ function versionHistory(i){
  const deck=library[i],rows=versionRows(deck.code)
  modal('<h2>Version history</h2><p>'+e(deck.title)+'</p><small>By latest game · only games assigned to this list</small>'+ (rows.map(x=>'<aside><b>'+e(x.title)+'</b><p>'+x.n+' games · '+x.w+' wins · '+x.draws+' draws · '+percent(x.w,x.n)+'</p><small>'+(x.last?'Last played '+new Date(x.last).toLocaleDateString('en-GB'):'No games')+'</small></aside>').join('')||'<p>No snapshots or assigned games.</p>')+(me.id!=='demo'&&journal.versions.filter(x=>x.code===deck.code).length>=2?'<button onclick="versionDiff('+i+')">Compare cards</button>':''))
 }
+
+const simKey='pod-test-event-v1'
+let simEvent=null
+function makeEvent(title,text,rounds){
+ const names=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+ if(!title.trim()||title.length>64)throw Error('Enter a title up to 64 characters.')
+ if(names.length<4||names.length>64||names.length%4)throw Error('Use 4 to 64 players in groups of four.')
+ if(names.some(x=>x.length>40)||new Set(names.map(x=>x.toLowerCase())).size!==names.length)throw Error('Use unique names up to 40 characters.')
+ if(!Number.isInteger(rounds)||rounds<1||rounds>6)throw Error('Select 1 to 6 rounds.')
+ return {title:title.trim(),names,rounds,history:[]}
+}
+function saveEvent(){
+ try{localStorage.setItem(simKey,JSON.stringify(simEvent))}catch{alert('Storage unavailable. This simulation is in memory only.')}
+}
+function eventScreen(){
+ if(!sandboxPreview)return
+ if(!simEvent)try{simEvent=JSON.parse(localStorage.getItem(simKey)||'null')}catch{}
+ const top='<button onclick="go(4)">← Community</button><h2>Tournament simulator</h2><p>Practice only · saved on this browser. Use fictional names.</p>'
+ if(!simEvent){
+  root.innerHTML=top+'<label>Name<input id="simTitle" maxlength="64" value="Pod Open"></label><label>Rounds<select id="simRounds">'+[1,2,3,4,5,6].map(n=>opt(n,n,3)).join('')+'</select></label><label>Players · one per line<textarea rows="9" id="simNames">'+Array.from({length:8},(_,i)=>'Player '+(i+1)).join('\\n')+'</textarea></label><p role="status" id="simError"></p><button class="primary" onclick="registerEvent()">Register players</button>'
+  return
+ }
+ const a=simEvent
+ root.innerHTML=top+'<h2>'+e(a.title)+'</h2><small>'+a.names.length+' players · '+a.rounds+' rounds</small><details><summary>Registered players</summary><ol>'+a.names.map(n=>'<li>'+e(n)+'</li>').join('')+'</ol></details>'+eventBody(a)+'<button class="light" onclick="clearEvent()">Reset simulation</button>'
+}
+function eventBody(a){return ''}
+function registerEvent(){
+ try{simEvent=makeEvent($('#simTitle').value,$('#simNames').value,Number($('#simRounds').value));saveEvent();eventScreen()}catch(err){$('#simError').textContent=err.message}
+}
+function clearEvent(){
+ if(confirm('Clear only this local simulation?')){simEvent=null;saveEvent();eventScreen()}
+}
