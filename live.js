@@ -1147,3 +1147,39 @@ async function readSimulation(input){
  }catch{message.textContent='Unable to restore. Choose a valid Pod tournament JSON up to 256 KB. Current data unchanged.'}
  finally{input.value=''}
 }
+
+const practiceKey='pod-preview-games-v1'
+function practiceGames(){
+ if(!sandboxPreview)return []
+ const stored=JSON.parse(localStorage.getItem(practiceKey)||'[]')
+ if(!Array.isArray(stored)||!stored.every(g=>Array.isArray(g)&&g.length===4&&g[0].game.startsWith('practice-')&&g.some(x=>x.id==='demo')))throw Error('Unreadable practice history')
+ return stored
+}
+function practiceTable(seats,winner,info,timestamp,nonce){
+ if(!Number.isInteger(winner)||winner< -1||winner>3||seats.length!==4||seats.filter(x=>x.id==='demo').length!==1)throw Error('Select a winner or draw for a four-player table.')
+ if(!Number.isFinite(timestamp)||timestamp>Date.now()+60000)throw Error('Check the game date.')
+ if(info.turn&&(!Number.isInteger(+info.turn)||+info.turn<1||+info.turn>999))throw Error('Check the final turn.')
+ const details=JSON.stringify({turn:info.turn,notes:info.notes,reason:info.reason})
+ return seats.map(({id,n,d,m},pos)=>({id,n,d,m,pos,t:timestamp,w:winner,game:'practice-'+nonce,details}))
+}
+function savePracticeGame(){
+ if(!sandboxPreview||me?.id!=='demo')return
+ let added
+ try{
+  const row=practiceTable(p,w,draft,draft.date?new Date(draft.date).getTime():Date.now(),crypto.randomUUID())
+  const previous=practiceGames()
+  if(previous.length>=500)return alert('Practice history is full. Export games before resetting.')
+  added=[row,...previous]
+  localStorage.setItem(practiceKey,JSON.stringify(added))
+ }catch(err){alert('Game not saved. '+err.message);return}
+ games=added.concat(games.filter(g=>!g[0].game.startsWith('practice-')))
+ totals=games.flatMap(g=>g.map(x=>({owner:x.id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
+ communityData=null;notice='Practice game saved on this browser only.';draft={};w=null;tdFilter='all'
+ p.forEach(x=>x.m=null)
+ go(1)
+}
+function resetPractice(){
+ if(!sandboxPreview||!confirm('Remove your added practice games? The 48 examples and tournament simulation will stay.'))return
+ localStorage.removeItem(practiceKey)
+ location.reload()
+}

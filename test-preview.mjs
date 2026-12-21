@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -221,3 +221,28 @@ for(const change of [
  assert.throws(()=>ui.restoreSimulation(invalid))
 }
 console.log('Tournament backups: 3 round trips and 6 invalid inputs passed')
+const practiceRow=ui.practiceTable(matches[0],-1,{turn:4},100,'fixture')
+assert.equal(practiceRow.length,4)
+assert.ok(practiceRow.every((x,i)=>x.pos===i&&x.w===-1))
+assert.throws(()=>ui.practiceTable(matches[0],4,{},100,'bad'))
+assert.throws(()=>ui.practiceTable(matches[0],2,{turn:-1},100,'bad'))
+const originalRead=store.getItem
+store.getItem=k=>k==='pod-preview-games-v1'?JSON.stringify([practiceRow]):null
+assert.deepEqual(ui.practiceGames(),[practiceRow])
+store.getItem=originalRead
+assert.equal(ui.practiceGames().length,0)
+console.log('Practice games: storage round trip, draws, seat order and invalid outcomes passed')
+const practiceStorage=new Map()
+store.getItem=k=>practiceStorage.get(k)??null
+store.setItem=(k,v)=>practiceStorage.set(k,v)
+ui.selectWinner(0)
+ui.save()
+assert.equal(ui.getGames().length,49)
+assert.match(pick('main').innerHTML,/Practice game saved/)
+await ui.start()
+assert.equal(ui.getGames().length,49)
+assert.equal(ui.getGames()[0][0].w,0)
+assert.equal(ui.getGames()[0][0].id,'demo')
+assert.equal(ui.practiceGames().length,1)
+assert.ok(![...practiceStorage.keys()].some(k=>k.endsWith('-outbox')))
+console.log('Practice game save, history and reload passed without sync queue')
