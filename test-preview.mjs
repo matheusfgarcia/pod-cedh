@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -68,3 +68,8 @@ const turns=ui.winningTurns([...[0,3,4,5,7,null].map(turn=>({turn,win:true})),{t
 assert.deepEqual(turns,{wins:6,n:4,fastest:3,median:4.5,counts:[1,1,1,1]})
 assert.equal(ui.winningTurns([]).median,null)
 console.log('Winning turns: median, coverage, bins and non-wins passed')
+const tables=ui.tableGroups(ui.deckSample([match(['A','B','B'],0,10),match(['B','A','B'],1,11),match(['B','A','A'],0,12),match(['B','A',''],0,13)],''))
+assert.equal(tables.length,2)
+assert.equal(tables[0].n,2)
+assert.equal(tables[0].rate,0.5)
+console.log('Lineups: order, duplicates and partial tables passed')

@@ -679,7 +679,7 @@ function deckSample(list,filter){
   if(!you?.d||filter&&cardKey(you.d)!==cardKey(filter))continue
   const opponents=new Map()
   for(const seat of g)if(seat!==you&&seat.d)opponents.set(cardKey(seat.d),canon(seat.d))
-  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,turn:Number(tdInfo(g).turn),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
+  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
  }
  return sample.sort((a,b)=>a.time-b.time)
 }
@@ -732,7 +732,7 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
- handReport(list)+turnReport(list)+
+ handReport(list)+turnReport(list)+tableReport(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
@@ -760,4 +760,20 @@ function winningTurns(list){
 function turnReport(list){
  const t=winningTurns(list)
  return '<details><summary>Winning turns · '+t.n+'/'+t.wins+' recorded</summary>'+(t.n?'<p>Fastest: turn '+t.fastest+' · Median: '+t.median+'</p>'+t.counts.map((count,i)=>'<div class="turnRow"><span>'+['T1–3','T4','T5','T6+'][i]+'</span><meter min="0" max="'+t.n+'" value="'+count+'"></meter><span>'+count+' · '+percent(count,t.n)+'</span></div>').join('')+'<small>Only your wins with a recorded final turn.</small>':'<small>No wins with a recorded turn.</small>')+'</details>'
+}
+
+function tableGroups(list){
+ const groups=new Map()
+ for(const row of list){
+  if(row.table.length!==3||!row.table.every(Boolean))continue
+  const key=JSON.stringify(row.table.map(cardKey).sort())
+  if(!groups.has(key))groups.set(key,{names:row.table,rows:[]})
+  groups.get(key).rows.push(row)
+ }
+ return [...groups.values()].map(g=>({names:g.names,...deckNumbers(g.rows)})).sort((a,b)=>b.n-a.n||b.rate-a.rate)
+}
+function tableReport(list){
+ const groups=tableGroups(list),total=groups.reduce((n,x)=>n+x.n,0)
+ const rows=groups.slice(0,10).map(x=>'<tr><th scope="row">'+x.names.map(e).join('<br>')+'</th><td>'+x.w+'/'+x.n+'</td><td>'+percent(x.w,x.n)+'</td></tr>').join('')
+ return '<details><summary>Table lineups · '+total+'/'+list.length+' complete</summary>'+(rows?'<small>Up to 10 most frequent trios. Seat order ignored. Repeated commanders count separately.</small><div class="matrixScroll"><table><thead><tr><th>Opposing commanders</th><th>Wins</th><th>Rate</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No complete tables in this selection.</small>')+'</details>'
 }
