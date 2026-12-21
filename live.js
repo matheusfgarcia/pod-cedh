@@ -958,7 +958,7 @@ function eventBody(a){
  for(const [i,round] of a.history.entries()){
   out+='<details><summary>Round '+(i+1)+' · results</summary>'+round.map((t,j)=>'<p>Table '+(j+1)+' · '+(t.winner===-1?'Draw':e(a.names[t.winner]))+'<br><small>'+t.pod.map(id=>e(a.names[id])).join(' · ')+'</small></p>').join('')+'</details>'
  }
- if(a.history.length===a.rounds)return out+'<p>All rounds complete.</p>'
+ if(a.history.length===a.rounds)return out+'<p>All rounds complete.</p>'+finalTable(a)
  const current=pairTables(a)
  return out+'<h3>Round '+(a.history.length+1)+'</h3>'+current.map((t,j)=>'<aside><h3>Table '+(j+1)+'</h3><ol>'+t.pod.map(id=>'<li>'+e(a.names[id])+'</li>').join('')+'</ol><label>Result<select id="simPod'+j+'"><option value="">Select result</option>'+t.pod.map(id=>opt(id,a.names[id],null)).join('')+'<option value="-1">Draw</option></select></label></aside>').join('')+'<button class="primary" onclick="finishRound()">Confirm round</button>'
 }
@@ -986,4 +986,23 @@ function simRank(a){
 }
 function simStandings(a){
  return '<section class="deckLab insight"><h3>Standings</h3><small>7 per win, 1 per draw. Ties use wins, then registration order. Simulation rules only.</small><div class="matrixScroll"><table><thead><tr><th>Player</th><th>W</th><th>D</th><th>Pts</th></tr></thead><tbody>'+simRank(a).map((x,i)=>'<tr><th scope="row">'+(i+1)+'. '+e(x.name)+'</th><td>'+x.wins+'</td><td>'+x.draws+'</td><td class="above">'+x.points+'</td></tr>').join('')+'</tbody></table></div></section>'
+}
+function finalTable(a){
+ if(a.history.length!==a.rounds)return ''
+ const top=simRank(a).slice(0,4)
+ const seats=top.map(x=>'<li>'+e(x.name)+'</li>').join('')
+ const result=Number.isInteger(a.champion)?'<p role="status">Champion · <em>'+e(a.names[a.champion])+'</em></p>':'<label>Final result<select id="simFinal"><option value="">Select winner</option>'+top.map(x=>opt(x.id,x.name,null)).join('')+'<option value="-1">Draw · replay final</option></select></label><button class="primary" onclick="finishFinal()">Confirm final</button>'
+ return '<section class="insight"><h3>Final table</h3><small>Top four in seed order · draws replayed: '+(a.replays||0)+'</small><ol>'+seats+'</ol>'+result+'</section>'
+}
+function recordFinal(a,id){
+ if(a.history.length!==a.rounds||Number.isInteger(a.champion))return false
+ if(id===-1)a.replays=(a.replays||0)+1
+ else if(simRank(a).slice(0,4).some(x=>x.id===id))a.champion=id
+ else return false
+ return true
+}
+function finishFinal(){
+ const id=Number($('#simFinal').value||'NaN')
+ if(!recordFinal(simEvent,id))return alert('Choose a finalist or draw.')
+ saveEvent();eventScreen()
 }
