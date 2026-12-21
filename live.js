@@ -1,0 +1,652 @@
+let room=null,roomList=[],roomTimer,roomAction=false,roomRevision=0
+async function rpcCall(name,q){
+const {data,error}=await db.rpc(name,{q})
+if(error)throw Error(error.message)
+return data
+}
+async function rooms(){
+if(me.id==='demo')return
+roomList=(await rpcCall('pod_live',{action:'info'})).rooms
+}
+function lobby(){
+if(me.id==='demo')return demoMessage()
+run(async()=>{await rooms()
+let active=roomList.filter(r=>r.state!=='finished')
+modal('<h2>Shared table</h2><p>Invite three players. Each person chooses their own deck. The host sets the order and records one result.</p><button class=primary onclick="liveAction(\'create\')">Create table & QR</button>'+active.map((x,i)=>'<button onclick="liveAction(\'read\',{ticket:\''+x.ticket+'\'})">Resume table '+(i+1)+' · '+e(x.state)+'</button>').join('')+'<label>Join with an invite<input id=roomUrl type=url placeholder="Paste table link"></label><button id=joinRoom>Join table</button>')
+$('#joinRoom').onclick=()=>{try{let url=new URL($('#roomUrl').value);if(url.origin!==location.origin||!/^#table=[a-f0-9-]{36}$/i.test(url.hash))throw Error();liveAction('join',{ticket:url.hash.slice(7)})}catch{alert('Paste a valid Pod table link.')}}})
+}
+function scheduleRoom(){
+clearTimeout(roomTimer)
+if(page!==6||!room||document.hidden||box.open||room.state==='finished')return
+roomTimer=setTimeout(()=>liveAction('read',{},true),room.state==='open'?5000:15000)
+}
+if(typeof window!=='undefined'){
+document.addEventListener('visibilitychange',scheduleRoom)
+box.addEventListener('close',scheduleRoom)
+}
+async function liveAction(action,extra={},silent=false){
+if(roomAction)return
+if(['cancel','leave'].includes(action)&&!confirm(action==='leave'?'Leave this table?':'Cancel for everyone and revoke the invitation?'))return
+roomAction=true
+let revision=++roomRevision
+clearTimeout(roomTimer)
+try{
+const r=await rpcCall('pod_live',{action,ticket:room?.ticket,...extra})
+if(revision!==roomRevision)return
+if(!silent&&box.open)box.close()
+if(['cancel','leave'].includes(action)){room=null;page=0;await rooms();draw();return}
+let changed=JSON.stringify(room)!==JSON.stringify(r)
+room=r;let entering=page!==6;page=6
+if(changed||!silent)draw();if(entering)window.scrollTo(0,0)
+if(r.state==='finished'&&(changed||entering))await load()
+if(['create','join'].includes(action)&&r.state==='open'&&!r.players.find(x=>x.id===me.id)?.d)roomPick()
+}catch(err){
+if(!silent)alert(err.message)
+if($('#roomState'))$('#roomState').textContent=err.message
+if(/closed|expired|Not seated|no rows/i.test(err.message)){room=null;page=0;draw()}
+}finally{roomAction=false;scheduleRoom()}
+}
+function roomPick(){
+modal('<h2>Choose your deck</h2>'+library.map((l,i)=>'<button class=gamerow onclick="liveAction(\'pick\',{code:library['+i+'].code})">'+art(l.commander)+'<span>'+e(l.title)+'<small>'+e(l.commander)+'</small></span></button>').join('')+'<label>Commander<input id=rc maxlength=180 list=rcards></label><datalist id=rcards>'+Object.keys(catalog).map(n=>'<option value="'+e(n)+'">').join('')+'</datalist><button class=primary id=rcsave>Use commander</button>')
+$('#rcsave').onclick=()=>liveAction('pick',{cmd:$('#rc').value})
+}
+function roomInvite(){
+let url=location.origin+'/app#table='+room.ticket
+modal('<h2>Join my table</h2><div class=scan><img alt="Table invitation QR" src="'+inviteQR(url)+'"></div><p>Anyone with this link can take an open seat until '+new Date(room.expires).toLocaleTimeString('en-GB')+' or until the game starts. Cancelling revokes this link.</p><div id=inviteLink>'+e(url)+'</div><button class=primary id=sendInvite>Share</button><button id=copyInvite>Copy link</button>')
+$('#sendInvite').hidden=!navigator.share
+$('#sendInvite').onclick=()=>navigator.share({title:'Pod cEDH',url}).catch(()=>{})
+$('#copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#copyInvite').textContent='Copied'}catch{selectInviteLink()}}
+}
+function finishRoom(i){
+let order=room.players.map(x=>x.id)
+if(confirm((i<0?'Draw':room.players[i].n+' wins')+' · Save for all four players?'))liveAction('finish',{winner:i,order})
+}
+function roomScreen(){
+let host=room.host===me.id,open=room.state==='open',done=room.state==='finished',mine=room.players.findIndex(x=>x.id===me.id),game=games.find(g=>g[0].game===room.game),ready=room.players.length===4&&room.players.every(x=>x.d)
+root.innerHTML=`<section class=intro><div><small id=roomState>${e(room.state.toUpperCase())} · SEAT ${mine+1}</small><h2>Shared table</h2></div><button onclick="liveAction('read')">Refresh</button></section>
+<div class=layout><div>${Array.from({length:4},(_,i)=>{let x=room.players[i];return x?`<article class=roomseat>${art(x.d)}<div><strong>${i+1} · ${e(x.n)} ${mine===i?'· You':''}</strong><small>${e(x.d||'Choosing a deck…')}</small></div>${done?'<em>'+e(room.votes[x.id]||'Pending')+'</em>':open&&mine===i?'<button onclick="roomPick()">Deck</button>':!open&&host?'<button class=primary onclick="finishRoom('+i+')">Win</button>':''}</article>`:'<article class=roomseat><small>'+ (i+1)+' · Open seat</small></article>'}).join('')}</div>
+<aside>${done?`<h2>${game?game[0].w===-1?'Draw':e(game.find(x=>x.pos===x.w)?.n)+' wins':'Result saved'}</h2><p>Disputes flag this game for review. The result remains in history until the host deletes it.</p><div class=tools><button onclick="liveAction('confirm')">Confirm</button><button onclick="liveAction('dispute')">Dispute</button></div><button onclick="go(1)">History & keep</button>`:
+open?`<h2>${room.players.length} / 4 seated</h2><button class=primary onclick="roomInvite()">Show QR & link</button>${host?`<div class=tools><button onclick="liveAction('rotate')">Rotate seats</button><button onclick="liveAction('undo')">Undo rotation</button></div><button class=primary ${ready?'':'disabled'} onclick="liveAction('begin')">Start game</button>${ready?'':'<p>All four players need a deck.</p>'}`:'<button onclick="liveAction(\'leave\')">Leave table</button>'}`:`<h2>Game in progress</h2><p>Started at ${new Date(room.started).toLocaleTimeString('en-GB')}</p>${host?'<button onclick="finishRoom(-1)">Draw</button>':'The host will save the result.'}`}
+${host&&!done?'<button class=danger onclick="liveAction(\'cancel\')">Cancel table</button>':''}</aside></div>`
+}
+function reviewGame(g){
+let r=roomList.find(x=>x.game===g[0].game)
+return r?'<button onclick="liveAction(\'read\',{ticket:\''+r.ticket+'\'})">'+(Object.values(r.votes).includes('dispute')?'Disputed · ':'')+'Review result</button>':''
+}
+function exactChoices(){
+let x=p.find(s=>s.id===me.id),lists=listsFor(x.d),versions=journal.versions.filter(v=>v.code===x.code)
+if(!lists.length)return ''
+return '<label>Deck list<select onchange="changeList(this.value)">'+opt('','Commander only',x.code)+lists.map(y=>opt(y.code,y.title,x.code)).join('')+'</select></label>'+(versions.length?'<label>Version<select onchange="draft.version=this.value;remember()">'+opt('','Unknown',draft.version)+versions.map(y=>opt(y.id,y.title,draft.version)).join('')+'</select></label>':'')
+}
+function changeList(code){
+let x=p.find(s=>s.id===me.id);x.code=code||null;draft.version='';draw()
+}
+function bulkLink(i){
+let l=library[i],candidates=orderedGames().filter(g=>!entry(g).code&&cardKey(selfSeat(g).d)===cardKey(l.commander))
+modal('<h2>Assign past games</h2><p>'+e(l.title)+' · '+e(l.commander)+'</p><small>Select only the games played with this list. Versions will stay unknown.</small>'+(candidates.length?'<label><input id=allpast type=checkbox> Select all matching games ('+candidates.length+')</label>'+candidates.map((g,j)=>'<label class=checkgame><input class=past type=checkbox value="'+j+'">'+new Date(g[0].t).toLocaleDateString('en-GB')+' · '+e(tdInfo(g).event||'Manual')+' · '+e(tdInfo(g).round||'Seat '+(selfSeat(g).pos+1))+'</label>').join('')+'<button class=primary id=assignpast>Assign selected games</button>':'<p>No unassigned games with these commanders.</p>'))
+if(!candidates.length)return
+$('#allpast').onchange=a=>box.querySelectorAll('.past').forEach(el=>el.checked=a.target.checked)
+$('#assignpast').onclick=()=>run(async()=>{
+let selected=[...box.querySelectorAll('.past:checked')].map(el=>candidates[+el.value])
+if(!selected.length)return
+let b=$('#assignpast');b.disabled=true
+try{for(let [n,g] of selected.entries()){
+b.textContent='Saving '+(n+1)+' / '+selected.length
+await book({action:'note',game:g[0].game,code:l.code,meta:entry(g).meta||{}})
+}box.close()}finally{b.disabled=false;draw()}})
+}
+function compareDecks(){
+let select=library.map((x,i)=>opt(i,x.title,-1)).join('')
+modal('<h2>Compare lists</h2><div class=panels><select aria-label="First list" id=first>'+select+'</select><select aria-label="Second list" id=second>'+select+'</select></div><div class=panels id=comparison></div><small>All games linked to the exact lists.</small>')
+$('#second').selectedIndex=1
+const compare=()=>$('#comparison').innerHTML=[$('#first'),$('#second')].map(s=>{let l=library[s.value],r=roll(games.filter(g=>matchesList(g,l)));return '<aside>'+art(l.commander,true)+'<h2>'+e(l.title)+'</h2><b>'+rate(r.wins,r.n)+'</b><p>'+r.n+' games · '+r.points+' pts</p><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L</p><small>'+(r.n?(r.points/r.n).toFixed(2):'—')+' points per game</small></aside>'}).join('')
+$('#first').onchange=$('#second').onchange=compare;compare()
+}
+function versionDiff(i){
+let vs=journal.versions.filter(v=>v.code===library[i].code)
+modal('<h2>Compare snapshots</h2>'+['Original','Updated'].map((l,j)=>'<label>'+l+'<select id=snap'+j+'>'+vs.map((v,k)=>opt(v.id,v.title,vs[1-j]?.id)).join('')+'</select></label>').join('')+'<button id=dodiff>Compare</button><div id=diff></div>')
+$('#dodiff').onclick=()=>run(async()=>{
+let data=await rpcCall('pod_journal',{action:'compare',version:$('#snap1').value,other:$('#snap0').value})
+$('#diff').innerHTML=data.error?e(data.error):['added','removed'].map(k=>'<h2>'+data[k].length+' '+k+'</h2>'+data[k].map(e).join('<br>')).join('')})
+}
+function repeatLast(){
+let last=orderedGames().find(g=>!tdInfo(g).topdeck&&g.length===4)
+if(!last)return alert('No previous four-player manual game.')
+if((w!==null||draft.notes||draft.turn)&&!confirm('Replace the current draft?'))return
+p=last.map(x=>({id:x.id,n:x.n,d:x.d,m:null,code:x.id===me.id?entry(last).code:null}))
+w=null;draft={};undone=false;draw()
+}
+function tournamentView(){
+let events=groupByEvents(orderedGames().filter(g=>tdInfo(g).topdeck).map(g=>({g})))
+modal('<h2>My tournaments · '+events.size+'</h2><small>A dash means no official value was supplied. Refresh history to include older results.</small>'+Array.from(events,([k,items])=>{let gs=items.map(x=>x.g),r=roll(gs);return '<details><summary>'+e(tdInfo(gs[0]).event)+' · '+r.points+' pts</summary><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L</p>'+officialLine(k)+'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(k)+'">TopDeck.gg</a>'+gs.slice().reverse().map(g=>'<small>Round '+e(tdInfo(g).round)+'</small>'+gameRows([g])).join('')+'</details>'}).join(''))
+}
+function queueKey(){return key+'-outbox'}
+function outbox(){return JSON.parse(localStorage.getItem(queueKey())||'[]')}
+function storeQueue(q){localStorage.setItem(queueKey(),JSON.stringify(q))}
+async function sendGame(q){
+let res=await rpcCall('pod_save',q)
+storeQueue(outbox().filter(x=>x.nonce!==q.nonce));return res
+}
+let flushing=false
+async function retryGames(){
+if(!me||me.id==='demo'||!navigator.onLine||flushing||!outbox().length)return
+flushing=true
+try{for(let q of outbox())await sendGame(q);notice='Saved pending games';await load()}
+catch(err){notice=err.message;if($('#outbox'))$('#outbox').textContent=err.message+' · Review pending games'}
+finally{flushing=false}
+}
+function pendingGames(){
+modal('<h2>Pending games</h2>'+outbox().map((q,i)=>'<aside>'+new Date(q.date).toLocaleString('en-GB')+' · '+e(q.p[q.w]?.n||'Draw')+'<p>'+q.p.map(x=>e(x.n)).join(' · ')+'</p><button class=danger onclick="dropPending('+i+')">Discard local copy</button></aside>').join('')+'<button onclick="box.close();retryGames()">Retry</button>')
+}
+function dropPending(i){if(!flushing&&confirm('Remove this unsynced copy from this device?')){storeQueue(outbox().filter((x,j)=>i!==j));box.close();draw()}}
+if(typeof window!=='undefined')window.addEventListener('online',retryGames)
+let social={pins:{},groups:[]},dateFrom='',dateTo='',sessionFilter=''
+async function communitySettings(q={}){
+if(me.id!=='demo')social=await rpcCall('pod_social',q)
+}
+const trophies={firstWin:'First win',winStreak:'Three in a row',games100:'100 games',wins50:'50 wins',events10:'10 events',commanders10:'10 commanders',fourCardWin:'Four-card win',opponents50:'50 opponents'}
+function badgeRow(id){return '<div class=trophies>'+(social.pins[id]||[]).map(k=>'<span>✦ '+e(trophies[k])+'</span>').join('')+'</div>'}
+function pinBadge(k){
+if(me.id==='demo')return demoMessage()
+run(async()=>{let pins=social.pins[me.id]||[];pins=pins.includes(k)?pins.filter(x=>x!==k):[...pins,k]
+if(pins.length>3)throw Error('Unpin a badge first. You can show three.')
+await communitySettings({action:'pins',pins});pulse()})
+}
+function shareProfile(toggle){
+if(me.id==='demo')return demoMessage()
+run(async()=>{await communitySettings(toggle?{action:'share',enabled:!social.share}:{})
+let link=location.origin+playerPath(me.id)
+modal('<h2>Share profile</h2><p>Only signed-in Pod players can view your profile.</p><input id=linkcopy readonly value="'+e(link)+'"><button class=primary id=clip>Copy link</button>'+(navigator.share?'<button id=sendProfile>Share link</button>':'')+'<button onclick="shareCard()">Share performance card</button>'+(social.share?'<button onclick="shareProfile(true)">Revoke old invitation link</button>':''))
+$('#clip').onclick=()=>copyText(link,$('#clip'))
+if(navigator.share)$('#sendProfile').onclick=()=>navigator.share({title:me.name+' · Pod cEDH',url:link}).catch(err=>{if(err.name!=='AbortError')copyText(link,$('#clip'))})
+})
+}
+async function copyText(s,b){try{await navigator.clipboard.writeText(s);b.textContent='Copied'}catch{prompt('Copy',s)}}
+async function shareCard(){
+let canvas=document.createElement('canvas');canvas.width=1080;canvas.height=640
+let ctx=canvas.getContext('2d'),g=ctx.createLinearGradient(0,0,1080,640),r=roll(games.filter(g=>periodMatches(g[0].t,periodBounds())&&bySource(g,originFilter)&&(!profileDeck||cardKey(selfSeat(g).d)===cardKey(profileDeck))))
+g.addColorStop(0,'#283e37');g.addColorStop(1,'#0d1114');ctx.fillStyle=g;ctx.fillRect(0,0,1080,640)
+function line(s,y,size,color='#f5f6ef',x=72){ctx.font='bold '+size+'px system-ui';ctx.fillStyle=color;ctx.fillText(s,x,y,938)}
+line('POD   /   cEDH                                    '+periodLabel(),92,30,'#c6f58b')
+line(me.name,215,78)
+line(rate(r.wins,r.n),380,104,'#c6f58b')
+line('WIN RATE',425,24)
+line(r.points+' PTS',350,50,'#fff',640)
+line(r.n+' games',410,34,'#c2cdca',640)
+line(r.wins+' wins   ·   '+r.draws+' draws   ·   '+(r.n-r.wins-r.draws)+' losses',550,35)
+canvas.toBlob(async b=>{let file=new File([b],'pod-cedh.png',{type:'image/png'})
+if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}}
+let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)})
+}
+function groups(action='info',i=-1,j=-1){
+if(me.id==='demo')return demoMessage()
+run(async()=>{
+let club=social.groups[i]
+let data={action,club:club?.id,pid:club?.players[j]?.pid}
+if(action==='create'){data.title=$('#groupName').value.trim();if(!data.title)return}
+if(['remove','leave','revoke','renew'].includes(action)&&!confirm({remove:'Remove this player from the group?',leave:'Leave this group?',revoke:'Disable the current link?',renew:'Replace the current link?'}[action]))return
+await communitySettings(data)
+modal(`<h2>Private groups</h2><p>Rankings include past games with at least two members. Members see each other’s names and points. Invite links last seven days.</p>
+<div class=tools><input id=groupName maxlength=60 placeholder="Group name"><button class=primary onclick="groups('create')">Create group</button></div>
+${social.groups.map((c,i)=>`<aside><h2>${e(c.title)}</h2>${c.players.map((y,j)=>`<section><p>${j+1} · ${e(y.name)}<small>${y.games} games</small></p><em>${y.points} pts</em>${c.admin&&y.pid!==me.id?`<button onclick="groups('remove',${i},${j})">Remove</button>`:''}</section>`).join('')}
+<div class=tools>${c.admin?`${c.invite?`<button onclick="copyGroup(${i},this)">Copy invite</button><button onclick="groups('revoke',${i})">Revoke</button>`:''}<button onclick="groups('renew',${i})">New link</button>`:`<button onclick="groups('leave',${i})">Leave</button>`}</div></aside>`).join('')}`)
+})
+}
+function copyGroup(i,el){copyText(location.origin+'/app#group='+social.groups[i].invite,el)}
+async function destination(){
+let pending=sessionStorage.getItem('podDestination')
+if(!pending)return
+sessionStorage.removeItem('podDestination')
+let [type,id]=pending.split('=')
+if(type==='profile'){
+let y=await rpcCall('pod_social',{action:'resolve',token:id})
+if(y?.id)visitPlayer(y.id);else alert('Profile link revoked.')
+}else{
+let y=await rpcCall('pod_social',{action:'preview',invite:id})
+if(!y?.name)return alert('Group link expired.')
+modal('<h2>'+e(y.name)+'</h2><p>Joining shows your nickname and points for past games with other members.</p><button class=primary id=joinClub>Join group</button>')
+$('#joinClub').onclick=async()=>{try{await communitySettings({action:'join',invite:id});groups()}catch{alert('Invite unavailable.')}}
+}
+}
+function toggleFav(type,id){
+let a=favs(type);localStorage.setItem(key+type,JSON.stringify(a.includes(id)?a.filter(x=>x!==id):[...a,id]));draw()
+}
+function favs(type){return JSON.parse(localStorage.getItem(key+type)||'[]')}
+function globalSearch(){
+modal('<h2>Search Pod</h2><input type=search placeholder="Player, list, tournament or commander" id=searchAll><div id=hits></div>')
+let input=$('#searchAll')
+input.oninput=()=>{
+let s=norm(input.value),match=t=>norm(t||'').includes(s)
+$('#hits').innerHTML='<h3>Players</h3>'+players.filter(x=>match(x.name)).slice(0,8).map(x=>'<button onclick="box.close();visitPlayer(\''+x.id+'\')">'+e(x.name)+'</button>').join('')+'<h3>My decks</h3>'+library.map((x,i)=>match(x.title)||matchesName(x.commander,s)?'<button class=gamerow onclick="box.close();startPulse('+i+')">'+art(x.commander)+e(x.title)+'</button>':'').join('')+'<h3>Games</h3>'+gameRows(orderedGames().filter(g=>match(tdInfo(g).event)||g.some(x=>match(x.n)||matchesName(x.d||'',s))).slice(0,20))}
+input.oninput();input.focus()
+}
+function recentMoving(rows){
+return '<aside><h2>Rolling win rate</h2>'+[10,20,50].map(n=>{
+let seq=rows.slice().reverse(),vals=[]
+for(let j=n;j<=seq.length;j++)vals.push(roll(seq.slice(j-n,j)).wins/n)
+return '<section><p>Last '+n+'</p><em>'+(vals.length?rate(vals.at(-1),1):'Need '+(n-rows.length)+' more')+'</em></section>'+(vals.length>1?'<svg class=curve viewBox="0 0 500 60" role=img aria-label="Rolling win rate over '+n+' games"><polyline fill="none" stroke="#c6f58b" stroke-width="3" points="'+vals.map((v,i)=>[i*500/(vals.length-1),56-v*52]).join(' ')+'"/></svg>':'')
+}).join('')+'<small>25% is a theoretical reference for four equally matched players with no draws.</small></aside>'
+}
+async function topdeckConnect(client_id){
+const encode=x=>btoa(String.fromCharCode(...new Uint8Array(x))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+const verifier=encode(crypto.getRandomValues(new Uint8Array(48))),state=crypto.randomUUID()
+const challenge=encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))
+let user=(await db.auth.getUser()).data.user?.id
+if(!user)throw Error('Sign in again.')
+sessionStorage.setItem('tdSession',JSON.stringify({user,state,verifier,expires:Date.now()+600000}))
+location.assign('https://topdeck.gg/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id,redirect_uri:location.origin+'/topdeck',scope:'openid profile events:read',state,code_challenge:challenge,code_challenge_method:'S256'}))
+}
+async function topdeckReturn(){
+let temp=JSON.parse(sessionStorage.getItem('tdSession')||'null'),params=new URLSearchParams(sessionStorage.getItem('tdCallback')||'')
+sessionStorage.removeItem('tdSession');sessionStorage.removeItem('tdCallback')
+if(!temp||params.get('state')!==temp.state||temp.expires<Date.now()||!params.get('code'))return alert('TopDeck linking cancelled or expired.')
+let {data,error}=await db.functions.invoke('pod-topdeck',{body:{action:'authorize',user:temp.user,verifier:temp.verifier,code:params.get('code')}})
+if(error||data?.error)return alert(data?.error||error.message)
+sessionStorage.setItem(key+'-registered',JSON.stringify(data.ids))
+page=1;await load();tdPanel()
+}
+async function syncRegistered(){
+if(syncing)return
+syncing=true;stopSync=false
+let ids=JSON.parse(sessionStorage.getItem(key+'-registered')||'[]'),status=$('#tdStatus'),count=0,skip=0
+let stop=$('#pauseSync');stop.hidden=false;stop.onclick=()=>stopSync=true
+try{
+while(ids.length&&box.open&&!stopSync){
+status.textContent=ids.length+' events left · '+count+' new games'
+let {data,error}=await db.functions.invoke('pod-topdeck',{body:{action:'registered',ids:ids.slice(0,20)}})
+if(error||data?.error)throw Error(data?.error||error.message)
+ids.splice(0,20);sessionStorage.setItem(key+'-registered',JSON.stringify(ids));count+=data.added;skip+=data.skipped
+for(let n=16;n&&ids.length&&!stopSync&&box.open;n--){status.textContent=ids.length+' events left · Next batch in '+n+'s';await new Promise(r=>setTimeout(r,1000))}
+}
+status.textContent=(ids.length?'Paused':'Complete')+' · '+count+' new · '+skip+' skipped'
+if(!ids.length)sessionStorage.removeItem(key+'-registered')
+}catch(err){status.textContent=err.message+' Resume after a minute.'}
+finally{syncing=false;stop.hidden=true;await load()}
+}
+let offlineMode=false
+function cacheQuick(){
+let x={me,library,journal:{deck:journal.deck,versions:journal.versions,notes:{}}}
+try{localStorage.setItem('quick-cache-'+me.id,JSON.stringify(x))}catch{}
+}
+async function offlineQuick(uid){
+let pid=localStorage.getItem('quick-uid-'+uid),x=JSON.parse(localStorage.getItem('quick-cache-'+pid)||'null')
+if(!x||!pid||x.me.id!==pid)throw Error('Open Pod online once before using Quick Register offline.')
+offlineMode=true;me=x.me;library=x.library;journal=x.journal;key='mesa-'+me.id
+p=JSON.parse(localStorage.getItem(key)||'null')||Array.from({length:4},(_,i)=>({id:i?null:me.id,n:i?'Guest '+i:me.name,d:'',m:null}))
+draft=JSON.parse(localStorage.getItem(key+'-draft')||'{}');w=draft.w??null
+players=p.filter(y=>y.id).map(y=>({id:y.id,name:y.n}));catalog=await fetch('/catalog.json').then(r=>r.json()).catch(()=>({}))
+$('#user').textContent=me.name+' · Offline'
+window.addEventListener('online',()=>location.reload(),{once:true});draw()
+}
+if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.pathname!=='/demo')navigator.serviceWorker.register('/sw.js').catch(()=>{})
+function gameTools(){
+if(!draft.tracker)draft.tracker={start:Date.now(),turn:1,players:p.map(x=>({life:40,poison:0,damage:[0,0,0,0]}))}
+let t=draft.tracker
+remember()
+modal(`<h2>Table tools</h2><p>Local to this device · Started at ${new Date(t.start).toLocaleTimeString('en-GB')}</p>
+<div class=tools><button onclick="track(-1,'turn',-1)">−</button><button onclick="track(-1,'turn',1)">Turn ${t.turn} +</button><button onclick="applyTime()">Use time & turn</button></div>
+${t.players.map((y,i)=>`<aside><section><strong>${e(p[i].n)}</strong><b>${y.life}</b></section><div class=tools>${[-5,-1,1,5].map(delta=>`<button onclick="track(${i},'life',${delta})">${delta>0?'+':''}${delta}</button>`).join('')}</div>
+<details><summary>Poison ${y.poison} · Commander damage</summary><label>Poison<input type=number min=0 value="${y.poison}" onchange="manualCount(${i},-1,this.value)"></label>${p.map((x,j)=>j===i?'':`<label>${e(x.n)}<input type=number min=0 value="${y.damage[j]}" onchange="manualCount(${i},${j},this.value)"></label>`).join('')}</details></aside>`).join('')}`)
+}
+function manualCount(i,j,value){
+let x=draft.tracker.players[i],n=Math.max(0,Math.floor(+value||0))
+if(j<0)x.poison=n;else x.damage[j]=n;remember()
+}
+function track(i,k,n){
+let t=draft.tracker
+if(i<0)t.turn=Math.max(1,t.turn+n);else t.players[i][k]+=n
+let top=box.scrollTop;gameTools();box.scrollTop=top
+}
+function applyTime(){draft.turn=draft.tracker.turn;draft.minutes=Math.round((Date.now()-draft.tracker.start)/60000);draft.open=true;box.close();draw()}
+function shuffleSeats(){
+for(let i=3;i>0;i--){let j=Math.floor(Math.random()*(i+1));swapSeats(i,j)}
+undone=false;draw()
+}
+function swapSeats(i,j){
+;[p[i],p[j]]=[p[j],p[i]];w=w===i?j:w===j?i:w
+let t=draft.tracker?.players
+if(t){[t[i],t[j]]=[t[j],t[i]];t.forEach(x=>{[x.damage[i],x.damage[j]]=[x.damage[j],x.damage[i]]})}
+}
+function achievementNotice(){
+if(me.id==='demo'||!games.length)return
+let r=roll(orderedGames()),foes=new Set(games.flat().filter(x=>x.id&&x.id!==me.id).map(x=>x.id))
+let flags=[r.wins>0,r.best>=3,r.n>=100,r.wins>=50,new Set(games.map(g=>tdInfo(g).topdeck).filter(Boolean)).size>=10,new Set(games.map(g=>cardKey(selfSeat(g).d)).filter(Boolean)).size>=10,games.some(g=>selfSeat(g).m===4&&selfSeat(g).w===selfSeat(g).pos),foes.size>=50]
+let old=JSON.parse(localStorage.getItem(key+'-awards')||'null')
+localStorage.setItem(key+'-awards',JSON.stringify(flags))
+if(!old)return
+let unlocked=Object.values(trophies).filter((label,i)=>flags[i]&&!old[i])
+if(!unlocked.length)return
+let badge=document.createElement('div');badge.className='toast';badge.setAttribute('role','status');badge.textContent='✦ Unlocked · '+unlocked.join(' · ');document.body.appendChild(badge);setTimeout(()=>badge.remove(),5500)
+}
+async function emailLink(){
+let input=$('input[type=email]')
+if(!input.reportValidity())return
+let button=$('#magic')
+button.disabled=true
+try{
+let {error}=await db.auth.signInWithOtp({email:input.value.trim(),options:{shouldCreateUser:false,emailRedirectTo:location.origin}})
+$('#msg').textContent=error?.message||'Open the email link on this device. If needed, scan the table QR again after signing in.'
+}finally{button.disabled=false}
+}
+let official={}
+async function getOfficial(){
+if(me.id==='demo'||!games.some(g=>tdInfo(g).topdeck))return
+let {data,error}=await db.rpc('pod_event_results')
+if(!error)official=data||{}
+}
+function officialLine(k){
+let y=official[k]||{}
+return '<p>Official points · '+e(y.points??'—')+'<br>Final place · '+e(y.final_rank??'—')+'<br>Players in standings · '+e(y.participants??'—')+'</p>'
+}
+
+function readTableIntent(){
+let pending=JSON.parse(localStorage.getItem('tableIntent')||'null')
+return pending?.until>Date.now()?pending.ticket:null
+}
+function splitHistory(){
+if(typeof window==='undefined'||!matchMedia('(min-width:920px)').matches||!$('.historygrid'))return
+const grid=$('.historygrid'),first=grid.querySelector('.match')
+if(!first)return
+const holder=document.createElement('div'),side=document.createElement('aside')
+holder.className='historysplit';side.className='historydetail';grid.before(holder);holder.append(grid,side)
+function preview(item){
+grid.querySelector('.chosen')?.classList.remove('chosen');item.classList.add('chosen')
+let g=games[Number(item.dataset.index)],info=tdInfo(g)
+side.innerHTML='<small>'+e(info.event||'Manual game')+'</small><h2>'+e(info.topdeck?'Round '+info.round+' · Table '+info.table:new Date(g[0].t).toLocaleString('en-GB'))+'</h2><p>'+e(g.find(x=>x.pos===x.w)?.n?g.find(x=>x.pos===x.w).n+' wins':'Draw')+'</p>'
+for(let child of [...item.children].slice(1))side.append(child.cloneNode(true))
+}
+first.closest('.tgroup')?.setAttribute('open','')
+grid.addEventListener('click',ev=>{
+let item=ev.target.closest('.match')
+if(item&&matchMedia('(min-width:920px)').matches){ev.preventDefault();preview(item)}
+else if(ev.target.closest('.tgroup>summary'))preview(ev.target.closest('.tgroup').querySelector('.match'))
+})
+preview(first)
+}
+async function copyMember(button){
+ const url=location.origin+button.dataset.path
+ try{await navigator.clipboard.writeText(url)}
+ catch{modal('<h2>Copy link</h2><input readonly id=manualCopy value="'+e(url)+'">');$('#manualCopy').select();return}
+ const note=$('#copyNotice')
+ if(!note||!button.isConnected)return
+ note.textContent='Link copied ✓'
+ clearTimeout(note.timer);note.timer=setTimeout(()=>note.textContent='',1800)
+}
+function findMember(){
+ modal('<h2>Find player</h2><input type=search id=memberTerm placeholder="Name or @handle" aria-label="Find player"><div id=memberResults></div>')
+ const input=$('#memberTerm'),fav=new Set(favs('players'))
+ const list=players.map(p=>({...p,term:norm(p.name+' '+(p.slug||''))})).sort((a,b)=>Number(fav.has(b.id))-Number(fav.has(a.id))||a.name.localeCompare(b.name))
+ input.oninput=()=>{
+ const q=norm(input.value).replace(/^@/,'')
+ const hits=list.filter(x=>x.term.includes(q))
+ $('#memberResults').innerHTML=hits.slice(0,10).map(p=>`<a href="${playerPath(p.id)}" onclick="box.close();openPlayerLink(event,'${p.id}')"><b>${e(p.name)}</b><small>${fav.has(p.id)?'★ ':''}${p.slug?'@'+e(p.slug):''}</small></a>`).join('')+(hits.length>10?'<p>Showing 10 of '+hits.length+' · Type to narrow results</p>':hits.length?'':'<p>No players found</p>')
+ }
+ input.oninput();input.focus()
+}
+function headToHead(person){
+ if(person.id===me.id)return ''
+ let w=0,d=0,l=0,other=0
+ const bounds=periodBounds()
+ for(const game of games){
+  if(!periodMatches(game[0].t,bounds))continue
+  const you=game.find(x=>x.id===me.id),them=game.find(x=>x.id===person.id)
+  if(!you||!them||profileDeck&&cardKey(them.d)!==cardKey(profileDeck))continue
+  if(you.w===-1)d++
+  else if(you.w===you.pos)w++
+  else if(you.w===them.pos)l++
+  else other++
+ }
+ const n=w+d+l+other
+ if(!n)return '<div class=versus><small>HEAD-TO-HEAD</small><span>No shared games in this period</span></div>'
+ return `<button class=versus onclick="startPulse(-1,true,selected)" title="See shared games in Pod Pulse"><small>HEAD-TO-HEAD · ${n} ${n===1?'GAME':'GAMES'} ↗</small><strong><em>${w} W</em> <span>${d} D</span> <b>${l} L</b></strong><span>You · Draw · Opponent${other?' · Others won '+other:''}</span></button>`
+}
+function moxLinks(lists){
+ const codes=[...new Set(lists.filter(c=>typeof c==='string'&&!c.startsWith('manual_')&&/^[\w-]{5,80}$/.test(c)))].sort()
+ if(!codes.length)return ''
+ return '<div class=moxLinks>'+codes.map(c=>`<a target="_blank" rel="noopener noreferrer" href="https://moxfield.com/decks/${c}">Moxfield${codes.length>1?' · '+c.slice(-6):''} ↗</a>`).join('')+'</div>'
+}
+function scoreHelp(){
+ return '<button type=button class=scoreHelp aria-label="How points work" onclick="modal(\'<h2>Pod points</h2><p>Win · 7 points</p><p>Draw · 1 point</p><p>Loss · 0 points</p>\')">?</button>'
+}
+function tdPath(member){
+ if(member.tdProfileId)return encodeURIComponent(member.tdProfileId)
+ return member.tdHandle?'@'+encodeURIComponent(member.tdHandle):''
+}
+function pendingLabel(handle){
+ return /^[A-Za-z0-9]{28}$/.test(handle)?handle:'@'+handle
+}
+function historyProgress(job){
+ if(!job)return '<p>Checking your history import…</p>'
+ const date=new Date(job.until*1000).toLocaleDateString('en-GB')
+ const info=job.finished?'Full history checked back to January 2019':job.retry?'Import paused · Automatic retry scheduled':'Importing full history · Checking back to January 2019'
+ const progress=Math.max(0,Math.min(100,100*(Date.parse(job.started)/1000-job.until)/(Date.parse(job.started)/1000-1546300800)))
+ return `<aside class=syncProgress><strong>${info}</strong>${job.finished?'':`<progress max="100" value="${progress.toFixed(2)}"></progress><small>Checked back to ${date}. You can close the app.</small>`}<p>${job.games} games matched · ${job.skipped} tables skipped</p><small>Completed EDH tables with 3–4 players. Team events and leagues excluded.</small></aside>`
+}
+async function watchHistory(node,owner){
+ while(node.isConnected&&box.open&&owner===key){
+ await new Promise(resolve=>setTimeout(resolve,20000))
+ if(!node.isConnected||!box.open||owner!==key)return
+ if(document.hidden)continue
+ const {data}=await db.rpc('pod_history_status')
+ if(!data||owner!==key||!node.isConnected||!box.open)continue
+ node.innerHTML=historyProgress(data)
+ if(data.finished){await load();if(box.open&&node.isConnected)tdPanel();return}
+ }
+}
+let adminOwner='',adminRequest=0
+function adminOverview(d){
+ const max=Math.max(1,...d.activity.map(x=>x.games))
+ let metrics=[['Players',d.players],['Active · 30 days',d.active],['Saved decks',d.decks],['Games',d.games],['Draws',d.draws],['TopDeck games',d.imported],['Tournaments',d.events],['Manual games',d.games-d.imported]]
+ return `<div class="metrics adminMetrics">${metrics.map(([k,v])=>`<div class=metriccard><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+ <aside class=adminChart><h2>Games by month</h2><p><em>TopDeck</em> · Manual</p>${d.activity.map(x=>`<div><small>${e(x.month)}</small><span><i style="width:${100*x.td/max}%"></i><i style="width:${100*(x.games-x.td)/max}%"></i></span><b>${x.games}</b></div>`).join('')}</aside>
+ <aside><h2>Data quality</h2><p>${d.guests} guest seats · ${d.unknown} seats without a commander</p><small>Counts include historical tables. A guest may appear more than once.</small></aside>`
+}
+function adminLinks(d,requests){
+ const list=d.links.filter(x=>x.pending===requests)
+ return `<section><h2>${requests?'Link requests':'History imports'} · ${list.length}</h2>${requests&&list.length?'<button class=primary onclick="tdPanel()">Review & approve</button>':''}</section>`+list.map(x=>{
+ const id=d.links.indexOf(x)
+ const state=x.pending?'Pending':x.finished?'Complete':x.issue?'Automatic retry':'In progress'
+ const info=x.pending?e(pendingLabel(x.handle)):x.finished?'Checked back to January 2019':x.issue?e(x.issue)+' · Retry after '+new Date(x.due).toLocaleTimeString():x.until?'Checked back to '+new Date(x.until*1000).toLocaleDateString('en-GB'):'Queued'
+ return `<aside class=adminEntry><div><a href="${playerPath(x.pid)}">${e(x.name)}</a><small>${info}</small></div><div><em>${state}</em>${x.pending?'':`<small>${x.games||0} matched · ${x.skipped||0} skipped</small>`}</div>${x.pending||x.finished?`<button data-admin="${id}">${x.pending?'Decline':'Run full scan'}</button>`:''}</aside>`
+ }).join('')+(list.length?'':'<p>Nothing to review.</p>')
+}
+async function adminScreen(action={action:'overview'}){
+ const request=++adminRequest,owner=me.id
+ if(adminOwner!==owner){root.innerHTML='<h2>Administrator access required</h2><button onclick="go(2)">My profile</button>';return}
+ root.innerHTML='<p role=status>Loading admin data…</p>'
+ try{
+ const d=await rpcCall('pod_admin',action)
+ if(request!==adminRequest||me.id!==owner||page<7||page>10)return
+ const running=d.links.filter(x=>!x.pending&&!x.finished).length
+ const pending=d.links.filter(x=>x.pending).length
+ root.innerHTML=`<section><h2>Pod admin</h2><button onclick="adminScreen()">Refresh</button></section>
+ <div class=adminTabs>${['Overview','Imports · '+running,'Requests · '+pending,'Pods'].map((s,i)=>`<a href="${paths[7+i]}" aria-current="${page===7+i?'page':'false'}" onclick="event.preventDefault();go(${7+i})">${s}</a>`).join('')}</div>
+ ${action.action==='rescan'?'<p role=status>Full scan queued.</p>':action.action==='decline'?'<p role=status>Request declined.</p>':''}
+ ${page===10?'<form id=podFind><input id=podQuery type=search maxlength=100 aria-label="Find pods" placeholder="Pod ID, player, commander or event"><button class=primary>Find</button></form><div id=podResults></div>':page===7?adminOverview(d):adminLinks(d,page===9)}`
+ if(page===10)return podSearch()
+ root.querySelectorAll('[data-admin]').forEach(b=>b.onclick=()=>{
+  const x=d.links[Number(b.dataset.admin)]
+  if(!confirm(x.pending?'Decline the request from '+x.name+'? They can request again.':'Scan the full history for '+x.name+' again? Existing games will be preserved.'))return
+  b.disabled=true
+  adminScreen(x.pending?{action:'decline',pid:x.pid,handle:x.handle,requested:x.requested}:{action:'rescan',pid:x.pid,finished:x.finished})
+ })
+ }catch(err){if(request===adminRequest&&page>=7)root.innerHTML='<p>'+e(err.message)+'</p><button onclick="adminScreen()">Refresh</button>'}
+}
+let podTerm='',podOffset=0,podLookup=0
+function podIdButton(id){
+ return `<button class=podId title="Copy full Pod ID" onclick="copyText(this.dataset.id,this)" data-id="${e(id)}">Pod #${e(String(id).slice(0,8))} · Copy ID</button>`
+}
+async function adminPods(){
+ const ticket=++podLookup
+ const node=$('#podResults')
+ if(!node||page!==10)return
+ node.textContent='Loading pods…'
+ try{
+ const rows=await rpcCall('pod_admin_games',{action:'list',term:podTerm,offset:podOffset})
+ if(ticket!==podLookup||!node.isConnected)return
+ node.innerHTML=rows.slice(0,20).map((g,i)=>`<aside class=podEntry><div>${podIdButton(g.id)}<small>${new Date(g.t).toLocaleDateString('en-GB')} · ${g.event?e(g.event)+' · R'+e(g.round)+' / Table '+e(g.table_no):'Manual'}</small><p>${g.seats.map(s=>(s.pos===g.w?'♛ ':'')+e(s.name)).join(' · ')}${g.w===-1?' · Draw':''}</p></div><button data-editpod="${i}">Manage</button></aside>`).join('')+(rows.length?'':'<p>No pods found.</p>')+`<section><button id=prevPods ${podOffset?'':'disabled'}>Previous</button><small>Page ${1+podOffset/20}</small><button id=nextPods ${rows.length>20?'':'disabled'}>Next</button></section>`
+ node.querySelectorAll('[data-editpod]').forEach(b=>b.onclick=()=>managePod(rows[+b.dataset.editpod]))
+ $('#prevPods').onclick=()=>{podOffset=Math.max(0,podOffset-20);adminPods();window.scrollTo(0,0)}
+ $('#nextPods').onclick=()=>{podOffset+=20;adminPods();window.scrollTo(0,0)}
+ }catch(err){if(ticket===podLookup)node.textContent=err.message}
+}
+function managePod(g){
+ modal(`<h2>Manage pod</h2>${podIdButton(g.id)}<small>${e(g.id)}</small><form id=adminEdit><label>Ending turn<input type=number min=1 max=999 id=adminTurn placeholder="Unknown" value="${e(g.turn_no||'')}"></label><label>Result<select id=podWinner>${opt(-1,'Draw',g.w)}${g.seats.map(s=>opt(s.pos,(s.pos+1)+' · '+s.name,g.w)).join('')}</select></label>
+ ${g.seats.map(s=>`<fieldset><legend>Seat ${s.pos+1} · ${e(s.name)}</legend>${s.guest?`<label>Guest<input maxlength=40 id=guest${s.pos} value="${e(s.name)}"></label>`:''}<label>Commander<input id=cmd${s.pos} maxlength=180 value="${e(s.deck||'')}"></label><label>Keep<select id=hand${s.pos}>${opt('','Unknown',s.keep??'')}${keeps.map((v,i)=>opt(i,v,s.keep??'')).join('')}</select></label></fieldset>`).join('')}
+ <p role=status id=podFeedback></p><button class=primary>Save for all players</button><button type=button class=danger id=podDelete>Delete pod</button></form>`)
+ const submit=(action)=>run(async()=>{
+ const deleting=action==='delete'
+ if(!confirm(deleting?'Permanently delete pod #'+g.id.slice(0,8)+' for everyone, including linked notes? TopDeck will not restore this table.':'Apply these changes to every participant’s stats?'))return
+ const seats=g.seats.map(s=>({pos:s.pos,deck:$('#cmd'+s.pos).value.trim(),name:s.guest?$('#guest'+s.pos).value:s.name,keep:$('#hand'+s.pos).value||null}))
+ const feedback=$('#podFeedback')
+ try{
+ await rpcCall('pod_admin_games',{action,id:g.id,rev:g.rev,confirm:deleting?g.id:null,seats,turn:$('#adminTurn').value,winner:+$('#podWinner').value})
+ box.close();communityData=null
+ if(deleting&&podOffset>0)podOffset=0
+ await load()
+ }catch(err){if(feedback.isConnected)feedback.textContent=err.message;else throw err}
+ })
+ $('#adminEdit').onsubmit=ev=>{ev.preventDefault();submit('edit')}
+ $('#podDelete').onclick=()=>submit('delete')
+}
+function podSearch(){
+ $('#podQuery').value=podTerm
+ $('#podFind').onsubmit=ev=>{ev.preventDefault();podTerm=$('#podQuery').value.trim().replace(/^(?:Pod )?#/i,'');podOffset=0;adminPods()}
+ adminPods()
+}
+function recentCard(info){
+ const results=info?.recent||[]
+ if(!results.length)return '<p>Recent results unavailable</p>'
+ const wins=results.filter(s=>s==='W').length
+ const age=Math.max(0,Math.floor((Date.now()-info.last)/86400000))
+ return `<div class=formHead><h3>Recent form</h3><small>${age===0?'Today':age===1?'Yesterday':age+' days ago'}</small></div>
+ <div class=runTrack aria-label="Recent games, newest on the right">${results.slice().reverse().map(x=>`<b class="run${x}">${x}</b>`).join('')}</div>
+ <p class=trailCaption>${wins} wins in last ${results.length} · Latest →</p>
+ <div class=streaks><div><small>Current win streak</small><strong>${info.current}</strong></div><div><small>Best win streak</small><strong>${info.best}</strong></div></div>`
+}
+function profileInsights(rows,n,v,ties,decks,own,playerId){
+ const bands=[v,ties,n-v-ties],colors=['#c9fa82','#85ccf6','#526268']
+ let pos=0
+ const segments=bands.map((count,i)=>{const a=pos;pos+=100*count/n;return colors[i]+' '+a+'% '+pos+'%'}).join(',')
+ const seats=[0,1,2,3].map(i=>{
+ const group=rows.filter(x=>x.pos===i)
+ const total=group.reduce((a,x)=>a+x.total,0),wins=group.reduce((a,x)=>a+x.wins,0)
+ return `<div><small>Seat ${i+1}</small><strong>${total?percent(wins,total):'—'}</strong><span><i style="width:${total?100*wins/total:0}%"></i></span><small>${total?wins+' / '+total:'No games'}</small></div>`
+ }).join('')
+ let form=''
+ if(own){
+ const ids=new Set(rows.map(x=>x.game)),ordered=orderedGames().filter(g=>playerId===me.id?ids.has(g[0].game):periodMatches(g[0].t,periodBounds())&&g.some(x=>x.id===playerId&&(!profileDeck||cardKey(x.d)===cardKey(profileDeck)))),r=roll(playerId===me.id?ordered:ordered.map(g=>g.map(x=>({...x,id:x.id===playerId?me.id:null}))))
+ const lastLoss=r.trail.findLastIndex(x=>x.result!=='W')
+ form=recentCard({recent:r.trail.slice(-10).reverse().map(x=>x.result),last:ordered[0]?.[0].t,current:r.n-1-lastLoss,best:r.best})
+ }
+ return `<div class=insightGrid><div class=insight><div class=formHead><h3>Results</h3><small>${n} games · ${decks.filter(d=>d.key!=='Sem deck').length} decks</small></div>
+ <div class=outcomes><div class=resultRing style="background:conic-gradient(${segments})"><div><strong>${rate(v,n)}</strong><small>Win rate</small></div></div>
+ <div>${bands.map((x,i)=>`<div class=outcomeRow><i style="background:${colors[i]}"></i>${['Wins','Draws','Losses'][i]}<b>${x}</b><small>${percent(x,n)}</small></div>`).join('')}</div></div></div>
+ <div class=insight id=recentForm>${own?form:'<h3>Recent form</h3><small>Loading results…</small>'}</div>
+ <div class="insight seatPanel"><h3>Win rate by seat</h3><div class=seatBands>${seats}</div></div></div>`
+}
+async function memberForm(id,rows){
+ const target=$('#recentForm')
+ if(!target)return
+ const q={id,...periodBounds()}
+ if(profileDeck)q.decks=[...new Set(rows.map(x=>x.commander||''))]
+ const info=await rpcCall('pod_profile_form',q).catch(()=>null)
+ if(target.isConnected)target.innerHTML=recentCard(info)
+}
+let profilePeriod=String(new Date().getFullYear()),periodCache=null
+function periodBounds(period=profilePeriod,now=new Date()){
+ if(period==='all')return {since:null,until:null}
+ const month=period==='last',y=month?now.getFullYear():Number(period),m=month?now.getMonth()-1:0
+ return {since:new Date(y,m,1).getTime(),until:new Date(y,m+(month?1:12),1).getTime()}
+}
+function periodMatches(t,bounds){
+ return bounds.since===null||(t>=bounds.since&&t<bounds.until)
+}
+function periodLabel(){
+ return profilePeriod==='last'?new Date(periodBounds().since).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):profilePeriod==='all'?'All time':profilePeriod
+}
+function periodPicker(years){
+ const y=new Date().getFullYear()
+ const choices=[...new Set([y,...years])].sort((a,b)=>b-a)
+ const buttons=[['last','Last month'],...choices.map(v=>[String(v),v]),['all','All']]
+ return '<div class=profilePeriods role=group aria-label="Profile period">'+buttons.map(([k,label])=>`<button aria-pressed="${profilePeriod===k}" onclick="profilePeriod='${k}';report()">${label}</button>`).join('')+'</div>'
+}
+function fetchPeriod(id,bounds){
+ const tag=JSON.stringify([id,bounds])
+ if(periodCache?.tag===tag)return periodCache.data
+ const request=periodCache={tag}
+ rpcCall('pod_profile_period',{id,...bounds,zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}).then(data=>{
+ request.data=data
+ if(periodCache===request&&page===2&&selected===id)report()
+ }).catch(()=>{
+ if(periodCache===request&&page===2&&selected===id)root.innerHTML='<p>Could not load this period.</p><button onclick="periodCache=null;report()">Retry</button>'
+ })
+ return null
+}
+function pulseDate(ms){
+ const d=new Date(ms)
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+function metaName(x){return duo(x.name)?.[0]||x.name.split(' + ').map(p=>p.split(',')[0]).join(' + ')}
+function metaRank(c,key,min=communityMin){
+ return c.deck.filter(x=>key==='rate'?x.total>=min&&x.wins:key!=='wins'||x.wins).sort((a,b)=>b[key]-a[key]||b.total-a.total||a.name.localeCompare(b.name))
+}
+function metaSeats(list){
+ return '<div class=seatBands>'+[0,1,2,3].map(i=>{
+ const x=list.find(x=>Number(x.label)===i+1)
+ return `<div><small>Seat ${i+1}</small><strong>${x?.total?rate(x.wins,x.total):'—'}</strong><span><i style="width:${x?.total?100*x.wins/x.total:0}%"></i></span><small>${x?.total?x.wins+' / '+x.total:'No games'}</small></div>`
+ }).join('')+'</div>'
+}
+function metaDetails(index){
+ const c=communityData,x=c.deck[index]
+ if(!x)return
+ const seats=[1,2,3,4].map(label=>({label,total:0,wins:0}))
+ for(const s of c.splits||[])if(cardKey(s.deck)===cardKey(x.name)){
+  const a=seats[s.pos];if(a){a.total+=s.total;a.wins+=s.wins}
+ }
+ modal(`<div class=metaDetail>${art(x.name,true)}<h2>${e(metaName(x))}</h2><p>${e(x.name)}</p><p><em>${rate(x.total,c.known)} meta</em> · ${x.total} appearances</p><p>${x.wins} W · ${x.draws} D · ${x.total-x.wins-x.draws} L</p><p>${rate(x.wins,x.total)} win rate · ${x.avg.toFixed(2)} pts/game</p><h3>Win rate by seat</h3>${metaSeats(seats)}</div>`)
+}
+function turnPanel(c){
+ const turns=(c.turns||[]).slice().sort((a,b)=>a.turn_no-b.turn_no)
+ const n=turns.reduce((a,x)=>a+x.wins,0),peak=Math.max(0,...turns.map(x=>x.wins))
+ const avg=n?turns.reduce((a,x)=>a+x.turn_no*x.wins,0)/n:0
+ return `<div class="insight winTurns"><div class=formHead><h3>Winning turn</h3><small>${n} of ${c.games-c.draws} wins recorded</small></div>${n?`<p>Most frequent · <em>${turns.filter(x=>x.wins===peak).map(x=>'T'+x.turn_no).join(', ')}</em> · Average ${avg.toFixed(2)}</p><div class=turnChart>${turns.map(x=>`<div><strong>T${x.turn_no}</strong><span><i style="width:${100*x.wins/peak}%"></i></span><small>${x.wins} · ${rate(x.wins,n)}</small></div>`).join('')}</div>`:'<p>No winning turns recorded for this selection.</p><small>When saving a game, open Optional details and enter the ending turn. Draws and missing turns are excluded.</small>'}</div>`
+}
+function metaBoard(c){
+ c.known=c.deck.reduce((a,x)=>a+x.total,0)
+ const cards=[['total','Most played','Meta share'],['wins','Most wins','Victories'],['rate','Best win rate','Min. '+communityMin+' games']]
+ const blocks=cards.map(([key,title,subtitle])=>{
+ const decks=metaRank(c,key).slice(0,5)
+ const value=x=>key==='total'?rate(x.total,c.known):key==='wins'?x.wins:rate(x.wins,x.total)
+ return `<div class=metaPanel><div class=formHead><h3>${title}</h3><button onclick="metaExplore('${key}')" aria-label="All decks by ${title}">View all ↓</button></div><small>${subtitle}</small>${decks.map((x,i)=>`<button class="${i?'metaLine':'metaLead'}" onclick="metaDetails(${c.deck.indexOf(x)})" title="${e(x.name)}">${art(x.name,!i)}<span><strong>${e(metaName(x))}</strong><small>${x.total} games · ${x.wins} wins</small></span><b>${value(x)}</b></button>`).join('')||'<p>No qualifying decks.</p>'}</div>`
+ }).join('')
+ return `<div class=metaSummary>${[[c.games,'Games'],[c.deck.length,'Decks'],[c.games-c.draws,'Decisive games'],[rate(c.draws,c.games),'Draw rate']].map(([v,k])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>
+ <div class=metaPanels>${blocks}</div>
+ <p class=metaNote>Meta share uses ${c.known} identified seats. ${c.missing} unknown seats excluded. Includes guests.</p>
+ <div class=metaContext>${turnPanel(c)}<div class=insight><h3>Win rate by seat</h3>${metaSeats(c.seat)}</div></div>`
+}
+function metaExplore(sort){
+ communityMode='deck';communitySort=sort;communityTerm='';communityLimit=15;communityScreen()
+ $('#metaRanks').scrollIntoView({block:'start'})
+}
+function selectInviteLink(){
+ const range=document.createRange(),selection=window.getSelection()
+ range.selectNodeContents($('#inviteLink'))
+ selection.removeAllRanges();selection.addRange(range)
+ $('#copyInvite').textContent='Link selected · Copy manually'
+}
+function communityBounds(){
+ if(['30','90','365'].includes(communityPeriod))return {since:Date.now()-Number(communityPeriod)*86400000,until:Date.now()+1}
+ return periodBounds(communityPeriod)
+}
+function communityControls(c){
+ const years=[...new Set([new Date().getFullYear(),...(c.years||[])])].sort((a,b)=>b-a)
+ const options=[['last','Last month'],...years.map(y=>[String(y),String(y)]),['all','All time'],['30','Last 30 days'],['90','Last 90 days'],['365','Last 365 days']]
+ return `<section class="intro metaHeader"><div><span class=eyebrow>Pod cEDH · Community</span><h2>Metagame</h2></div><div class=metaFilters><label>Period<select onchange="communityPeriod=this.value;communityLimit=15;requestCommunity()">${options.map(([k,label])=>opt(k,label,communityPeriod)).join('')}</select></label><label>Min. games<select onchange="communityMin=+this.value;communityScreen()">${[1,3,5,10,20].map(n=>opt(n,n,communityMin)).join('')}</select></label></div></section>`
+}
+function playerLeaders(c){
+ const top=c.player.filter(x=>x.total>=communityMin).sort((a,b)=>b.avg-a.avg||b.total-a.total||a.name.localeCompare(b.name)).slice(0,3)
+ return `<div class=playerLeaders><div class=formHead><h3>Best player</h3><button onclick="communityMode='player';communitySort='avg';communityLimit=15;communityTerm='';communityScreen();document.getElementById('metaRanks').scrollIntoView()">Player rankings ↓</button></div>
+ <small>Points per game · Minimum ${communityMin} games · More games break ties</small>
+ ${top.length?`<div class=leaderGrid>${top.map((x,i)=>`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')"><span>${i===0?icon(4):'#'+(i+1)}</span><div><strong>${e(x.name)}</strong><small>${x.total} games · ${x.wins} W · ${x.draws} D · ${x.total-x.wins-x.draws} L</small></div><div><b>${x.avg.toFixed(2)}</b><small>pts/game</small></div></a>`).join('')}</div>`:'<p>No player meets the minimum. Try fewer games or a longer period.</p>'}</div>`
+}

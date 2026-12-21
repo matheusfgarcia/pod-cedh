@@ -1,0 +1,39 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101617"><title>Atalhos para iPhone · Pod cEDH</title>
+<style>
+*{box-sizing:border-box}body{background:#101617;color:#f1f5ee;font:16px/1.48 system-ui;margin:auto;max-width:610px;padding:24px 16px 70px}
+a{color:#cbf991}header{display:flex;align-items:center;gap:10px;font-weight:700}header a{margin-left:auto;font-size:14px}img{border-radius:11px}
+h1{font-size:32px;line-height:1.13;letter-spacing:-.05em;margin:28px 0 12px}h2{font-size:20px;letter-spacing:-.02em}p,small,li{color:#bdcbca}ol{padding-left:22px}li{margin:8px 0}b{color:#f3f6f0}
+article,section{background:#1a2426;border:1px solid #334143;padding:16px;border-radius:18px;margin:12px 0}article h2{margin:0}article p{margin:5px 0 14px;font-size:14px}
+button,.open{font:600 15px system-ui;min-height:46px;display:grid;place-items:center;text-align:center;border-radius:12px;border:0;cursor:pointer;width:100%;text-decoration:none;padding:9px}
+button{color:#192016;background:#c9fa82}.open{background:#303e41;color:white;margin-top:8px}.open[hidden]{display:none}
+input{width:100%;font-size:16px;padding:10px;border-radius:8px;margin:10px 0}summary{cursor:pointer;padding:8px;color:#c9fa82}section h2{margin:0}
+</style>
+<header><img width=38 height=38 alt="" src="/logo.png">Pod cEDH<a href="/app">Abrir Pod ↗</a></header>
+<h1>Atalhos para iPhone</h1>
+<p>Abra esta página no Safari. Crie uma pasta chamada <b>Pod cEDH</b> no app Atalhos para reunir os quatro botões.</p>
+<ol><li>Copie o link de uma ação abaixo e toque em <b>Abrir editor do Atalhos</b>.</li>
+<li>Procure a ação <b>Abrir URLs</b> e cole o link no campo URL.</li>
+<li>Dê ao atalho o nome sugerido e salve. Volte aqui para criar os outros.</li></ol>
+<main></main>
+<section><h2>Colocar o widget na tela</h2><p>No app Atalhos, selecione os quatro atalhos e mova-os para a pasta <b>Pod cEDH</b>.</p><p>Na Tela de Início, mantenha pressionado um espaço vazio. Em <b>Editar → Adicionar Widget</b>, procure <b>Atalhos</b> e escolha o tamanho médio. Mantenha o widget pressionado, toque em <b>Editar Widget</b> e escolha a pasta.</p></section>
+<details><summary>O editor não abriu?</summary><p>Abra o app Atalhos manualmente e toque em <b>+</b>. Se o campo não aceitar texto, adicione a ação <b>URL</b> antes de <b>Abrir URLs</b> e cole o link nela.</p></details>
+<script>
+const actions=[
+ ['Nova partida','/quick','Abre a mesa com o rascunho atual.'],
+ ['Repetir mesa','/quick?repeat=1','Usa a última partida manual com quatro jogadores.'],
+ ['Mesa com QR','/quick?join=1','Abre a mesa compartilhada. Toque em Create table & QR para criar o convite.'],
+ ['Minhas estatísticas','/quick?stats=1','Mostra o perfil da conta conectada no navegador.']
+]
+for(const [title,path,note] of actions){
+ const a=document.createElement('article')
+ a.innerHTML='<h2>'+title+'</h2><p>'+note+'</p><button>Copiar link</button><input readonly hidden aria-label="Link do atalho"><a class=open hidden href="shortcuts://create-shortcut">Abrir editor do Atalhos ↗</a>'
+ const b=a.querySelector('button'),input=a.querySelector('input')
+ input.value=new URL(path,location.origin).href
+ b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(input.value);b.textContent='Link copiado ✓'}
+  catch{input.hidden=false;input.select();b.textContent='Copie o texto selecionado'}
+  a.querySelector('a').hidden=false
+ }
+ document.querySelector('main').append(a)
+}
+</script></html>

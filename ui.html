@@ -1,0 +1,642 @@
+<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=apple-mobile-web-app-capable content=yes><meta name=theme-color content="#101416"><link rel=manifest href="/manifest.webmanifest"><link rel=apple-touch-icon href="/logo.png"><title>Pod · cEDH</title>
+<style>
+*{box-sizing:border-box}body{background:#101416;color:#f5f6ef;font:16px system-ui;margin:auto;max-width:560px;padding:22px 16px 50px}header,section,nav,article,footer{display:flex;align-items:center;gap:8px}header,section{justify-content:space-between}b{font-size:24px;letter-spacing:-1px}small,label{display:block;color:#aab8bc;font-size:14px}button,input,select{background:#242b2e;color:inherit;font:600 16px system-ui;border:none;border-radius:14px;padding:14px;touch-action:manipulation;cursor:pointer}nav{background:#191f22;border-radius:16px;padding:4px;margin:22px 0}nav button{background:none;font-size:14px;padding:12px 4px;flex:1}nav .on{background:#333d40;color:#ceff86}article{background:#1b2225;border-radius:18px;margin:10px 0;padding:9px 10px 9px 0;border:2px solid transparent}article button{background:none}article.over{border-color:#ceff86}.grip{touch-action:none;color:#b1bfbe;font-size:20px;user-select:none;padding:14px 6px 14px 12px}.person{flex:1;text-align:left;min-width:0;padding:8px 0}.person span,small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.person small{margin-top:5px;font-weight:400}.win{background:#303a3d;border-radius:50%;font-size:23px;width:50px;height:50px;padding:0}.active,.primary{background:#c9fa82;color:#162010}h2{font-size:22px;margin:14px 0}footer{margin:18px 0}.primary{flex:1}dialog{background:#192023;color:white;border:1px solid #364143;width:min(94%,440px);border-radius:24px;padding:20px}dialog::backdrop{background:#000a}input,select,dialog button{width:100%;margin:6px 0 14px}p{line-height:1.55;overflow-wrap:anywhere}em{color:#c9fa82;font-style:normal}summary{cursor:pointer;padding:16px 0}details{border-bottom:1px solid #343c40}aside{background:#222c2e;padding:18px;border-radius:16px;margin:16px 0}meter{width:100%;accent-color:#c9fa82}#err{color:#ffb79b}button:disabled{opacity:.5}
+a,#note{color:#c9fa82}textarea{width:100%;font:16px system-ui;background:#282f32;color:white}nav button{font-size:13px}aside{overflow-wrap:anywhere}#submit{margin-top:16px}.chips{display:flex;align-items:center;gap:4px;margin:12px 0 18px}.chips button{font-size:13px;padding:12px 3px;flex:1;white-space:nowrap}.chips button:nth-child(-n+3){flex:2}.add{background:#c9fa82;color:#162010}article{margin:6px 0;padding:3px 8px 3px 0}footer{margin:12px 0}nav{margin:14px 0}#note{white-space:normal}aside h2{margin-bottom:4px}aside p{margin-top:0}dialog{max-height:90dvh}input,select{min-width:0;max-width:100%}body{background:radial-gradient(ellipse at 90% 0,#22312b,transparent 380px),#0d1114;padding-top:16px}article{gap:4px;padding:5px 8px 5px 0;border:1px solid #303b40}.won{border-color:#c9fa82;background:#223222}.identity{flex:1;min-width:0}.identity button{display:block;width:100%;padding:5px 2px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.deckname{font-size:13px;font-weight:450;color:#b8c5c6}.picture{padding:0 6px 0 0}.art{display:flex;width:48px;height:53px;border-radius:11px;overflow:hidden;background:linear-gradient(140deg,#40554c,#1e292d);align-items:center;justify-content:center}.art img{width:0;flex:1;height:100%;object-fit:cover}.art i{font-size:24px;color:#acc4b8;font-style:normal}.art.wide{width:100%;height:116px;margin-bottom:12px}.wide img{object-position:center 30%}.grip{font-size:16px;padding:17px 6px}.win{width:42px;height:42px}.hero,.login{background:linear-gradient(130deg,#283f34,#17252a);border:1px solid #415448}.hero h1{font-size:56px;letter-spacing:-3px;margin:6px 0;color:#cbff83}.light{background:transparent;color:#c9fa82}.danger{color:#ffb6a8;margin:8px 0}.two{display:flex;gap:6px}.two button{font-size:13px;padding:10px 4px}.result{border-bottom:1px solid #364043}.result button{margin:0;background:none}.selectdeck{display:flex;text-align:left;gap:10px;align-items:center;padding:9px 0;min-width:0;overflow-wrap:anywhere}.selectdeck span:last-child{min-width:0}.selectdeck .art{flex:none}.result .plus{width:44px;color:#c9fa82}.bar{padding:12px 0 0}.bar em{white-space:nowrap}.bar section span{overflow-wrap:anywhere}.bar div{height:5px;background:#b9e983;border-radius:5px;margin-top:8px}#choices{max-height:46dvh;overflow:auto}#partner{color:#c9fa82}dialog{padding:16px}#user{max-width:45%}button:active{filter:brightness(.85)}.chips button{font-size:12px}summary{overflow-wrap:anywhere}:root{color-scheme:dark;--acid:#c9fa82;--edge:#303838;--grey:#abb6b6}
+html{background:#0b0f11}body{background:transparent;max-width:680px;padding:0 18px calc(88px + env(safe-area-inset-bottom));height:auto;min-height:100dvh;color:#f5f6ef;letter-spacing:-.02em}header{height:68px;border-bottom:1px solid #252c2e;margin-bottom:12px}header b{display:flex;align-items:center;gap:5px;font-size:23px;letter-spacing:-1.1px}header b em{font-size:17px;letter-spacing:-.6px}header b:before{content:'';width:36px;height:36px;background:url(/logo.png) center 25% / 180% no-repeat;margin-right:4px}#user:not(:empty){border-radius:24px;padding:7px 13px;background:#1a2223;color:#d4e0dc;font-weight:600}nav:empty{display:none}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);border-top:1px solid var(--edge);background:#101618;z-index:5;gap:0;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}nav button{display:grid;justify-items:center;gap:5px;font-size:12px;color:#93a0a4;padding:8px 0;font-weight:500}nav .on{background:#212d25;color:var(--acid)}svg{vertical-align:middle;pointer-events:none}h2{font-size:26px;letter-spacing:-.045em}button{border-radius:12px;font-size:15px;letter-spacing:-.02em}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acid)}input,select,textarea{background:#101618;border:1px solid #364041;border-radius:12px;padding:13px;font-weight:450}input::placeholder{color:#869595}.add{font-size:14px;padding:12px 14px}.intro{margin:18px 0}.intro h2{margin:0}.intro button{background:transparent;color:var(--acid);padding:10px 0}.eyebrow,.labels small,.login>small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#9eb0ae}.eyebrow{display:block;color:var(--acid);margin-bottom:5px}.chips{margin:12px 0 20px;gap:5px}.chips button{font-size:13px;font-variant-numeric:tabular-nums;padding:12px 1px}.chips small{color:#eee;font-weight:600;padding-right:4px}.labels{padding:0 4px;margin-bottom:8px}
+article{position:relative;overflow:hidden;padding:0 12px 0 0;gap:0;margin:9px 0;min-height:82px;background:#181f22;border:1px solid #2a3336;border-radius:17px}article.won{border-color:var(--acid);background:#1b2b20}.grip{color:#96a5a8;font-size:14px;display:grid;justify-items:center;padding:8px;width:40px;height:78px;align-content:center;gap:6px}.grip span{pointer-events:none}.picture{width:24%;height:82px;position:relative;flex:none;padding:0}.picture .art{position:absolute;inset:0;width:100%;height:100%;border-radius:0;mask-image:linear-gradient(90deg,transparent,#000 14%,#000 73%,transparent)}.picture .art img{object-position:center 30%}.identity{margin:0 6px}.identity button{padding:4px 0;line-height:1.3}.nickname{font-size:17px;font-weight:680;letter-spacing:-.035em}.nickname em{font-size:12px;font-weight:500}.deckname{font-size:13px;color:#b9c9c8;white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}.win{display:grid;place-items:center;background:#252e31;color:#c0ccca;border:1px solid #374246}.win.active{background:var(--acid);color:#152313;border-color:transparent}.win.active svg{fill:currentColor}main>details{border-color:#293437}summary{font-size:15px;color:#becac9}footer button{min-height:51px}footer{margin:16px 0}.primary:disabled{background:#2a3333;color:#91a09c;opacity:1}body>p{margin-top:24px;text-align:center}body>p a{font-size:12px;color:#92a19f;text-decoration:none}.login{margin:30px auto;max-width:430px;background:#151c1f;border:1px solid var(--edge);border-radius:24px;padding:24px;overflow:hidden}.login:before{content:'';display:block;height:165px;background:linear-gradient(transparent 62%,#151c1f),url(/duelo.webp) center 37% / cover;margin:-24px -24px 12px}.login h1{font-size:32px;margin:6px 0 22px;letter-spacing:-.05em}.login .light,#google button{width:100%}.login label{margin:10px 0}.login .primary{margin-top:6px}#google button{background:#f2f5ef;color:#202524;margin-bottom:6px}#google button:before{content:'G';color:#326ad7;font-weight:800;margin-right:10px}.login p:last-child{font-size:12px!important;color:var(--grey);margin-bottom:0}.hero{background:linear-gradient(90deg,#101919 12%,#101919d9 46%,#10191944),url(/duelo.webp) right 35% / cover;padding:24px}.hero h1{line-height:1.2}.bar{margin-bottom:12px}.bar div{position:relative}.bar section{font-size:15px}#cards aside{overflow:hidden;padding:18px;border:1px solid var(--edge);background:#171f21}#cards .wide{width:calc(100% + 36px);margin:-18px -18px 14px;height:180px;border-radius:0;mask-image:linear-gradient(black 68%,transparent)}#cards h2{font-size:23px}#cards a{font-size:13px;color:#aec4bf}dialog{border-radius:24px;border-color:#394342}dialog::backdrop{background:#03080bc9}.record{display:flex;align-items:center;gap:13px;margin:12px 0}.record .art{flex:none}.record div{min-width:0;flex:1}.record small{font-size:13px}.record strong{font-size:16px}.record em{font-size:12px}.match{border:1px solid #2b3536;border-radius:16px;background:#151c1e;padding:0 16px;margin:12px 0}.match summary{color:#e1e9e9}.match button{margin-bottom:14px}.match p:empty{display:none}
+@media(min-width:740px){body:has(.login){max-width:1040px}main:has(.login){background:linear-gradient(90deg,#0d131500 32%,#101617 67%),url(/duelo.webp) 0% 50% / 78% auto no-repeat #101617;border-radius:28px;padding:34px;margin-top:5vh}.login{margin:0 0 0 auto;width:42%;background:#101617;border:0}.login:before{display:none}#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#cards aside{margin:0}.picture{height:98px}.intro h2{font-size:32px}}
+@media(max-height:760px){header{height:54px}.intro{margin:10px 0}.picture,.grip{height:65px}article{min-height:66px;margin:6px 0}.chips{margin-bottom:12px}summary{padding:12px 0}}
+@media(max-width:370px){.chips button{font-size:11px}.grip{width:30px}.nickname{font-size:15px}.win{width:38px;height:38px}.intro h2{font-size:23px}}
+.record .invite{font-size:12px;padding:12px 8px;color:#c9fa82;margin:0}.bar small{margin-top:5px}.record .art{width:38px}.record{gap:7px}.record strong{overflow-wrap:anywhere}#sendInvite[hidden]{display:none}.scan{text-align:center}.scan img{display:block;width:min(100%,264px);height:auto;margin:8px auto 16px;border-radius:12px;image-rendering:pixelated}.scan b{font-size:17px;letter-spacing:-.4px}.scan small{color:#c9fa82;margin-top:5px}.hint{font-size:13px;color:#b1bfbe}#inviteLink{font-size:16px;font-weight:400;margin:0 0 6px}#copyInvite,#revoke,#sendInvite{margin:4px 0}.tdlink{color:var(--acid);width:100%;margin:8px 0}.match summary small,.criteria,.deckstat small,.signature small{white-space:normal;line-height:1.45;margin-top:6px}.portrait{position:relative;overflow:hidden;padding:0;min-height:235px;isolation:isolate;border-radius:22px;border:1px solid #3a4745;background:#162024}.portrait .wide,.deckstat .wide{background:url(/duelo.webp) center 32%/cover}.portrait .wide{position:absolute;inset:0;height:100%;z-index:-2}.portrait .wide img{object-position:center 25%}.portrait:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0b1115 0%,#0b1115bf 32%,transparent 84%);z-index:-1}.signature{position:absolute;bottom:0;padding:20px;max-width:100%;text-shadow:0 1px 5px #000}.signature small{color:var(--acid);letter-spacing:.1em;font-size:12px;font-weight:700}.signature h1{font-size:clamp(28px,7vw,42px);line-height:1.12;margin:5px 0;letter-spacing:-.05em;overflow-wrap:anywhere}.numbers{border-block:1px solid var(--edge);text-align:center;padding:16px 0}.numbers div{flex:1}.numbers b{font-size:28px}.deckstat{padding:0;align-items:stretch;min-height:132px;margin:12px 0}.deckstat .wide{width:30%;height:auto;margin:0;flex:none;border-radius:0}.deckstat>div{padding:12px;min-width:0;flex:1}.deckstat strong{font-size:17px;overflow-wrap:anywhere}.deckstat small{font-size:12px}.deckstat p{font-size:13px;margin:9px 0 0}.deckstat em{font-weight:700}.deckstat .wide img{object-position:50% 30%}nav button{min-width:0;font-size:11px}nav button:nth-child(5){flex:1.28}.intro .range{width:auto;margin:0;padding:10px;font-size:13px}.spotlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}.spotlights button,.spotlights>div{position:relative;overflow:hidden;border:1px solid #35403e;border-radius:16px;padding:12px;min-height:160px;background:#192222;text-align:left;display:flex;align-items:end;isolation:isolate}.spotlights .wide{position:absolute;inset:0;height:100%;margin:0;z-index:-2;background:url(/duelo.webp) center/cover}.spotlights button:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 8%,#0a1116e8 70%,#0a1116);z-index:-1}.spotlights small,.rankrow small{font-size:12px;font-weight:450;color:#c1ceca;white-space:normal}.spotlights strong{display:block;font-size:17px;margin:4px 0;overflow-wrap:anywhere}.spotlights small:first-child{color:var(--acid);font-weight:650}.explore{margin:18px 0 6px}.rankfilters select{font-size:13px;padding:10px 6px}.rankrow{width:100%;display:flex;align-items:center;text-align:left;background:none;gap:10px;padding:13px 0;border-radius:0;border-bottom:1px solid var(--edge)}.rankrow>small{width:20px;text-align:center}.rankname{flex:1;min-width:0;overflow-wrap:anywhere}.rankrow small{margin-top:4px}.metric{text-align:right;font-variant-numeric:tabular-nums}.rankrow .art,.initial{width:45px;height:48px;flex:none}.initial{height:45px;border-radius:50%;display:grid;place-items:center;background:#24372c;color:var(--acid)}.rankrow:nth-child(3n+2) .initial{background:#242d44;color:#b1ccff}.rankrow:nth-child(3n) .initial{background:#412f24;color:#ffcb98}@media(max-width:390px){nav button{font-size:10px}.rankrow{gap:6px}.spotlights button{padding:9px}.spotlights strong{font-size:15px}.spotlights small,.rankrow small{font-size:11px}.intro h2{font-size:21px}}
+/*PULSE_CSS*/</style>
+<header><b>Pod <em>cEDH</em></b><section><button id=searchPod hidden onclick="globalSearch()" aria-label="Search Pod">Search</button><small id=user></small></section></header><nav></nav><main>Carregando…</main><p style="font-size:14px"><a href="/">Sobre o Pod</a> · Dados por <a href="https://topdeck.gg" target="_blank" rel=noopener>TopDeck.gg</a> · <a href="/privacidade">Política de privacidade</a></p><dialog></dialog>
+<script src="/qr.js"></script><script src="/sdk.js"></script><script>
+const keeps=['7 (1st)','7 (2nd)','6','5','4','3','2','1','0'],keep=m=>m==null?'Não informado':keeps[Math.min(m,8)]
+function groupBy(a,f){return a.reduce((o,x)=>{(o[f(x)]??=[]).push(x);return o},Object.create(null))}
+const $=s=>document.querySelector(s),box=$('dialog'),root=$('main'),e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+let me,players,games=[],p,w=null,page=0,busy=false,key
+const sbURL='https://example-project.supabase.co',pk='sb_publishable_REPLACE_ME'
+const db=supabase.createClient(sbURL,pk)
+let owned=[],totals=[],selected='',catalog={},query='',choice,lookups=[],partner='',token='',reportRange=0
+async function api(data={}){
+if(me?.id==='demo')throw Error('Sign in to save changes.')
+const {data:result,error}=await db.rpc(['invite','preview','claim','revoke'].includes(data.action)?'pod_guest':'pod_api',{payload:data})
+if(error||result?.error)throw Error(result?.error||error?.message||'Falha ao salvar')
+return result
+}
+async function start(){
+if(/^\/(players\/[a-z0-9/-]+|history|decks|community|admin(?:\/(?:imports|requests|pods))?)\/?$/i.test(location.pathname))sessionStorage.setItem('playerReturn',location.pathname+location.search)
+if(/^#(profile|group)=[a-f0-9-]{36}$/i.test(location.hash)){sessionStorage.setItem('podDestination',location.hash.slice(1));history.replaceState(null,'',location.pathname)}
+let incoming=location.hash.match(/^#table=([a-f0-9-]{36})$/i)
+if(incoming){sessionStorage.setItem('pendingTable',incoming[1]);localStorage.setItem('tableIntent',JSON.stringify({ticket:incoming[1],until:Date.now()+600000}));history.replaceState(null,'',location.pathname)}
+
+let incomingGuest=location.hash.match(/^#guest=([a-f0-9-]{36})$/i)
+if(incomingGuest){sessionStorage.setItem('pendingGuest',incomingGuest[1]);history.replaceState(null,'',location.pathname)}
+if(location.pathname==='/demo'||location.pathname==='/demo/perfil'||location.pathname==='/demo/comunidade'){
+catalog=await (await fetch('/catalog.json')).json()
+me={id:'demo',name:'Você'};players=[me];key='demo-pod';library=[];games=[]
+p=['Arcum Dagsson','Kinnan, Bonder Prodigy','Tymna the Weaver + Kraum, Ludevic\'s Opus','Magda, Brazen Outlaw'].map((d,i)=>({n:['Você','Lia','Theo','Iris'][i],id:i?null:'demo',d,m:null}))
+games=Array.from({length:8},(_,j)=>p.map((x,pos)=>({...x,pos,game:'demo'+j,t:Date.now()-j*86400000,w:[0,1,-1,0,1,2,2,0][j],d:pos?x.d:j<5?p[2].d:p[0].d,details:JSON.stringify({turn:[3,4,5,4,4,5,4,3][j]}),m:j%3})))
+library=[0,2].map(i=>({title:i?'Blue Farm':'Artifacts',commander:p[i].d,code:'manual_demo'+i}))
+games.forEach(g=>{g.slice(1).forEach((x,i)=>x.id='demo'+i);journal.notes[g[0].game]={code:library.find(l=>l.commander===g[0].d).code}})
+players=[me,...p.slice(1).map((x,j)=>({id:'demo'+j,name:x.n}))]
+totals=games.flatMap(g=>g.map(x=>({owner:players[x.pos].id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
+if(location.pathname==='/demo/comunidade')page=4
+if(location.pathname==='/demo/perfil')page=2;$('#user').textContent='Demonstração'
+draw();return
+}
+let session=(await db.auth.getSession()).data.session
+if(!session){if(location.pathname==='/quick')sessionStorage.setItem('pendingQuick',location.search||'?');return authPage()}
+let backPath=sessionStorage.getItem('playerReturn')
+sessionStorage.removeItem('playerReturn')
+if(backPath&&/^\/(players\/[a-z0-9/-]+|history|decks|community|admin(?:\/(?:imports|requests|pods))?)\/?(\?|$)/i.test(backPath)&&['/app','/'].includes(location.pathname)&&!location.hash&&!sessionStorage.getItem('tdCallback'))history.replaceState(null,'',backPath)
+let pendingQuick=sessionStorage.getItem('pendingQuick')
+if(pendingQuick&&!sessionStorage.getItem('pendingTable')){sessionStorage.removeItem('pendingQuick');history.replaceState(null,'','/quick'+pendingQuick)}
+token=session.access_token
+if(!navigator.onLine)return offlineQuick(session.user.id)
+db.auth.onAuthStateChange((event,s)=>{token=s?.access_token||'';if(event==='SIGNED_OUT'){localStorage.removeItem('quick-uid-'+session.user.id);if(me)localStorage.removeItem('quick-cache-'+me.id);location.reload()}})
+await load()
+if(me){localStorage.setItem('quick-uid-'+session.user.id,me.id);cacheQuick()}
+if(me&&location.pathname==='/quick'&&location.search){let params=new URLSearchParams(location.search);history.replaceState(null,'','/quick');if(params.has('stats'))go(2);else if(params.has('join'))lobby();else if(params.has('repeat'))repeatLast()}
+fetch('/catalog.json').then(r=>r.json()).then(c=>{catalog=c;if(!me)return;if(!box.open&&page===0)draw();else if(!box.open&&page===2&&me)report();else if(page===4&&communityData)communityScreen();else if(!box.open&&page===3)cards();else if($('#choices'))suggest()}).catch(()=>{})
+}
+function authPage(signup=false){
+root.innerHTML=`<aside class="login authPanel">
+<small>COMPETITIVE COMMANDER</small>
+<h1>${signup?'Create account':'Sign in to Pod'}</h1>
+<form>
+<label>Email<input required type=email autocomplete=email placeholder="you@example.com"></label>
+<label>Password<input required type=password minlength=8 autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'At least 8 characters':'Your password'}"></label>
+<button class=primary>${signup?'Create account':'Sign in'}</button>
+</form>
+<p id=msg role=status></p>
+<div class=authAlternatives>
+<div class=authDivider>or</div>
+<div id=google></div>
+${signup?'':'<button id=magic onclick="emailLink()"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>Email me a sign-in link</button>'}
+</div>
+<div class=authSwitch>${signup?'Already have an account?':'New to Pod?'} <button onclick="authPage(${!signup})">${signup?'Sign in':'Create account'}</button></div>
+<p class=authPrivacy>Google sign-in uses your email and basic profile. <a href="/privacidade">Privacy policy</a></p>
+</aside>`
+const provider=$('#google')
+fetch(sbURL+'/auth/v1/settings',{headers:{apikey:pk}}).then(r=>r.json()).then(s=>{if(s.external?.google)provider.innerHTML='<button onclick="googleLogin()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5 5 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.05-3.72 1.05-2.86 0-5.29-1.93-6.16-4.53H2.17v2.84A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.17a11 11 0 0 0 0 9.88z"/><path fill="#ea4335" d="M12 5.37c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.55 10.55 0 0 0 12 1a11 11 0 0 0-9.83 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37z"/></svg>Continue with Google</button>'}).catch(()=>{})
+$('form').onsubmit=async ev=>{ev.preventDefault();let [email,password,b]=ev.target.elements;b.disabled=true
+try{let info={email:email.value.trim(),password:password.value},r=signup?await db.auth.signUp({...info,options:{emailRedirectTo:location.origin}}):await db.auth.signInWithPassword(info)
+if(r.error)throw r.error
+if(r.data.session)location.reload()
+else $('#msg').textContent='Confirme o e-mail e volte aqui para entrar. Mesmo que o redirecionamento falhe, tente entrar após confirmar.'}
+catch(err){$('#msg').textContent=err.message}finally{b.disabled=false}}
+}
+function googleLogin(){db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}})}
+async function run(fn){if(busy)return;busy=true;try{await fn()}catch(err){alert(err.message)}finally{busy=false}}
+async function load(){
+let data=await api()
+if(!data.me){root.innerHTML='<h2>Crie sua conta no Pod</h2><p>Seu apelido ficará visível na lista de jogadores deste site. Outros jogadores veem seus comandantes e estatísticas resumidas.</p><form><input required maxlength=30 placeholder="Seu apelido"><button class=primary>Criar conta</button></form>';$('form').onsubmit=a=>{a.preventDefault();run(async()=>{await api({action:'profile',name:$('input').value});page=3;await load()})};return}
+periodCache=null;owned=data.owned;totals=data.totals;library=data.decks;me=data.me;adminOwner=data.isAdmin?me.id:"";players=data.players;key='mesa-'+me.id;$('#user').textContent=me.name
+games=Object.values(groupBy(data.rows,x=>x.game))
+if(typeof window!=='undefined')await Promise.allSettled([book(),rooms(),communitySettings(),getOfficial()]).catch(()=>{})
+
+if(!p){draft=JSON.parse(localStorage.getItem(key+'-draft')||'{}');w=draft.w??null;let old=JSON.parse(localStorage.getItem('pod-v1')||'null');p=JSON.parse(localStorage.getItem(key)||'null')||games.find(g=>g.length===4&&!tdInfo(g).topdeck)?.map(({id,n,d})=>({id,n,d,m:null}))||Array.from({length:4},(_,i)=>({id:i?null:me.id,n:i?old?.p[i]?.n||'Guest '+i:me.name,d:old?.p[i]?.d||'',m:null}))}
+if(!routeReady&&typeof window!=='undefined')readPath()
+let incoming=new URLSearchParams(location.search).get('import')
+if(incoming&&/^[a-zA-Z0-9_-]{5,80}$/.test(incoming)){
+page=3;draw();history.replaceState(null,'',location.pathname);deckForm(-1,incoming);return
+}
+if(location.pathname==='/quick'&&!new URLSearchParams(location.search).has('stats')&&!sessionStorage.getItem('quick-'+key)){sessionStorage.setItem('quick-'+key,'1');if(w===null&&!draft.turn&&!draft.notes){let f=library.find(l=>l.code===journal.deck),x=p.find(x=>x.id===me.id);if(f&&x&&!x.d){x.d=f.commander;x.code=f.code}else if(!f&&x&&!x.d&&!location.search&&!sessionStorage.getItem('pendingTable'))setTimeout(()=>{if(!box.open&&page===0)picker(p.indexOf(x))},0)}}
+draw()
+if(typeof sessionStorage!=='undefined'){
+if(sessionStorage.getItem('tdCallback')){await topdeckReturn();return}
+achievementNotice();await destination();let openTable=sessionStorage.getItem('pendingTable');if(!openTable&&readTableIntent()){if(confirm('Continue to the table invitation on this device as '+me.name+'?'))openTable=readTableIntent();localStorage.removeItem('tableIntent')}
+if(openTable){localStorage.removeItem('tableIntent');sessionStorage.removeItem('pendingTable');await liveAction('join',{ticket:openTable});return}
+if(outbox().length)setTimeout(retryGames,500)
+let ticket=sessionStorage.getItem('pendingGuest')
+if(ticket){sessionStorage.removeItem('pendingGuest');await acceptGuest(ticket)}
+else if(localStorage.getItem(key+'-waitingTD')&&!box.open&&!syncing){
+const owner=key
+setTimeout(async()=>{if(owner===key&&!busy&&!box.open&&(await tdManage().catch(()=>null))?.linked&&owner===key&&!box.open)tdPanel()},500)
+}
+}}
+function icon(i){
+let d=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2','M4 20v-7m8 7V4m8 16V9','M4 8l8-5 8 5-8 5z M3 12l9 5 9-5 M3 16l9 5 9-5','M3 6l5 4 4-7 4 7 5-4-2 11H5z M6 21h12','M9 5h.2M15 5h.2M9 12h.2M15 12h.2M9 19h.2M15 19h.2','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M17 4a4 4 0 0 1 0 7.5M22 21v-2a4 4 0 0 0-3-3.85'][i]
+return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(i===5?3:1.75)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+}
+function draw(){
+if(page!==2){profileDeck='';missingPlayer=false}
+if(location.pathname!=='/quick'||page!==0)updatePath()
+$('#searchPod').hidden=false
+$('nav').innerHTML=['Mesa','Histórico','Perfil','Decks','Community'].map((x,i)=>'<button class="'+(page===i||page===6&&i===0||page===5&&i===(statsDeck<0?2:3)?'on':'')+'" onclick="go('+i+')">'+icon(i===4?6:i)+x+'</button>').join('')
+if(page>=7&&page<=10)return adminScreen();if(page===6)return roomScreen();if(page===5)return pulse();if(page===4)return communityScreen();if(page===3)return collection();if(page===1)return historyPage()
+if(page===2)return report()
+localStorage.setItem(key,JSON.stringify(p))
+remember();let head=tableHead().split('<div class=chips>');root.innerHTML=(offlineMode?'<p>Offline · Games stay on this device until you reconnect.</p>':'')+head[0]+(outbox().length?'<button id=outbox onclick="pendingGames()">Pending games · '+outbox().length+'</button>':'')+'<div class=tools><button class=primary onclick="lobby()">Shared table · QR</button><button onclick="repeatLast()">Repeat last</button></div>'+'<div class=layout><div><section class=labels><small>Seat order</small><small>Winner</small></section>'+p.map(seat).join('')+'<div class=tools><button onclick="rotate()">Rotate seats</button>'+(undone?'<button onclick="rotate(true)">Undo rotation</button>':'')+'<button onclick="quick()">Default deck</button></div><details><summary>Optional tools</summary><div class=tools><button onclick="gameTools()">Life & turns</button><button onclick="shuffleSeats()">Shuffle seats</button></div></details></div><div class=controls>'+exactChoices()+'<div class=chips>'+head[1]+extras()+`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Empate</button><button class=primary ${w===null?'disabled':''} id=saveGame onclick="save()">Salvar partida</button></footer></div></div><small>Arraste o número para trocar de lugar. Toque na arte para escolher o deck.</small>`}
+function go(i){if(i===2&&page!==5)profilePeriod=String(new Date().getFullYear());profileDeck="";missingPlayer=false;if(offlineMode&&i!==0)return alert('Reconnect to open this section.');if(page===6){roomRevision++;clearTimeout(roomTimer)}if(i===4){page=4;let back=fromCommunity;fromCommunity=false;if(!back)communityData=null;draw();window.scrollTo(0,0);return}fromCommunity=false;if(i===2)selected=me.id;if(me?.id==='demo'){page=i;draw();return}if(i===2)selected=me.id;notice='';page=i;draw();if(i===1||i===2)run(load)}
+root.onpointerdown=a=>{let b=a.target;if(!b.matches('.grip'))return;let i=+b.parentElement.dataset.i;b.setPointerCapture(a.pointerId);let hit=a=>document.elementFromPoint(a.clientX,a.clientY)?.closest('article'),clear=()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));b.onpointermove=a=>{clear();hit(a)?.classList.add('over')};b.onpointercancel=clear;b.onpointerup=a=>{clear();let j=hit(a)?.dataset.i;if(j!=null){undone=false;j=+j;swapSeats(i,j);draw()}}}
+let library=[],draft={},notice='',sortMode='recent',searchTerm=''
+function remember(){localStorage.setItem(key+'-draft',JSON.stringify({...draft,w}))}
+function choose(v){p.find(x=>x.id===me.id).d=v;draw()}
+function quickKeep(i){let mine=p.find(x=>x.id===me.id);mine.m=mine.m===i?null:i;draw()}
+function tableHead(){
+let mine=p.find(x=>x.id===me.id)
+return `<section class=intro><div><span class=eyebrow>cEDH / 4 lugares</span><h2>Nova partida</h2></div><button onclick="deckForm(-1,'',true)">+ Importar deck</button></section>
+<div class=chips><small>Keep</small>${keeps.slice(0,5).map((k,i)=>'<button class="'+(mine.m===i?'active':'')+'" onclick="quickKeep('+i+')">'+k+'</button>').join('')}<button onclick="edit('+p.indexOf(mine)+')">…</button></div>`
+}
+function extras(){
+return `<details ${draft.open?'open':''} ontoggle="draft.open=this.open;remember()"><summary>Detalhes opcionais ${draft.turn?'· T'+Number(draft.turn):''}</summary>
+<label>Session<input maxlength=80 value="${e(draft.session)}" oninput="draft.session=this.value;remember()"></label><label>Minutes<input type=number min=0 value="${e(draft.minutes)}" oninput="draft.minutes=this.value;remember()"></label><label>Private notes<textarea maxlength=500 oninput="draft.private=this.value;remember()">${e(draft.private)}</textarea></label><label>Data e hora<input type=datetime-local value="${e(draft.date)}" onchange="draft.date=this.value;remember()"></label>
+<label>Turno final<input type=number min=1 max=999 inputmode=numeric value="${e(draft.turn)}" oninput="draft.turn=this.value;remember()"></label>
+<label>Como terminou?<input maxlength=60 placeholder="Ex. Oracle, combate, tempo" value="${e(draft.reason)}" oninput="draft.reason=this.value;remember()"></label>
+<label>Notas da mesa<textarea maxlength=500 oninput="draft.notes=this.value;remember()">${e(draft.notes)}</textarea></label><small>Visíveis para os participantes</small></details>`
+}
+function summary(g){let a=JSON.parse(g[0].details||'{}');return '<p>'+[a.turn?'Turno '+a.turn:'',a.reason,a.notes].filter(Boolean).map(e).join(' · ')+'</p>'}
+function demoMessage(){modal('<h2>Mesa de demonstração</h2><p>Os jogadores são fictícios. Entre na sua conta para guardar partidas e acompanhar seus resultados.</p><a href="/app">Entrar no Pod →</a>')}
+function save(){if(me?.id==='demo')return demoMessage();run(async()=>{
+let date=draft.date?new Date(draft.date).getTime():Date.now()
+if(!Number.isFinite(date)||date>Date.now()+60000)return alert('Confira a data da partida.')
+if(draft.turn&&(!Number.isInteger(+draft.turn)||+draft.turn<1||+draft.turn>999))return alert('Confira o turno final.')
+let btn=$('#saveGame');btn.disabled=true;btn.textContent='Salvando…'
+try{
+let myDeck=p.find(x=>x.id===me.id).d
+let exact=library.find(l=>l.code===p.find(x=>x.id===me.id).code&&cardKey(l.commander)===cardKey(myDeck))
+let version=journal.versions.find(v=>v.code===exact?.code&&v.id===draft.version)
+let q={action:'save',nonce:draft.nonce||crypto.randomUUID(),p,w,date,details:draft,code:exact?.code||null,version:version?.id||null,meta:{session:draft.session||'',minutes:draft.minutes||'',notes:draft.private||''}}
+draft.nonce=q.nonce;remember()
+storeQueue([...outbox().filter(x=>x.nonce!==q.nonce),q])
+let saved=false
+try{if(navigator.onLine){await sendGame(q);saved=true}}
+catch(err){if(!/network|fetch|offline|connection|timeout/i.test(err.message)){storeQueue(outbox().filter(x=>x.nonce!==q.nonce));throw err}}
+notice=saved?'Saved · '+(w===-1?'Draw':p[w].n+' wins'):'Pending · Saved on this device. Reconnect to sync.'
+tdFilter='all';draft={};w=null;undone=false;p.forEach(x=>x.m=null);remember();page=saved?1:0;localStorage.setItem(key,JSON.stringify(p));draw()
+if(saved){
+if(myDeck&&!library.some(x=>cardKey(x.commander)===cardKey(myDeck)))await api({action:'manual',commander:myDeck}).catch(()=>{})
+await load()}
+}finally{btn.disabled=false;btn.textContent='Salvar partida'}
+})}
+function removeManual(i){if(confirm('Remover da coleção e manter o histórico?'))run(async()=>{await api({action:'remove',code:library[i].code});await load()})}
+function collection(){
+root.innerHTML='<section class=deckHeading><h2>Meus decks · '+library.length+'</h2>'+(library.length>1?'<button onclick="compareDecks()">Compare</button>':'')+'<button class=add onclick="deckForm()">+ Importar</button></section><button class=light onclick="picker(-1)">+ Salvar por comandante</button><div class=deckFilters><input type=search placeholder="Buscar deck ou comandante" value="'+e(searchTerm)+'" oninput="searchTerm=this.value;cards()"><select aria-label="Ordenar" onchange="sortMode=this.value;cards()"><option value=recent>Última partida</option><option value=total>Mais jogados</option><option value=rate>Maior taxa de vitória</option><option value=name>Nome A–Z</option></select></div><div id=cards></div>'
+$('main select').value=sortMode;cards()
+}
+function cards(){
+let favorites=favs("lists");let list=library.map((x,i)=>{
+let a=games.filter(g=>matchesList(g,x)).map(selfSeat),total=a.length,wins=a.filter(s=>s.pos===s.w).length,draws=a.filter(s=>s.w===-1).length
+return {...x,i,total,wins,draws,rate:total?wins/total:-1,recent:a[0]?.t||0}
+}).filter(x=>matchesName(x.commander,searchTerm)||x.title.toLowerCase().includes(searchTerm.trim().toLowerCase())).sort((a,b)=>Number(favorites.includes(b.code))-Number(favorites.includes(a.code))||(sortMode==='name'?a.title.localeCompare(b.title):b[sortMode]-a[sortMode]))
+$('#cards').innerHTML=list.map(x=>`<aside>${art(x.commander,true)}<small>${x.recent?'Última partida · '+new Date(x.recent).toLocaleDateString('pt-BR'):'Ainda sem partidas'}</small><h2>${e(x.commander)}</h2><p>${x.commander===x.title?'':e(x.title)}</p><section><em>${x.total?Math.round(x.rate*100)+'% vitórias':'—'}</em><small>${x.wins} V · ${x.total-x.wins-x.draws} D · ${x.draws} E</small></section><p><em>${scoreLine(x.wins,x.draws,x.total)}</em></p><div class=tools><button aria-label="Favorite list" onclick="toggleFav('lists',library[${x.i}].code)">${favorites.includes(x.code)?'★':'☆'}</button><button onclick="startPulse(${x.i})">Deck Pulse</button><button onclick="favorite(${x.i})">${journal.deck===x.code?'✓ Default':'Set default'}</button></div><footer><button class=primary onclick="useDeck(${x.i})">Usar na mesa</button>${x.code.startsWith('manual_')?'<button onclick="removeManual('+x.i+')">Remover</button>':'<button onclick="deckForm('+x.i+')">Editar</button>'}</footer>${x.code.startsWith('manual_')?'<span class=linkPlaceholder></span>':'<a target="_blank" rel="noopener noreferrer" href="https://moxfield.com/decks/'+x.code+'">Moxfield ↗</a>'}</aside>`).join('')||(library.length?'Nenhum deck encontrado.':'<aside>Cole um link do Moxfield em + Importar para adicionar seu primeiro deck.</aside>')
+}
+
+function useDeck(i){let x=p.find(x=>x.id===me.id);x.d=library[i].commander;x.code=library[i].code;go(0)}
+function extract(text){
+let groups=text.trim().split(/\n\s*\n/),lines=text.split(/\r?\n/),tagged=lines.filter(x=>/\*CMDR\*|\[commander\]/i.test(x)),block=groups.find(g=>/^\s*\/?\/?\s*commanders?:?\s*$/im.test(g))
+let cards=g=>g.split(/\r?\n/).filter(x=>/^\s*1x?\s+/i.test(x))
+let opts=groups.map(cards).filter(x=>x.length>0&&x.length<=2)
+let list=tagged.length?tagged:block?cards(block):opts.length===1?opts[0]:[]
+return list.slice(0,2).map(x=>x.replace(/^\s*1x?\s+/i,'').replace(/\s+(?:\([a-z0-9]+\)|\*CMDR\*|\[commander\]).*$/i,'').trim()).join(' + ')
+}
+async function publicDeck(c){
+try{
+const r=await fetch('https://api2.moxfield.com/v3/decks/all/'+c,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(6000)})
+if(!r.ok)return {}
+const j=await r.json(),b=j.boards?.commanders??j.commanders
+return {title:j.name||'',commander:Object.values(b?.cards??b??{}).map(x=>x.card?.name||x.name).filter(Boolean).join(' + ')}
+}catch{return {}}
+}
+function deckCode(raw){
+let value=raw.trim().replace(/^(?:https?:\/\/)?api2\.moxfield\.com\/v[23]\/decks\/all\//i,'https://moxfield.com/decks/').replace(/[\u200b-\u200f\ufeff]/g,'').replace(/[–—]/g,'--')
+return value.match(/(?:^|[\s(\[<])(?:https?:\/\/)?(?:www\.)?moxfield\.com\/decks\/([\w-]{5,80})(?=$|[^\w-])/i)?.[1]||(/^[\w-]{20,24}$/.test(value)?value:null)
+}
+function deckForm(i=-1,incoming='',toTable=false){
+if(me?.id==='demo')return demoMessage();let x=library[i],seq=0
+box.innerHTML=`<h2>${x?'Editar deck':'Novo deck'}</h2><form><label>Link do Moxfield<input required id=link inputmode=url autocomplete=off autocorrect=off spellcheck=false autocapitalize=off placeholder="https://moxfield.com/decks/…" ${x?'readonly':''}></label><button type=button id=retry>Importar pelo link</button><div id=note aria-live=polite></div><label>Comandante(s)<input id=cmd required maxlength=180></label><label>Nome nas estatísticas<input id=title maxlength=60 placeholder="Usar nome do comandante"></label><details><summary>Importar lista exportada</summary><textarea rows=4 placeholder="Cole o texto exportado do Moxfield"></textarea></details><button class=primary id=submit>${toTable?'Salvar e usar na mesa':'Salvar deck'}</button></form><button id=cancel>Cancelar</button>${x?'<button id=remove>Remover da coleção</button>':''}`
+let link=$('#link'),cmd=$('#cmd'),title=$('#title'),note=$('#note'),submit=$('#submit'),form=box.querySelector('form')
+const code=()=>deckCode(link.value)
+if(x){link.value='https://moxfield.com/decks/'+x.code;cmd.value=x.commander;title.value=x.title;$('#remove').onclick=()=>{if(confirm('Remover da coleção? O histórico será mantido.'))run(async()=>{await api({action:'remove',code:x.code});box.close();await load()})}}
+$('#cancel').onclick=()=>box.close()
+link.oninput=async()=>{
+let n=++seq,c=code();cmd.value='';title.value='';submit.disabled=false
+if(!c){note.textContent='Cole o link completo do deck.';return}
+note.textContent='Buscando comandante…';submit.disabled=true
+let data=await fetch('/api?deck='+encodeURIComponent(c),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout?.(8500)}).then(r=>r.json()).catch(()=>({}))
+if(n!==seq)return
+if(!data.commander){note.textContent='Consultando o Moxfield pelo navegador…';const attempt=await publicDeck(c);if(attempt.commander)data=attempt}
+if(n!==seq)return
+submit.disabled=false
+if(data.commander){cmd.value=data.commander;title.value=data.title;note.textContent=data.cached?'Usando a última consulta verificada. Confira antes de salvar.':'Confira os dados importados.'}
+else{note.textContent=({network:'O servidor não conseguiu acessar o Moxfield.',timeout:'O Moxfield demorou para responder.',format:'A resposta não trouxe comandantes.',http_403:'O Moxfield recusou a consulta.',http_404:'Deck não encontrado. Confira o link.',http_429:'Muitas consultas. Tente novamente mais tarde.'}[data.reason]||'Falha ao consultar o deck. Verifique a conexão e tente novamente.');box.querySelector('details').open=true}
+}
+$('#retry').onclick=()=>link.oninput()
+link.onpaste=a=>{let text=a.clipboardData?.getData('text/plain');let c=text&&deckCode(text);if(c){a.preventDefault();link.value='https://moxfield.com/decks/'+c;link.oninput()}}
+cmd.oninput=()=>{seq++;submit.disabled=false;note.textContent=''}
+box.querySelector('textarea').oninput=a=>{let v=extract(a.target.value);cmd.oninput();cmd.value=v;note.textContent=v?'Confira o comandante identificado.':'Informe o comandante acima.'}
+form.onsubmit=a=>{a.preventDefault();if(!code())return alert('Confira o link do Moxfield.');run(async()=>{await api({action:'deck',code:code(),name:title.value,commander:cmd.value});if(toTable){p.find(x=>x.id===me.id).code=code();choose(cmd.value.trim())}box.close();await load()})}
+box.showModal()
+if(incoming){link.value='https://moxfield.com/decks/'+incoming;return link.oninput()}
+}
+
+function edit(i,g=-1){
+if(me.id==='demo'&&g>=0)return demoMessage();let x=g<0?p[i]:games[g][i]
+box.innerHTML='<h2>Lugar '+(i+1)+'</h2><form><div id=who><select><option value="">Guest</option>'+players.map(y=>'<option value="'+y.id+'">'+e(y.name)+'</option>').join('')+'</select><input id=guest placeholder="Nome do guest" maxlength=40></div><div id=pick><label>Meus decks<select id=mine><option value="">Escolher deck</option>'+library.map((y,i)=>'<option value="'+i+'">'+e(y.title)+' · '+e(y.commander)+'</option>').join('')+'</select></label></div><label>Deck<input id=deck list=decks maxlength=180></label><datalist id=decks>'+[...new Set(games.flat().map(y=>y.d))].map(d=>'<option value="'+e(d)+'">').join('')+'</datalist><label id=mul>Keep<select><option value="">Não informado</option>'+keeps.map((k,i)=>'<option value="'+i+'">'+k+'</option>').join('')+'</select></label><button class=primary>Salvar</button></form><button onclick="box.close()">Cancelar</button>'
+let sel=$('#who select'),guest=$('#guest'),deck=$('#deck'),m=$('#mul select')
+sel.value=x.id||'';guest.value=x.id?'':x.n;deck.value=x.d;m.value=x.m==null?'':Math.min(x.m,8);$('#who').hidden=g>=0
+$('#mine').onchange=a=>{if(a.target.value!=='')deck.value=library[a.target.value].commander}
+function adjust(){$('#pick').hidden=sel.value!==me.id||!library.length;guest.hidden=!!sel.value;$('#mul').style.display=sel.value&&sel.value!==me.id?'none':'block'}
+sel.onchange=()=>{adjust();if(!deck.value)deck.value=games.flat().find(y=>sel.value&&y.id===sel.value)?.d||'';m.value=''};adjust()
+$('form').onsubmit=a=>{a.preventDefault();let id=sel.value||null,d=deck.value.trim(),v=m.value===''?null:+m.value
+if(g>=0)return run(async()=>{let j=entry(games[g]),l=library[$('#mine').value];await api({action:'edit',id:x.game,pos:x.pos,d,m:v});if(l||d!==x.d){let code=l&&cardKey(l.commander)===cardKey(d)?l.code:null;await book({action:'note',game:x.game,code,version:code===j.code?j.version:null,meta:j.meta||{}})}box.close();await load()})
+if(id&&p.some((y,j)=>j!==i&&y.id===id))return alert('Jogador já na mesa. Arraste para trocar.')
+if(x.id===me.id&&id!==me.id)return alert('Arraste seu lugar para mudar de posição.')
+p[i]={id,code:$('#mine').value!==''?library[$('#mine').value]?.code:(d===x.d?x.code:null),n:id?players.find(y=>y.id===id).name:guest.value.trim()||'Guest '+(i+1),d,m:v};box.close();draw()};box.showModal()}
+let tdFilter='all',originFilter='all'
+const tdInfo=g=>JSON.parse(g[0].details||'{}')
+const bySource=(g,f)=>f==='all'||(f==='td'?!!tdInfo(g).topdeck:!tdInfo(g).topdeck)
+function sourceTabs(f,action){return '<div class=chips>'+[['all','Tudo'],['td','TopDeck'],['local','Manuais']].map(([key,title])=>`<button class="${f===key?'active':''}" onclick="${action.replace('KEY',key)}">${title}</button>`).join('')+'</div>'}
+async function tdManage(payload={}){
+let {data,error}=await db.rpc('pod_td_manage',{payload})
+if(error)throw Error(error.message)
+return data
+}
+function tdPanel(){if(me?.id==='demo')return demoMessage();
+run(async()=>{
+let info=await tdManage(),pending=info.pending||[],candidates=info.candidates||[]
+let job=info.linked?(await db.rpc('pod_history_status')).data:null
+if(job?.finished&&!localStorage.getItem(key+'-fullDone')){
+ localStorage.setItem(key+'-fullDone','1')
+ localStorage.removeItem(key+'-cursor')
+ localStorage.setItem(key+'-lastSync',String(Math.floor(Date.parse(job.started)/1000)))
+}
+let config=await db.functions.invoke('pod-topdeck',{body:{action:'config'}}).catch(()=>({})),client=config.data?.client
+let remaining=JSON.parse(sessionStorage.getItem(key+'-registered')||'[]').length
+modal(`<h2>TopDeck.gg</h2>${client?'<button class=primary id=tdOAuth>'+(info.linked?'Refresh TopDeck registrations':'Link TopDeck account')+'</button>':''}${info.linked?`<p><em>${e(decodeURIComponent(tdPath(players.find(x=>x.id===me.id)||{}))||pendingLabel(info.handle))} · linked</em></p><div id=serverHistory>${historyProgress(job)}</div>${job?.finished?`<button id=tdRun class=primary onclick="syncProfile(!!localStorage.getItem(key+'-cursor'))">${localStorage.getItem(key+'-cursor')?'Resume full history':'Update history'}</button><button hidden id=pauseSync>Pause</button><details><summary>More options</summary><button onclick="syncProfile(true)">Scan full history again</button><small>Keep this panel open for manual scans.</small></details><details><summary>Individual events</summary><label>Links dos torneios<textarea rows=4 id=brackets placeholder="https://topdeck.gg/bracket/…"></textarea></label><p>Cole até 20 links. Só entram mesas de EDH concluídas com 3 ou 4 jogadores. Repetir um evento preserva as partidas já importadas.</p><button id=syncTD class=primary>Importar torneios</button></details>`:''}`:`<label>Seu perfil TopDeck<input id=handle placeholder="https://topdeck.gg/profile/@nome" value="${e(info.handle||'')}"></label><p>${info.handle?'Pedido aguardando confirmação. ':''}O administrador precisa confirmar sua identidade. As mesas já importadas em que você jogou serão vinculadas ao seu histórico. Para outros eventos, use os links dos torneios depois da aprovação.</p><button id=requestTD>Solicitar vínculo</button>`}
+<p role=status id=tdStatus></p>${pending.length?'<h2>Pedidos de vínculo</h2><p>Confirme a identidade com o jogador antes de aprovar. O vínculo dá acesso às partidas dele.</p>':''}
+${pending.map((x,j)=>`<aside><b>${e(x.name)}</b> · <a target="_blank" rel="noopener" href="https://topdeck.gg/profile/${encodeURIComponent(pendingLabel(x.handle)).replace("%40","@")}">${e(pendingLabel(x.handle))}</a><label>Jogador nas suas mesas<select id=c${j}><option value="">Escolher</option>${candidates.map(y=>'<option value="'+e(y.id)+'">'+e(y.name)+' · '+y.games+' jogos · '+e(y.id.slice(-5))+'</option>').join('')}</select></label><label>Ou ID confirmado do TopDeck<input id=u${j}></label><button id=a${j}>Confirmar vínculo</button></aside>`).join('')}
+<a href="https://topdeck.gg" target="_blank" rel=noopener>Dados de torneios por TopDeck.gg ↗</a>`)
+if(client){
+$('#tdOAuth').onclick=()=>run(()=>topdeckConnect(client))
+if(!info.linked){$('#handle').closest('label').hidden=true;$('#requestTD').previousElementSibling.hidden=true;$('#requestTD').hidden=true}
+}
+if(info.linked){
+localStorage.removeItem(key+'-waitingTD')
+if(!job?.finished){watchHistory($('#serverHistory'),key);sessionStorage.removeItem(key+'-registered');if(client)$('#tdOAuth').hidden=true}
+else if(client&&remaining)syncRegistered()
+}
+if(!info.linked)$('#requestTD').onclick=()=>run(async()=>{
+let handle=$('#handle').value.trim().replace(/^(https?:\/\/)?(www\.)?topdeck\.gg\/profile\//i,'').replace(/^@/,'').split(/[/?#]/)[0]
+await tdManage({action:'request',handle});localStorage.setItem(key+'-waitingTD','1');$('#tdStatus').textContent='Pedido enviado. Aguarde a confirmação.'
+})
+else if(job?.finished){
+let field=$('#brackets')
+field.onpaste=ev=>{
+let html=ev.clipboardData?.getData('text/html')||''
+let links=html.match(/https?:\/\/(?:www\.)?topdeck\.gg\/bracket\/[A-Za-z0-9_-]+/gi)
+if(links?.length){ev.preventDefault();field.value=[...new Set(links)].join('\n')}
+}
+$('#syncTD').onclick=()=>run(async()=>{
+let ids=[...new Set([...field.value.matchAll(/(?:^|\s)(?:https?:\/\/)?(?:www\.)?topdeck\.gg\/bracket\/([\w-]+)/gi)].map(m=>m[1]))]
+if(!ids.length||ids.length>20)throw Error('Cole de 1 a 20 links de torneios do TopDeck.')
+$('#tdStatus').textContent='Consultando as rodadas…'
+try{
+let {data,error}=await db.functions.invoke('pod-topdeck',{body:{ids}})
+if(error||data?.error)throw Error(data?.error||error.message)
+notice=data.added+' novas · '+data.existing+' já salvas · '+data.skipped+' mesas ignoradas'
+box.close();page=1;tdFilter='td';await load()
+}catch(err){$('#tdStatus').textContent=err.message}
+})
+}
+pending.forEach((x,j)=>$('#a'+j).onclick=()=>run(async()=>{
+let external=$('#u'+j).value.trim()||$('#c'+j).value
+if(!external||!confirm('Vincular '+x.name+' to @'+x.handle+' e às mesas do ID '+external+'?'))return
+let result=await tdManage({action:'approve',pid:x.pid,handle:x.handle,external})
+box.close();notice=result.linked+' seats linked · Full history queued';if(page===9)page=8;await load()
+}))
+})
+}
+function historyPage(){
+let filtered=games.map((g,j)=>({g,j})).filter(({g})=>bySource(g,tdFilter)).sort((a,b)=>{let x=tdInfo(a.g),y=tdInfo(b.g);if(!x.topdeck||x.topdeck!==y.topdeck)return b.g[0].t-a.g[0].t;let order=r=>/^Top /i.test(r)?1000-parseInt(r.slice(4)):r==='Finals'?1001:Number(r)||0;return order(y.round)-order(x.round)})
+root.innerHTML=(notice?'<p><em>'+e(notice)+'</em></p>':'')+'<section><h2>Partidas · '+filtered.length+'</h2><button class=add onclick="go(0)">+ Nova partida</button></section><div class="tools historyActions"><button onclick="tournamentView()">My tournaments</button><button class=tdlink onclick="tdPanel()">Importar do TopDeck.gg</button></div>'+sourceTabs(tdFilter,"tdFilter='KEY';historyPage()")+'<div class=historygrid>'+Array.from(groupByEvents(filtered),([id,items])=>{
+let event=tdInfo(items[0].g),group=!!event.topdeck
+return (group?'<details class=tgroup><summary>'+e(event.event)+' · '+items.length+' games · '+roll(items.map(x=>x.g)).points+' Pod pts</summary>':'<div>')+items.map(({g,j},index)=>{
+let a=tdInfo(g),date=new Date(g[0].t),where=a.topdeck?'<small>'+e(a.event)+' · '+e(a.round)+' · Mesa '+e(a.table)+'</small>':''
+return `<details data-index="${j}" class=match ${index?'':'open'}><summary>${a.topdeck?date.toLocaleDateString('pt-BR'):date.toLocaleString('pt-BR')} · <em>${e(g[g[0].w]?.n||'Empate')}</em> · +${g[0].w===-1?1:g[g[0].w]?.id===me.id?7:0} pts${where}</summary>${me.id==='demo'?'':podIdButton(g[0].game)}${a.topdeck?'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(a.topdeck)+'">Torneio no TopDeck.gg ↗</a>':''}${summary(g)}${g.map(x=>'<div class=record>'+art(x.d)+'<div><strong>'+(x.pos+1)+' · '+(x.id&&me.id!=='demo'?`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')">${e(x.n)}</a>`:e(x.n))+'</strong><small>'+e(x.d||'Sem deck')+'</small></div><em>'+(x.pos===x.w?icon(4):'')+' '+(x.m==null?'':'Keep '+keep(x.m))+'</em>'+(x.id==null&&g[0].mine&&!a.topdeck?'<button class=invite onclick="guestLink('+j+','+x.pos+')">Convidar</button>':'')+'</div>').join('')}${reviewGame(g)}<button onclick="notebook(${j})">List & private notes</button><button onclick="edit(${g.findIndex(x=>x.id===me.id)},${j})">Editar meus dados</button>${g[0].mine?'<button class=danger onclick="removeGame('+j+')">Apagar partida</button>':''}</details>`
+}).join('')+(group?'</details>':'</div>')}).join('')+'</div>'+(!filtered.length?'Nenhuma partida neste filtro.':'')
+splitHistory()
+}
+function art(name,wide=false){
+return '<span class="art '+(wide?'wide':'')+'">'+(name||'').split(' + ').slice(0,2).map(n=>{
+let id=catalog[n.split(' // ')[0]]
+return id&&typeof id==='string'?'<img loading=lazy referrerpolicy=no-referrer alt="" src="https://cards.scryfall.io/art_crop/front/'+id[0]+'/'+id[1]+'/'+id+'.jpg" onerror="this.style.visibility=\'hidden\'">':'<i>'+icon(3)+'</i>'
+}).join('')+'</span>'
+}
+function seat(x,i){
+const mine=x.id===me.id
+const full=x.d||'+ Comandante'
+const compact=x.d?x.d.split(' + ').map(part=>part.split(',')[0]).join(' + '):full
+return `<article data-i="${i}" class="seatRow ${w===i?'won':''}">
+<button aria-label="Mover lugar ${i+1}" class=grip><span>0${i+1}</span>${icon(5)}</button>
+<button class=picture aria-label="Escolher comandante" onclick="picker(${i})">${art(x.d)}</button>
+<div class=seatInfo>
+<button class=seatName onclick="${mine?'picker':'who'}(${i})"><strong>${e(x.n)}</strong>${mine?(me.id==='demo'||x.n==='You'?'':'<small>You</small>'):'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m4 6 4 4 4-4"/></svg>'}</button>
+<button class=seatDeck title="${e(full)}" aria-label="${e(full)}" onclick="picker(${i})"><span>${e(compact)}</span>${x.m==null?'':'<small>Keep '+keep(x.m)+'</small>'}</button>
+</div>
+<button aria-label="Vitória de ${e(x.n)}" aria-pressed="${w===i}" class="win ${w===i?'active':''}" onclick="w=${i};draw()">${icon(4)}</button></article>`
+}
+function modal(markup){box.innerHTML=markup+'<button class=light onclick="box.close()">Fechar</button>';const title=box.querySelector('h2')
+if(title&&box.querySelector('.scan,#roomUrl,#rc')){title.tabIndex=-1;title.autofocus=true}
+if(!box.open)box.showModal();box.scrollTop=0}
+function who(i){
+modal('<h2>Quem joga no lugar '+(i+1)+'?</h2><input id=nick maxlength=40 placeholder="Buscar ou nomear guest"><div id=people></div><button id=guest>Usar guest</button>')
+let nick=$('#nick')
+function choosePlayer(y){
+let old=p[i];p[i]={...old,id:y.id,n:y.name,m:old.id===y.id?old.m:null};draw();if(old.d)box.close();else picker(i)}
+nick.oninput=()=>{$('#people').innerHTML=players.map((y,j)=>({y,j})).sort((a,b)=>Number(favs('players').includes(b.y.id))-Number(favs('players').includes(a.y.id))).map(({y,j})=>!p.some((s,k)=>s.id===y.id&&i!==k)&&y.name.toLowerCase().includes(nick.value.toLowerCase())?'<button data-j="'+j+'">'+e(y.name)+'</button>':'').join('')}
+$('#people').onclick=a=>{if(a.target.dataset.j)choosePlayer(players[a.target.dataset.j])}
+$('#guest').onclick=()=>choosePlayer({id:null,name:nick.value.trim()||'Guest '+(i+1)})
+nick.oninput()
+}
+const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+function score(wins,draws){return 7*wins+draws}
+function scoreLine(wins,draws,n){
+let pts=score(wins,draws)
+return pts+' pts · '+(n?(pts/n).toLocaleString('pt-BR',{maximumFractionDigits:2}):'—')+' por jogo'
+}
+function inviteQR(url){
+const matrix=qrcode(0,'M')
+matrix.addData(url)
+matrix.make()
+return matrix.createDataURL(8,32)
+}
+function guestLink(j,pos){
+const game=games[j][0].game
+run(async()=>{
+let {ticket}=await api({action:'invite',game,pos})
+let url=location.origin+'/app#guest='+ticket
+modal('<h2>Convidar para o lugar '+(pos+1)+'</h2><p>'+e(games[j][pos].n)+' · '+e(games[j][pos].d||'Sem deck')+'</p><div class=scan><img id=inviteQR alt="QR Code para reivindicar este lugar"><b>Escaneie para entrar na partida</b><small>Uso único · válido por 24 horas</small></div><p class=hint>Mostre só a quem jogou. Gerar outro convite para este lugar invalida este código.</p><div id=inviteLink aria-label="Link do convite"></div><button class=primary id=sendInvite>Compartilhar link</button><button id=copyInvite>Copiar link</button><button class=danger id=revoke>Cancelar convite</button>')
+$('#inviteLink').textContent=url
+if(typeof qrcode==='function')$('#inviteQR').src=inviteQR(url)
+else $('.scan').hidden=true
+$('#copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#copyInvite').textContent='Copiado!'}catch{selectInviteLink()}}
+$('#sendInvite').hidden=!navigator.share
+$('#sendInvite').onclick=async()=>{try{await navigator.share({title:'Pod cEDH',text:'Reivindique seu lugar na partida',url})}catch{}}
+$('#revoke').onclick=()=>run(async()=>{await api({action:'revoke',game,pos});box.close()})
+})
+}
+async function acceptGuest(ticket){
+try{
+let x=await api({action:'preview',ticket})
+modal('<h2>É o seu lugar?</h2><p>Mesa de '+e(x.creator)+' · '+new Date(x.date).toLocaleString('pt-BR')+'</p>'+art(x.deck,true)+'<p>Lugar '+x.seat+' · '+e(x.guest)+'<br>'+e(x.deck||'Sem deck')+'</p><p>O resultado vai contar para '+e(me.name)+'. Você poderá editar o deck e o Keep.</p><button id=claim class=primary>Reivindicar lugar</button>')
+$('#claim').onclick=()=>run(async()=>{
+let {game}=await api({action:'claim',ticket})
+box.close();page=1;tdFilter='all';notice='Lugar reivindicado'
+await load()
+let idx=games.findIndex(g=>g[0].game===game)
+if(idx>=0){let card=document.querySelectorAll('.match')[idx];card.open=true;card.scrollIntoView({block:'center'})}
+})
+}catch(err){alert(err.message)}
+}
+const nicknames=[
+['RogSi','Rograkh, Son of Rohgahh','Silas Renn, Seeker Adept','rog si rog silas grixis'],
+['Rog Thras','Rograkh, Son of Rohgahh','Thrasios, Triton Hero','rogthras'],
+['Blue Farm','Tymna the Weaver',"Kraum, Ludevic's Opus",'bluefarm tnk tymna kraum'],
+['TnT','Tymna the Weaver','Thrasios, Triton Hero','tnt t and t tymna thras'],
+['Blood Pod','Tymna the Weaver','Tana, the Bloodsower','bloodpod tana tymna'],
+['Dargo Thras','Dargo, the Shipwrecker','Thrasios, Triton Hero','dargothras']
+]
+function duo(n){
+let a=n.split(' + ').map(norm)
+return a.length===2&&nicknames.find(([,l,r])=>a.includes(norm(l))&&a.includes(norm(r)))
+}
+function canon(n){
+ const names=n.split(/\s*\+\s*/).map(s=>s.trim())
+ if(names.length!==2)return n
+ const d=duo(names.join(' + '))
+ return d?d[1]+' + '+d[2]:names.sort((a,b)=>norm(a).localeCompare(norm(b),'en')).join(' + ')
+}
+function searchKey(v){return norm(v).replace(/rogragh|rograk\b|rograg\b/g,'rograkh').replace(/t\s*&\s*t/g,'tnt').replace(/[^a-z0-9]+/g,' ').trim()}
+function matchesName(n,term){
+let a=duo(n),text=searchKey(n+' '+(a?a[0]+' '+a[3]:''))
+return searchKey(term).split(' ').every(w=>text.includes(w))
+}
+
+function ranked(id,term){
+let map=new Map(),add=n=>{n=canon(n);let k=norm(n);if(!map.has(k))map.set(k,{n,own:false,here:0,all:0});return map.get(k)}
+for(let x of owned)if(id&&x.owner===id)add(x.commander).own=true
+for(let x of totals)if(x.commander){let y=add(x.commander);y.all+=x.total;if(id&&x.owner===id)y.here+=x.total}
+if(!partner)for(let [label,l,r] of nicknames)add(l+' + '+r)
+let words=searchKey(term).split(/\s+/)
+for(let n of Object.keys(catalog))if(words.every(w=>norm(n).includes(w)))add(n)
+return [...map.values()].filter(x=>(!partner||(!x.n.includes(' + ')&&x.n!==partner))&&matchesName(x.n,term)).sort((a,b)=>b.own-a.own||b.here-a.here||b.all-a.all||Number(norm(b.n).startsWith(norm(term)))-Number(norm(a.n).startsWith(norm(term))))
+}
+function picker(i){
+choice=i;partner=''
+let x=i<0?{n:'Minha coleção'}:p[i]
+modal('<h2>'+e(x.n)+' · Deck</h2><div id=partner></div><input id=find type=search autocomplete=off placeholder="Buscar por nome, RogSi, Blue Farm…"><div class=two><button id=custom>Usar nome digitado</button><button onclick="assignDeck(\'\')">Sem deck</button></div><div id=choices></div><small>Ilustrações via Scryfall · Wizards of the Coast</small>')
+$('#find').oninput=suggest;$('#custom').onclick=()=>{let n=$('#find').value.trim();if(n)assignDeck(n)}
+suggest()
+}
+function suggest(){
+let id=choice<0?me.id:p[choice].id
+lookups=ranked(id,$('#find').value).slice(0,30)
+let saved=choice>=0&&id===me.id&&!partner?library.map((l,i)=>({l,i})).filter(({l})=>matchesName(l.commander,$('#find').value)||norm(l.title).includes(norm($('#find').value))):[]
+$('#choices').innerHTML=saved.map(({l,i})=>'<button class=gamerow onclick="box.close();useDeck('+i+')">'+art(l.commander)+'<span>'+e(l.title)+'<small>My list · '+e(l.commander)+'</small></span></button>').join('')+lookups.map((x,j)=>`<section class=result><button class=selectdeck onclick="assignDeck(lookups[${j}].n)">${art(x.n)}<span>${duo(x.n)?'<em>'+duo(x.n)[0]+'</em><br>':''}${e(x.n)}<small>${x.own?'Na coleção · ':''}${x.here?x.here+' aqui · ':''}${x.all?x.all+' jogos no Pod':'Comandante'}</small></span></button>${partner||x.n.includes(' + ')?'':'<button class=plus aria-label="Adicionar parceiro" onclick="pair('+j+')">+1</button>'}</section>`).join('')||'<p>Use o nome digitado para um novo comandante.</p>'
+}
+function pair(j){partner=lookups[j].n;$('#partner').textContent=partner+' + parceiro';$('#find').value='';suggest();$('#find').focus()}
+function assignDeck(n){
+if(choice<0){if(!n)return;if(me.id==='demo')return demoMessage();run(async()=>{await api({action:'manual',commander:canon(partner?partner+' + '+n:n)});box.close();searchTerm='';await load()});return}
+let x=p[choice],old=x.code;delete x.code;x.d=canon(partner&&n?partner+' + '+n:n).slice(0,180)
+if(x.id===me.id){let found=listsFor(x.d).find(l=>l.code===old);x.code=found?.code||null;if(!found)draft.version=''}
+box.close();draw()
+}
+function removeGame(j){
+let id=games[j][0].game
+if(confirm('Apagar esta partida do histórico e das estatísticas de todos? Esta ação não pode ser desfeita.'))run(async()=>{await api({action:'delete',id});notice='Partida apagada';await load()})
+}
+function percent(a,b){return b?Math.round(a*100/b)+'%':'—'}
+let communityData=null,communityPeriod=String(new Date().getFullYear()),communityMode='deck',communitySort='total',communityTerm='',communityMin=10,communityLimit=15,communityRequest=0,fromCommunity=false
+function demoCommunity(){
+const bounds=communityBounds();let rows=[],rounds=games.filter(g=>periodMatches(g[0].t,bounds))
+for(let g of rounds)for(let s of g)for(let [kind,label] of [['deck',s.d],['seat',String(s.pos+1)],['player',players[s.pos].id]]){
+let row=rows.find(x=>x.kind===kind&&x.label===label)
+if(!row){row={kind,label,total:0,wins:0,draws:0};rows.push(row)}
+row.total++;row.wins+=Number(s.pos===s.w);row.draws+=Number(s.w===-1)
+}
+const turns=[],splits=[]
+for(const g of rounds){
+const turn_no=Number(tdInfo(g).turn)
+if(g[0].w!==-1&&turn_no){const found=turns.find(x=>x.turn_no===turn_no);if(found)found.wins++;else turns.push({turn_no,wins:1})}
+for(const s of g)splits.push({deck:s.d,pos:s.pos,total:1,wins:Number(s.pos===s.w)})
+}
+return {players,rows,turns,splits,years:games.map(g=>new Date(g[0].t).getFullYear()),games:rounds.length,draws:rounds.filter(g=>g[0].w===-1).length}
+}
+function compileCommunity(data){
+let decks=new Map(),people=new Map(data.players.map(y=>[y.id,{id:y.id,name:y.name,total:0,wins:0,draws:0}])),seats=[],missing=0
+for(let r of data.rows){
+if(r.kind==='player'){let person=people.get(r.label);if(person)Object.assign(person,r)}
+if(r.kind==='seat')seats.push({...r,name:'Lugar '+r.label})
+if(r.kind==='deck'){
+if(!r.label){missing+=r.total;continue}
+let name=canon(r.label),k=norm(name).split(' + ').sort().join(' + '),x=decks.get(k)||{name,total:0,wins:0,draws:0}
+for(let key of ['total','wins','draws'])x[key]+=r[key]
+decks.set(k,x)
+}}
+let decorate=x=>({...x,rate:x.total?x.wins/x.total:-1,points:score(x.wins,x.draws),avg:x.total?score(x.wins,x.draws)/x.total:-1})
+return {...data,player:[...people.values()].map(decorate),deck:[...decks.values()].map(decorate),seat:seats.map(decorate),missing}
+}
+async function requestCommunity(){
+let ticket=++communityRequest
+root.innerHTML='<h2>Comunidade</h2><p>Calculando os resultados do Pod…</p>'
+try{
+let {data,error}=me.id==='demo'?{data:demoCommunity()}:await db.rpc('pod_meta',{q:{...communityBounds(),zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}})
+if(ticket!==communityRequest||page!==4)return
+if(error)throw error
+players=data.players;communityData=compileCommunity(data);communityScreen()
+}catch(err){if(page===4&&ticket===communityRequest)root.innerHTML='<h2>Comunidade</h2><p>Não foi possível carregar os dados.</p><button onclick="requestCommunity()">Tentar de novo</button>'}
+}
+function communityScreen(){
+let c=communityData
+if(!c)return requestCommunity()
+root.innerHTML=`${communityControls(c)}
+${playerLeaders(c)}
+${metaBoard(c)}
+<h2 id=metaRanks>Rankings</h2>
+<div class="chips explore">${[['player','Jogadores'],['deck','Decks'],['seat','Posições']].map(([m,l])=>`<button class="${communityMode===m?'active':''}" onclick="setMode('${m}')">${l}</button>`).join('')}</div>
+${communityMode!=='seat'?`<input type=search aria-label="Pesquisar" placeholder="${communityMode==='player'?'Buscar jogador pelo apelido':'Buscar comandante ou dupla'}" value="${e(communityTerm)}" oninput="communityTerm=this.value;communityLimit=15;leaderboard()">`:''}
+<section class=rankfilters><select aria-label="Ordenar por" onchange="communitySort=this.value;communityLimit=15;leaderboard()">${[['points','Pontos'],['rate','Taxa de vitória'],['avg','Pontos por jogo'],['wins','Vitórias'],['total','Mais jogos']].map(([k,l])=>'<option value="'+k+'" '+(communitySort===k?'selected':'')+'>'+l+'</option>').join('')}</select></section>
+<div id=ranking></div><details><summary>Como os números são calculados?</summary><p>Cada mesa conta uma vez. Os decks e lugares contam participações, inclusive de convidados. ${c.missing} participações sem deck identificado ficam fora do ranking de decks. Apenas contas do Pod aparecem em Jogadores.</p><p>Vitória vale 7, empate 1, derrota 0. Taxa de vitória = vitórias ÷ jogos. O mínimo de jogos vale para taxas, médias e o destaque de melhor taxa. Em caso de empate, priorizamos mais jogos e depois o nome.</p></details>`
+leaderboard()
+}
+function setMode(mode){communityMode=mode;communityTerm='';communityLimit=15;communitySort=mode==='player'?'avg':mode==='deck'?'total':'rate';communityScreen()}
+let profileDeck='',routeReady=false,missingPlayer=false
+const paths=['/app','/history','','/decks','/community','','','/admin','/admin/imports','/admin/requests','/admin/pods']
+function playerPath(id,deck=''){
+ const slug=players.find(x=>x.id===id)?.slug
+ return '/players/'+(slug||id)+(deck?'?deck='+encodeURIComponent(deck):'')
+}
+function routePath(){
+ if(page===2)return playerPath(selected||me.id,profileDeck)
+ return paths[page]||''
+}
+function updatePath(replace=false){
+ if(!routeReady||missingPlayer||me?.id==='demo'||offlineMode)return
+ const path=routePath()
+ if(path&&path!==location.pathname+location.search)history[replace?'replaceState':'pushState'](null,'',path)
+}
+function readPath(){
+ if(!me||me.id==='demo'||offlineMode)return
+ const path=location.pathname.replace(/\/$/,'')
+ const match=path.match(/^\/players\/(?:[^/]+\/)?([^/]+)$/)
+ page=match?2:Math.max(0,paths.indexOf(path||'/app'))
+ selected=match?(path.split('/').length===3?players.find(x=>x.slug===match[1].toLowerCase())?.id||match[1]:match[1]):me.id
+ missingPlayer=path.startsWith('/players')&&(!match||!players.some(x=>x.id===selected))
+ if(missingPlayer)page=2
+ profileDeck=match?new URLSearchParams(location.search).get('deck')||'':''
+ fromCommunity=!!match&&selected!==me.id
+ originFilter='all';reportRange=0
+ routeReady=true
+ if(match)updatePath(true)
+}
+if(typeof window!=='undefined')window.addEventListener('popstate',()=>{
+ if(!routeReady)return
+ if(box.open)box.close()
+ if(page===6){roomRevision++;clearTimeout(roomTimer)}
+ readPath();draw()
+})
+function openPlayerLink(ev,id,deck=''){
+ if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey||ev.button)return
+ ev.preventDefault()
+ visitPlayer(id,deck)
+}
+function deckLinks(person,saved,decks){
+ const list=[...saved]
+ if(!list.length)return ''
+ return '<section class=cmdtitle><h2>Saved decks</h2><small>'+saved.size+' · By commander</small></section><div class=playerDecks>'+list.map(k=>{
+ const d=decks.find(x=>x.key===k),label=duo(k)?.[0]||k.split(' + ').map(s=>s.split(',')[0]).join(' + ')
+ return `<a href="${e(playerPath(person.id,k))}" onclick="openPlayerLink(event,selected,new URL(this.href).searchParams.get('deck'))">${art(k)}<span><strong>${e(label)}</strong><small>${saved.has(k)?'Saved':'Played'} · ${d?d.total+' games · '+percent(d.wins,d.total)+' wins':'No games in this period'}</small></span><b>›</b></a>`
+ }).join('')+'</div>'
+}
+
+function visitPlayer(id,deck=''){
+if(id!==(selected||me.id))profilePeriod=String(new Date().getFullYear())
+missingPlayer=!players.some(x=>x.id===id);profileDeck=deck
+selected=id;fromCommunity=page===4||fromCommunity||id!==me.id;page=2;originFilter='all';reportRange=0;draw();window.scrollTo(0,0)
+}
+function leaderboard(){
+let mode=communityMode,sort=communitySort,min=['rate','avg'].includes(sort)?communityMin:0
+let all=communityData[mode].slice().sort((a,b)=>b[sort]-a[sort]||b.total-a.total||a.name.localeCompare(b.name))
+let hits=all.filter(x=>x.total>=min).map((x,i)=>({...x,rank:i+1})).filter(x=>mode==='deck'?matchesName(x.name,communityTerm):norm(x.name).includes(norm(communityTerm)))
+let more=mode==='player'&&min?all.filter(x=>x.total<min&&norm(x.name).includes(norm(communityTerm))):[]
+let render=x=>{
+let title=mode==='deck'?duo(x.name)?.[0]||x.name:x.name
+let main=sort==='rate'?percent(x.wins,x.total):sort==='avg'?(x.total?x.avg.toFixed(2).replace('.',','):'—'):x[sort]+' '+({points:'pts',total:'jogos',wins:'vit.'}[sort])
+let start=mode==='player'?`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')"`:mode==='deck'?`<button onclick="metaDetails(${communityData.deck.findIndex(d=>d.name===x.name)})"`:'<div'
+return `${start} class="rankrow"><small>${x.rank||'–'}</small>${mode==='deck'?art(x.name):mode==='player'?'<span class=initial>'+e(x.name.slice(0,2).toUpperCase())+'</span>':''}<span class=rankname><strong>${e(title)}</strong><small>${x.total} jogos · ${x.wins} V · ${x.total-x.wins-x.draws} D · ${x.draws} E</small></span><span class=metric><em>${x.rank?main:'—'}</em><small>${sort==='rate'?x.points+' pts':percent(x.wins,x.total)}</small></span>${mode==='player'?'›':''}</${mode==='player'?'a':mode==='deck'?'button':'div'}>`
+}
+$('#ranking').innerHTML=hits.slice(0,communityLimit).map(render).join('')+(hits.length>communityLimit?'<button onclick="communityLimit+=15;leaderboard()">Mostrar mais</button>':'')+(more.length?'<p>Sem classificação · menos de '+min+' jogos</p>'+more.map(render).join(''):'')+(!hits.length&&!more.length?'<p>Nenhum resultado para estes filtros.</p>':'')
+}
+
+function report(){
+if(missingPlayer){root.innerHTML='<h2>Player unavailable</h2><button onclick="go(4)">Community</button>';return}
+let person=players.find(y=>y.id===selected)||me,own=person.id===me.id
+const bounds=periodBounds()
+const remote=!own&&me.id!=='demo'&&typeof window!=='undefined'
+const summary=remote?fetchPeriod(person.id,bounds):null
+if(remote&&!summary){root.innerHTML='<p role=status>Loading '+e(periodLabel())+'…</p>';return}
+const years=summary?.years||games.map(g=>new Date(g[0].t).getFullYear())
+let matches=games.filter(g=>bySource(g,originFilter)&&periodMatches(g[0].t,bounds))
+let rows=own?matches.map(g=>{let x=g.find(s=>s.id===me.id);return {...x,commander:x.d,total:1,wins:+(x.pos===x.w),draws:+(x.w===-1)}}):summary?.rows??totals.filter(x=>x.owner===person.id&&(x.t==null||periodMatches(x.t,bounds)))
+let saved=new Set(owned.filter(x=>x.owner===person.id&&x.commander).map(x=>canon(x.commander)))
+if(profileDeck)rows=rows.filter(x=>cardKey(x.commander||'Sem deck')===cardKey(profileDeck))
+let sum=k=>rows.reduce((s,x)=>s+x[k],0),n=sum('total'),v=sum('wins'),ties=sum('draws')
+function breakdown(fn){return Object.entries(groupBy(rows,fn)).map(([key,b])=>{let total=b.reduce((s,x)=>s+x.total,0),wins=b.reduce((s,x)=>s+x.wins,0);return {key,total,wins,draws:b.reduce((s,x)=>s+x.draws,0),rate:wins/total}}).sort((a,b)=>b.rate-a.rate||b.total-a.total)}
+let seats=breakdown(x=>'Lugar '+(x.pos+1)),decks=breakdown(x=>canon(x.commander||'Sem deck'))
+function bars(title,list){return '<h2>'+title+'</h2>'+list.map(x=>`<div class=bar><section><span>${e(x.key)}</span><em>${percent(x.wins,x.total)} · ${x.wins}/${x.total}</em></section><small>${scoreLine(x.wins,x.draws,x.total)}</small><div style="width:${100*x.rate}%"></div></div>`).join('')}
+function top(list){let x=list.find(x=>x.total>=3&&x.key!=='Sem deck'&&x.wins);return x?e(x.key)+' · '+percent(x.wins,x.total)+' ('+x.total+')':'Aguardando mais jogos'}
+let best=decks.find(x=>x.key!=='Sem deck'&&x.total>=3&&x.wins)
+let titleOf=x=>duo(x.key)?.[0]||x.key.split(' + ').map(s=>s.split(',')[0]).join(' + ')
+let hasArt=x=>x&&x.key.split(' + ').every(k=>typeof catalog[k.split(' // ')[0]]==='string')
+let artFor=x=>hasArt(x)?art(x.key,true):'<span class="art wide"><img loading=lazy alt="" src="/duelo.webp"></span>'
+let member=players.find(x=>x.id===person.id)||person,handle=tdPath(member)
+let profileUrl=playerPath(person.id,profileDeck)
+root.innerHTML=`<div class=playerHero>
+<div class=coverArt>${artFor(best)}${headToHead(person)}<div class=coverTools>
+${fromCommunity?'<button onclick="go(4)">← Community</button>':''}
+<button onclick="findMember()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Find player</button></div>
+${best?'<small>MELHOR DECK · '+e(titleOf(best))+'</small>':''}</div>
+<div class=profileIdentity>
+<div class=monogram>${e(Array.from(person.name)[0]?.toUpperCase()||'P')}</div>
+<div class=handle><h1>${e(person.name)}</h1><div>${member.slug?'@'+e(member.slug):''}${handle?` <a href="https://topdeck.gg/profile/${handle}" target="_blank" rel="noopener noreferrer">TopDeck ↗</a>`:''}</div></div>
+<div class=quickStats><div>Jogos<b>${n}</b></div><div>Win rate<b>${percent(v,n)}</b></div><div>Pontos${scoreHelp()}<b>${score(v,ties)}</b></div><div>Pts/game<b>${n?(score(v,ties)/n).toFixed(2):'—'}</b></div></div>
+<div class=memberTools>
+${me.id==='demo'?'':`<button class=copyProfile aria-label="Copy link" title="Copy link" data-path="${e(profileUrl)}" onclick="copyMember(this)"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg></button>`}
+${own?'<button class=primary onclick="shareProfile()">Share</button>':`<button onclick="toggleFav('players',selected)">${favs('players').includes(selected)?'★':'☆'} Favorite</button>`}</div>
+</div><span id=copyNotice role=status></span></div>
+${badgeRow(person.id)}
+${own?'<div class=memberNav><button onclick="startPulse()">Pod Pulse</button><button onclick="startPulse(-1,true)">Head to head</button><button onclick="groups()">Groups</button>'+(adminOwner===me.id?'<button onclick="go(7)">Admin</button>':'')+'</div>':''}
+${profileDeck?`<a class=allDecks href="${playerPath(person.id)}" onclick="openPlayerLink(event,selected)">← All decks</a><h2>${e(profileDeck)}</h2>${moxLinks((own?library:owned.filter(x=>x.owner===person.id)).filter(x=>cardKey(x.commander)===cardKey(profileDeck)).map(x=>own?x.code:x.mox))}`:''}
+${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,"originFilter='KEY';report()"):'')+'</div>'}
+<small class=periodCaption>${e(periodLabel())} · ${n} games</small>
+${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
+${!profileDeck&&!own?deckLinks(person,saved,decks):''}
+${n?`<p>Melhor posição · <em>${top(seats)}</em></p><small class=criteria>Destaques por taxa de vitória, com pelo menos 3 jogos e 1 vitória. Mais jogos desempatam.</small>
+<section class=cmdtitle><h2>${profileDeck?'Deck stats':'Commanders'}</h2><small>${decks.length} · By win rate</small></section>
+<div class=cmdgrid>${decks.map(x=>{
+let pts=score(x.wins,x.draws),loss=x.total-x.wins-x.draws
+return `<article class=cmdcard>
+${!profileDeck&&me.id!=='demo'?`<a class=cardHit aria-label="View stats for ${e(x.key)}" href="${e(playerPath(person.id,x.key))}" onclick="openPlayerLink(event,selected,new URL(this.href).searchParams.get('deck'))"></a>`:''}
+<header>${artFor(x)}<strong title="${e(x.key)}">${e(titleOf(x))}</strong></header>
+<div class=cmddata>
+<div class=cmdnames>${e(x.key)}</div>
+<div class=cmdnumbers><div><small>Win rate</small><b>${percent(x.wins,x.total)}</b></div><div><small>Games</small><b>${x.total}</b></div><div><small>Pts/game</small><b>${(pts/x.total).toFixed(2)}</b></div></div>
+<div class=cmddist aria-hidden=true><i style="flex:${x.wins}"></i><i style="flex:${x.draws}"></i><i style="flex:${loss}"></i></div>
+<div class=cmdlegend><span>${x.wins} W</span><span>${x.draws} D</span><span>${loss} L</span><strong>${pts} pts</strong></div>
+</div></article>`
+}).join('')}</div>
+${own?bars('Keep',breakdown(x=>keep(x.m))):''}`:'<p>Não há partidas para esse período e origem.</p>'}
+${own&&n?'<button onclick="exportGames()">Exportar partidas em JSON</button>':''}
+${own?`<button class=light onclick="me.id==='demo'?go(0):db.auth.signOut({scope:'local'})">${me.id==='demo'?'Voltar':'Sair'}</button>`:''}`
+if(n&&remote)memberForm(person.id,rows)
+}
+function exportGames(){
+let url=URL.createObjectURL(new Blob([JSON.stringify({jogador:me.name,jogos:games.map(g=>({pontos:g[0].w===-1?1:g[g[0].w]?.id===me.id?7:0,data:new Date(g[0].t),vencedor:g[0].w<0?'Empate':g[0].w+1,detalhes:JSON.parse(g[0].details),mesa:g.map(x=>({lugar:x.pos+1,jogador:x.n,deck:x.d,keep:keep(x.m)}))}))},null,2)],{type:'application/json'}))
+let a=document.createElement('a');a.href=url;a.download='pod-cedh.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+/*PULSE_JS*/
+start().catch(err=>{root.textContent=err.message})
+</script></html>

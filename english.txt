@@ -1,0 +1,224 @@
+pt-BR|en-GB
+Sobre o Pod|About Pod
+Dados por|Data by
+Política de privacidade|Privacy policy
+Carregando|Loading
+Não informado|Unknown
+Falha ao salvar|Could not save
+Você|You
+Demonstração|Demo
+SEU DIÁRIO DE cEDH|YOUR cEDH JOURNAL
+Criar conta com e-mail|Sign up with email
+Entrar no Pod|Sign in to Pod
+Entrar com Google|Continue with Google
+Entrar|Sign in
+Criar conta|Create account
+Senha|Password
+Mínimo de 8 caracteres|At least 8 characters
+Já tenho conta|I have an account
+Ao entrar com Google, usamos seu e-mail e perfil básico para identificar sua conta.|We use your Google email and basic profile to identify your account.
+Confirme o e-mail e volte aqui para entrar. Mesmo que o redirecionamento falhe, tente entrar após confirmar.|Check your email and sign in after confirming your address.
+Crie sua conta no Pod|Create your Pod profile
+Seu apelido ficará visível na lista de jogadores deste site. Outros jogadores veem seus comandantes e estatísticas resumidas.|Your nickname, commanders and summary stats are visible to other Pod players.
+Seu apelido|Your nickname
+Histórico|History
+Perfil|Profile
+Comunidade|Community
+Arraste o número para trocar de lugar. Toque na arte para escolher o deck.|Drag a seat number to reorder. Tap the art to choose a deck.
+lugares|seats
+Importar deck|Import deck
+Nova partida|New game
+Detalhes opcionais|Optional details
+Data e hora|Date and time
+Turno final|Final turn
+Como terminou?|Win condition
+Ex. Oracle, combate, tempo|Oracle, combat, time
+Notas da mesa|Shared notes
+Visíveis para os participantes|Visible to everyone in this game
+Turno|Turn
+Mesa de demonstração|Demo table
+Os jogadores são fictícios. Entre na sua conta para guardar partidas e acompanhar seus resultados.|Sample players only. Sign in to save games and track your results.
+Confira a data da partida.|Check the date.
+Confira o turno final.|Check the final turn.
+Salvando|Saving
+Salvar partida|Save game
+Remover da coleção e manter o histórico?|Remove from collection and keep game history?
+Meus decks|My decks
+Buscar deck ou comandante|Search lists or commanders
+Mais jogados|Most played
+Maior taxa de vitória|Highest win rate
+Nome A–Z|Name A–Z
+Última partida|Last played
+Ainda sem partidas|No linked games
+Usar na mesa|Use at table
+Nenhum deck encontrado.|No matching decks.
+Cole um link do Moxfield em + Importar para adicionar seu primeiro deck.|Use Import to add your first Moxfield list.
+Salvar por comandante|Save by commander
+Novo deck|New deck
+Link do Moxfield|Moxfield link
+Importar pelo link|Import link
+Nome nas estatísticas|List name
+Usar nome do comandante|Use commander name
+Importar lista exportada|Paste exported list
+Cole o texto exportado do Moxfield|Paste a Moxfield export
+Remover da coleção|Remove from collection
+Cole o link completo do deck.|Paste a full deck URL.
+Buscando comandante|Looking up commander
+Consultando o Moxfield pelo navegador|Checking Moxfield in your browser
+Usando a última consulta verificada. Confira antes de salvar.|Using cached results. Check before saving.
+Confira os dados importados.|Review your list.
+O servidor não conseguiu acessar o Moxfield.|Moxfield could not be reached.
+O Moxfield demorou para responder.|Moxfield timed out.
+A resposta não trouxe comandantes.|Missing commander data.
+O Moxfield recusou a consulta.|Moxfield declined the request.
+Deck não encontrado. Confira o link.|Deck not found. Check the URL.
+Muitas consultas. Tente novamente mais tarde.|Rate limit reached. Try later.
+Falha ao consultar o deck. Verifique a conexão e tente novamente.|Check your connection and try again.
+Informe o comandante acima.|Enter a commander above.
+Confira o comandante identificado.|Check the commander.
+Confira o link do Moxfield.|Check your Moxfield link.
+Nome do guest|Guest name
+Escolher deck|Choose deck
+Jogador já na mesa. Arraste para trocar.|Player already seated. Drag to swap.
+Arraste seu lugar para mudar de posição.|Drag your seat to move.
+Tudo|All
+Manuais|Manual
+Links dos torneios|Tournament URLs
+Cole até 20 links. Só entram mesas de EDH concluídas com 3 ou 4 jogadores. Repetir um evento preserva as partidas já importadas.|Paste up to 20 links. Repeated imports preserve existing games.
+Importar torneios|Import tournaments
+Seu perfil TopDeck|Your TopDeck profile
+Pedido aguardando confirmação.|Pending verification.
+O administrador precisa confirmar sua identidade. As mesas já importadas em que você jogou serão vinculadas ao seu histórico. Para outros eventos, use os links dos torneios depois da aprovação.|An admin must verify your identity. Existing games will be linked automatically. Full history imports automatically after approval.
+Solicitar vínculo|Request verification
+Pedidos de vínculo|Account requests
+Confirme a identidade com o jogador antes de aprovar. O vínculo dá acesso às partidas dele.|Confirm the identity with the player first. Linking grants access to their games.
+Jogador nas suas mesas|Player from your tables
+Ou ID confirmado do TopDeck|Or verified TopDeck ID
+Confirmar vínculo|Confirm link
+Dados de torneios por TopDeck.gg|Tournament data by TopDeck.gg
+Pedido enviado. Aguarde a confirmação.|Verification requested.
+Cole de 1 a 20 links de torneios do TopDeck.|Paste 1–20 tournament URLs.
+Consultando as rodadas|Checking rounds
+novas ·|new ·
+já salvas|already saved
+mesas ignoradas|skipped tables
+lugares vinculados|linked seats
+Importar do TopDeck.gg|TopDeck sync
+Torneio no TopDeck.gg|Tournament on TopDeck.gg
+Sem deck|Unknown deck
+Editar meus dados|Edit my seat
+Nenhuma partida neste filtro.|No games match this filter.
+Mover lugar|Move seat
+Escolher comandante|Choose commander
+Vitória de|Winner
+Quem joga no lugar|Player in seat
+Buscar ou nomear guest|Find a player or name a guest
+Usar guest|Use guest
+por jogo|per game
+Convidar para o lugar|Invite to seat
+QR Code para reivindicar este lugar|Scan to claim this seat
+Escaneie para entrar na partida|Scan to join the game
+Uso único · válido por 24 horas|Single use · valid for 24 hours
+Mostre só a quem jogou. Gerar outro convite para este lugar invalida este código.|Only share with this player. A new invite invalidates this code.
+Link do convite|Invite link
+Compartilhar link|Share link
+Copiar link|Copy link
+Cancelar convite|Revoke invite
+Copiado!|Copied!
+Reivindique seu lugar na partida|Claim your seat
+É o seu lugar?|Is this your seat?
+Mesa de|Hosted by
+O resultado vai contar para|This result will count for
+Você poderá editar o deck e o Keep.|You can edit your deck and keep.
+Reivindicar lugar|Claim seat
+Lugar reivindicado|Seat claimed
+Minha coleção|My collection
+Buscar por nome, RogSi, Blue Farm…|Search by name, RogSi, Blue Farm…
+Usar nome digitado|Use typed name
+Ilustrações via|Artwork via
+Na coleção|In collection
+aqui ·|here ·
+jogos no Pod|games on Pod
+Adicionar parceiro|Add partner
+Use o nome digitado para um novo comandante.|Use the typed name for a new commander.
+Apagar esta partida do histórico e das estatísticas de todos? Esta ação não pode ser desfeita.|Delete this game from all histories and stats? This cannot be undone.
+Partida apagada|Game deleted
+Apagar partida|Delete game
+Calculando os resultados do Pod|Loading Pod results
+Não foi possível carregar os dados.|Could not load data.
+Tentar de novo|Try again
+Geral|Overall
+Período|Period
+Desde sempre|All time
+Perfis ativos|Active profiles
+Melhor taxa|Highest rate
+Mais jogado|Most played
+Sem vitórias com a amostra mínima.|No wins meeting the sample threshold.
+Não há decks identificados neste filtro.|No known decks for these filters.
+Buscar comandante ou dupla|Find commander or pair
+Ordenar por|Sort by
+Taxa de vitória|Win rate
+Pontos por jogo|Points per game
+Mais jogos|Most games
+Mínimo de jogos para médias|Minimum games for averages
+Mín.|Min.
+Como os números são calculados?|How are stats calculated?
+Vitória vale 7, empate 1, derrota 0.|Win 7, draw 1, loss 0.
+vitórias ÷ jogos. O mínimo de jogos vale para taxas, médias e o destaque de melhor taxa. Em caso de empate, priorizamos mais jogos e depois o nome.|wins ÷ games. Minimum games apply to rates and averages. Ties use game count then name.
+Destaques de comandantes|Commander highlights
+Mostrar mais|Show more
+Nenhum resultado para estes filtros.|No matching results.
+Aguardando mais jogos|Waiting for more games
+Ver perfil|View profile
+MELHOR DECK|BEST DECK
+de vitórias em|wins in
+Sua mesa, seu histórico|Your table, your history
+Melhor posição|Best seat
+Destaques por taxa de vitória, com pelo menos 3 jogos e 1 vitória. Mais jogos desempatam.|Ranked by win rate with at least 3 games and 1 win. More games break ties.
+Não há partidas para esse período e origem.|No games for this source and period.
+Exportar partidas em JSON|Export games as JSON
+Comandantes|Commanders
+Comandante|Commander
+Jogadores|Players
+Jogos|Games
+Partidas|Games
+Vitórias|Wins
+Empates|Draws
+Vitória|Win
+Empate|Draw
+Derrota|Loss
+vitórias|wins
+empates|draws
+derrotas|losses
+jogos|games
+dias|days
+Pontos|Points
+Posições|Seats
+Posição|Seat
+Lugar|Seat
+Mesa|Table
+Ordenar|Sort
+Escolher|Select
+Convidar|Invite
+Importar|Import
+Editar|Edit
+Remover|Remove
+Salvar|Save
+Cancelar|Cancel
+Fechar|Close
+Voltar|Back
+Sair|Sign out
+· eu|· me
+ V ·| W ·
+ D ·| L ·
+} E<|} D<
+O histórico será mantido.|History will be preserved.
+Vincular|Link
+ a @| to @
+ e às mesas do ID | and games for ID 
+parceiro|partner
+Pesquisar|Search
+Buscar jogador pelo apelido|Search by nickname
+Cada mesa conta uma vez. Os decks e lugares contam participações, inclusive de convidados.|Each game counts once. Deck and seat stats include guest appearances.
+participações sem deck identificado ficam fora do ranking de decks. Apenas contas do Pod aparecem em Jogadores.|unknown decks are excluded. Only Pod accounts appear under Players.
+Sem classificação · menos de|Unranked · fewer than

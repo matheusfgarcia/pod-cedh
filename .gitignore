@@ -9,3 +9,4 @@ backups/
 dist/
 dados.json
 *.sqlite
+verified.json
