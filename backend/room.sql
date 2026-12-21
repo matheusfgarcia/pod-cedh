@@ -1,4 +1,4 @@
-create function public.pod_live(q jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function public.pod_live(q jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid; a text:=q->>'action'; k uuid:=(q->>'ticket')::uuid; r pod.rooms; b int;
 begin
 select id into strict u from pod.people where uid=auth.uid();
@@ -20,15 +20,29 @@ if not u=any(r.members) then raise exception 'Not seated';end if;
 if a in ('join','create','pick') and r.state='open' then perform pod.seat_live(k,u,q);
 elsif a='leave' and u<>r.host and r.state='open' then
 r.members:=array_remove(r.members,u);delete from pod.chairs where ticket=k and pid=u;
+elsif a='remove' and r.host=u and r.state='open' then
+if q->>'player' is null or (q->>'player')::uuid=u or not ((q->>'player')::uuid=any(r.members)) then raise exception 'Select another seated player';end if;
+r.members:=array_remove(r.members,(q->>'player')::uuid);
+delete from pod.chairs where ticket=k and pid=(q->>'player')::uuid;
 elsif a='cancel' and u=r.host and r.state in ('open','playing') then r.state:='cancelled';
 elsif a in ('rotate','undo') and u=r.host and r.state='open' then
 b:=case when a='rotate' then 1 else cardinality(r.members)-1 end;
 r.members:=r.members[b+1:]||r.members[:b];
 elsif a='begin' and u=r.host and r.state='open' then
-if cardinality(r.members)<>4 or (select count(*) from pod.chairs where ticket=k)<>4 then raise exception 'All four players must choose decks';end if;
+if q?'order' and to_jsonb(r.members) is distinct from q->'order' then raise exception 'Seats changed. Refresh the table.';end if;
+if cardinality(r.members) not in (3,4) or (select count(*) from pod.chairs where ticket=k and pid=any(r.members) and nullif(cmd,'') is not null)<>cardinality(r.members) then raise exception 'Three or four players must choose decks';end if;
 r.state:='playing';r.started:=now();r.expires:=now()+interval '12 hours';
 elsif a='finish' and u=r.host and r.state in ('playing','finished') then
-if r.state='playing' then r.gid:=pod.finish(r,q);r.state:='finished';
+if r.state='playing' then
+if (q->>'winner')::int >= cardinality(r.members) then raise exception 'Check winner';end if;
+r.gid:=pod.finish(r,q);
+update pod.games set details=details||jsonb_strip_nulls(jsonb_build_object(
+ 'turn',left(q->>'turn',3),'reason',left(q->>'reason',60),'notes',left(q->>'notes',500))) where id=r.gid;
+update pod.seats set m=(q->>'keep')::int where game=r.gid and player=u and (q->>'keep')::int between 0 and 8;
+if q?'meta' then
+ update pod.journal set meta=jsonb_build_object('session',left(q#>>'{meta,session}',80),'minutes',left(q#>>'{meta,minutes}',10),'notes',left(q#>>'{meta,notes}',500)) where gid=r.gid and pid=u;
+end if;
+r.state:='finished';
 else a:='read';end if;
 elsif a in ('confirm','dispute') and r.state='finished' and r.gid is not null then
 if r.votes->>u::text=a then a:='read';else r.votes:=r.votes||jsonb_build_object(u::text,a);end if;

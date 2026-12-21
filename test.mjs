@@ -78,10 +78,10 @@ assert.match(pick('main').innerHTML,/0 pts/)
 const roomTest=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+`;
 catalog=cat;me={id:'a',name:'A'};players=[me];key='test';library=[{code:'a1',commander:'Arcum Dagsson',title:'Version one'}]
 p=[{id:'a',d:'Arcum Dagsson',n:'A',code:'a1'},...['b','c','d'].map(n=>({n,id:n,d:'Arcum Dagsson'}))]
-room={players:p,host:'a',state:'open',votes:{}};page=6;draw();if(!root.innerHTML.includes('Show QR'))throw Error('Missing QR')
-room.state='playing';draw();if(!root.innerHTML.includes('finishRoom(3)'))throw Error('Missing result buttons')
+syncTable({ticket:'test',players:p,host:'a',state:'open',votes:{}},'create');page=0;draw();if(!root.innerHTML.includes('Show QR'))throw Error('Missing QR')
+room.state='playing';draw();if(!root.innerHTML.includes('finishRoom(w)'))throw Error('Missing result buttons')
 room.state='finished';room.game='new';draw();if(!root.innerHTML.includes('Dispute'))throw Error('Missing review')
-page=0;draw();if(!root.innerHTML.includes('Version one'))throw Error('Missing list')
+restoreLocalTable();page=0;draw();if(!root.innerHTML.includes('Version one'))throw Error('Missing list')
 choice=0;assignDeck('Arcum Dagsson');if(p[0].code!=='a1')throw Error('Lost code')
 assignDeck('Tymna the Weaver');if(p[0].code)throw Error('Wrong code')
 `)
@@ -233,3 +233,20 @@ const result=generateLeaders({player:[{id:'a',name:'First',total:20,avg:2,wins:5
 assert.match(result,/First.*Second/s)
 assert.doesNotMatch(result,/Excluded/)
 console.log('Best player, tie breaker, minimum and source filter removal passed')
+const qrApi=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+`;
+catalog=cat;me={id:'a',name:'A'};players=[me];key='qr-test'
+p=[{id:'a',n:'A',d:'Arcum Dagsson'}];page=1
+return {liveAction,go,state:()=>({page,p})}`)
+const qrCalls=[]
+const qrSeats=['host','a','c'].map(id=>({id,n:id,d:'Arcum Dagsson'}))
+const qrUi=qrApi({hidden:true,querySelector:pick},{createClient:()=>({rpc:async(name,{q})=>{
+ qrCalls.push([name,q.action,q.ticket])
+ return {data:{players:qrSeats,host:'host',state:'open',ticket:q.ticket,votes:{}}}
+}})},{getItem:()=>null,setItem(){}},{search:''},cat)
+await qrUi.liveAction('join',{ticket:'qr-fixture'})
+assert.equal(qrUi.state().page,0)
+assert.deepEqual(qrUi.state().p.map(s=>s.id),['host','a','c'])
+assert.deepEqual(qrCalls,[['pod_live','join','qr-fixture']])
+assert.match(pick('main').innerHTML,/Leave table/)
+assert.doesNotMatch(pick('main').innerHTML,/releasePlayer|Start game|saveGame/)
+console.log('QR join uses active Table and keeps host-only actions hidden')
