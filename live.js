@@ -796,7 +796,7 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
- handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+deckAchievements(list)+
+ matchupMap(list)+handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+deckAchievements(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll" tabindex="0"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
@@ -1264,4 +1264,34 @@ function resetPractice(){
  }catch{return alert('Could not save a backup. No games removed.')}
  localStorage.removeItem(practiceKey)
  location.reload()
+}
+
+let matchupMin=3,matchupOrder='games'
+function matchupRows(list,min,sort){
+ const groups=new Map()
+ for(const game of list){
+  for(const [id,name] of game.opponents){
+   if(!groups.has(id))groups.set(id,{name,all:[],seats:[[],[],[],[]]})
+   const group=groups.get(id)
+   group.all.push(game)
+   group.seats[game.pos]?.push(game)
+  }
+ }
+ const rows=[...groups.values()].filter(g=>g.all.length>=min).map(g=>({name:g.name,...deckNumbers(g.all),seats:g.seats.map(deckNumbers)}))
+ const direction=sort==='best'?-1:sort==='worst'?1:0
+ return rows.sort((a,b)=>direction*(a.rate-b.rate)||b.n-a.n||a.name.localeCompare(b.name))
+}
+function matchupMap(list){
+ const rows=matchupRows(list,matchupMin,matchupOrder)
+ const cell=x=>{
+  if(!x.n)return '<td aria-label="No games">—</td>'
+  const tone=x.n<3?'muted':x.rate>.25?'high':x.rate<.25?'low':'even'
+  return '<td><span class="heat '+tone+'">'+percent(x.w,x.n)+'<small>'+x.w+'/'+x.n+'</small></span></td>'
+ }
+ return '<details class="matchMap"><summary>Matchup heatmap · '+rows.length+' opponents</summary>'+
+ '<div class="duelFilters"><label>Min. games<select onchange="matchupMin=Number(this.value);refreshLab()">'+[1,3,5,10,20].map(n=>opt(n,n,matchupMin)).join('')+'</select></label>'+
+ '<label>Order<select onchange="matchupOrder=this.value;refreshLab()">'+[['games','Most played'],['best','Best first'],['worst','Worst first']].map(([k,v])=>opt(k,v,matchupOrder)).join('')+'</select></label></div>'+
+ '<small>Your wins / games by starting seat against each commander. Minimum applies to the whole row. Draws count as games.</small>'+
+ (rows.length?'<div class="matrixScroll" tabindex="0"><table aria-label="Matchups by starting seat"><thead><tr><th>Opponent</th><th>Seat 1</th><th>Seat 2</th><th>Seat 3</th><th>Seat 4</th><th>All</th></tr></thead><tbody>'+
+ rows.map(x=>'<tr><th scope="row">'+e(x.name)+'</th>'+x.seats.map(cell).join('')+cell(x)+'</tr>').join('')+'</tbody></table></div><small>Green above 25% · amber below 25% · muted under 3 games · dash for no games. A repeated opponent counts once per table.</small>':'<p>No opponents meet this minimum. Try fewer games or a longer period.</p>')+'</details>'
 }

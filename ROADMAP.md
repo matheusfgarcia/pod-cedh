@@ -17,6 +17,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Pendente — base de testes partilhada entre dispositivos com contas fictícias e credenciais próprias.
 
 ## 3 · Estatísticas
+- Em teste — mapa de matchups por posição, com mínimo ajustável e ordenação por frequência ou taxa de vitória.
 
 - Em teste — comparação entre duas listas por período, origem, posição, turnos, mulligans e commanders adversários em comum.
 
