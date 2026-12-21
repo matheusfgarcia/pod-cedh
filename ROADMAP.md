@@ -17,7 +17,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 - Em teste — commander por posição, [matchups](https://github.com/matheusfgarcia/pod-cedh/pull/1) e [evolução por blocos de partidas](https://github.com/matheusfgarcia/pod-cedh/pull/2).
 - Em teste — mãos iniciais por posição e média de mulligans.
-- Pendente — turnos de vitória, composições de mesa e comparação direta de jogadores.
+- Em teste — mediana, distribuição e melhor turno de vitória.
+- Pendente — composições de mesa e comparação direta de jogadores.
 
 ## 4 · Competitividade
 
