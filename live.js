@@ -1318,3 +1318,32 @@ function hallOfFame(players,min){
  return '<section class="insight"><h3>Hall of Fame</h3><small>Selected period · Minimum '+min+' games · Shared records · Wins / games</small>'+
  (cards?'<div class="podHonors">'+cards+'</div>':'<p>No qualifying players in this period.</p>')+'</section>'
 }
+
+function monthlyRecap(rows){
+ const months=new Map()
+ for(const x of rows){
+  if(x.t==null||!Number.isFinite(new Date(x.t).getTime()))continue
+  const key=pulseDate(x.t).slice(0,7)
+  if(!months.has(key))months.set(key,{n:0,w:0,d:0,decks:new Map()})
+  const m=months.get(key)
+  m.n++
+  m.w+=x.wins
+  m.d+=x.draws
+  if(x.commander){
+   const name=canon(x.commander)
+   m.decks.set(name,(m.decks.get(name)||0)+1)
+  }
+ }
+ if(!months.size)return ''
+ const entries=[...months.keys()].sort().reverse().map(key=>{
+  const m=months.get(key),[year,month]=key.split('-').map(Number)
+  const prev=months.get(pulseDate(new Date(year,month-2,1)).slice(0,7))
+  const delta=prev?Math.round(100*(m.w/m.n-prev.w/prev.n)):null
+  const most=[...m.decks].sort((a,b)=>b[1]-a[1])
+  const names=most.filter(x=>x[1]===most[0][1]).map(x=>e(x[0])).join(' · ')
+  const label=new Date(year,month-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})
+  return '<article><strong>'+label+'</strong><b>'+percent(m.w,m.n)+'</b><small>'+m.n+' games · '+m.w+' W · '+(m.n-m.w-m.d)+' L · '+m.d+' D</small><p>'+(7*m.w+m.d)+' pts'+(delta===null?'':' · '+(delta>0?'+':'')+delta+' pp vs previous month')+'</p>'+
+   (names?'<small>Most played ('+most[0][1]+')</small>'+names:'')+'</article>'
+ }).join('')
+ return '<section class="insight deckLab"><details><summary>Monthly recap</summary><small>Local calendar · Current filters · 7 points per win, 1 per draw. Win rate changes compare consecutive months only. Months may be partial.</small><div class="podHonors">'+entries+'</div></details></section>'
+}
