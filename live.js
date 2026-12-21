@@ -954,7 +954,7 @@ function pairTables(a){
  return tables
 }
 function eventBody(a){
- let out=simStandings(a)+'<p>One winner or a draw per table. Pairing prioritises fewer repeat opponents, then seat rotation.</p>'
+ let out=simStandings(a)+eloPanel(a)+'<p>One winner or a draw per table. Pairing prioritises fewer repeat opponents, then seat rotation.</p>'
  for(const [i,round] of a.history.entries()){
   out+='<details><summary>Round '+(i+1)+' · results</summary>'+round.map((t,j)=>'<p>Table '+(j+1)+' · '+(t.winner===-1?'Draw':e(a.names[t.winner]))+'<br><small>'+t.pod.map(id=>e(a.names[id])).join(' · ')+'</small></p>').join('')+'</details>'
  }
@@ -1053,4 +1053,27 @@ async function sendSyncAlert(){
   const reg=await navigator.serviceWorker?.getRegistration()
   await reg?.showNotification('Pod cEDH',{body:'Pending games synced.',tag:'pod-sync',icon:'/logo.png'})
  }catch{}
+}
+
+// Experimental multiplayer Elo. Regular rounds only. No official standings use it.
+function simulationRatings(a){
+ const scores=a.names.map(()=>1500)
+ for(const round of a.history){
+  const before=scores.slice()
+  for(const {pod,winner} of round){
+   for(const [i,left] of pod.entries())for(const right of pod.slice(i+1)){
+    if(winner!==-1&&winner!==left&&winner!==right)continue
+    const actual=winner===-1?0.5:winner===left?1:0
+    const expected=1/(1+10**((before[right]-before[left])/400))
+    const delta=32*(actual-expected)/(pod.length-1)
+    scores[left]+=delta
+    scores[right]-=delta
+   }
+  }
+ }
+ return scores
+}
+function eloPanel(a){
+ const rows=simulationRatings(a).map((value,id)=>({value,id})).sort((x,y)=>y.value-x.value||x.id-y.id)
+ return '<details class="insight"><summary>Experimental Elo · practice only</summary><p>Starts at 1500. Each winner is compared to the other three players. A draw compares all pairs. K = 32 divided by three per pair. Regular rounds only. No effect on qualification.</p><ol>'+rows.map(x=>'<li>'+e(a.names[x.id])+' · '+Math.round(x.value)+'</li>').join('')+'</ol></details>'
 }

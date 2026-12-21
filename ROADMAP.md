@@ -27,7 +27,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — recordes por commander e período.
 - Em teste — consistência por blocos completos de partidas.
 - Em teste — três desafios por commander calculados a partir dos filtros, sem gravar distintivos públicos.
-- Proposta — validar regras de Elo para quatro jogadores antes de atribuir classificações oficiais.
+- Experiência no simulador — Elo inicial de 1500, K de 32 dividido por três por confronto, apenas vencedor contra adversários ou todos os pares em caso de empate. Não afeta qualificação. Regras oficiais por aprovar.
 
 ## 5 · Integrações
 
