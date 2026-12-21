@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,seatMatrix,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -101,3 +101,10 @@ const goals=ui.deckGoals([0,1,2,3,3].map((pos,i)=>({pos,turn:i+3,win:true,table:
 assert.deepEqual(goals.map(x=>x[1]),[4,1,1])
 assert.deepEqual(ui.deckGoals([]).map(x=>x[1]),[0,0,0])
 console.log('Deck challenges: unique seats, repeated lineups, speed and empty state passed')
+const links=ui.reviewLinks(['https://moxfield.com/decks/trial1','https://www.moxfield.com/decks/trial1?x=2','moxfield.com/decks/trial2','missing'].join('\n'),[{code:'trial2'}])
+assert.deepEqual(links.map(x=>x.status),['Ready','Duplicate','Already saved','Invalid link'])
+assert.equal(ui.reviewLinks('invalid\n'.repeat(25),[]).length,20)
+ui.go(3)
+assert.match(pick('main').innerHTML,/Check Moxfield links/)
+ui.go(2)
+console.log('Moxfield link checks, duplicates and input limit passed')
