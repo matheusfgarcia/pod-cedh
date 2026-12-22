@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,initials,closeAccount,sourceTabs,bySource,userMenu,preferredPanel,suggestSession,decideSession,offerSession,entry,groupByEvents,restorePreviewSessions,offer:()=>offeredSession,reopen:()=>{sessionVisit="";offerSession()},lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,changeSession,sessionGroups,mySessions,initials,closeAccount,sourceTabs,bySource,userMenu,preferredPanel,suggestSession,decideSession,offerSession,entry,groupByEvents,restorePreviewSessions,offer:()=>offeredSession,reopen:()=>{sessionVisit="";offerSession()},lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -422,3 +422,13 @@ assert.equal(pick('#accountDrop').hidden,false)
 ui.userMenu()
 assert.equal(pick('#accountDrop').hidden,true)
 console.log('Account initials and dropdown passed')
+const grouped=ui.sessionGroups().find(([name])=>name===label)[1]
+await ui.changeSession(grouped,label,'Friday')
+await ui.changeSession(grouped.slice(0,2),'Friday','Late')
+assert.equal(ui.sessionGroups().find(([n])=>n==='Friday')[1].length,2)
+await assert.rejects(ui.changeSession(grouped,'Friday','Old'))
+await ui.changeSession(grouped.slice(0,2),'Late','')
+assert.ok(ui.entry(grouped[0]).meta.skipSession)
+ui.mySessions()
+assert.match(pick('dialog').innerHTML,/Friday/)
+console.log('Sessions rename, split, stale edit and ungroup passed')
