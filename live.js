@@ -1362,10 +1362,10 @@ function hallOfFame(players,min){
   const best=eligible.reduce((n,x)=>Math.max(n,score(x)),0)
   if(!best)return ''
   const leaders=eligible.filter(x=>score(x)===best)
-  return '<article><small>'+label+'</small><b>'+display(leaders[0])+'</b>'+
-   leaders.map(x=>'<a href="'+e(playerPath(x.id))+'">'+e(x.name)+' · '+x.wins+'/'+x.total+'</a>').join('')+'</article>'
+  return '<article><div class=recordHead><strong>'+label+'</strong><b>'+display(leaders[0])+'</b></div>'+
+   leaders.map(x=>'<a href="'+e(playerPath(x.id))+'"><span>'+e(x.name)+'</span><span>'+x.wins+' / '+x.total+'</span></a>').join('')+'</article>'
  }).join('')
- return '<section class="insight"><h3>Hall of Fame</h3><small>Selected period · Minimum '+min+' games · Shared records · Wins / games</small>'+
+ return '<section class="insight hallRecords"><h3>Hall of Fame</h3><small>Selected period · Minimum '+min+' games · Shared records · Wins / games</small>'+
  (cards?'<div class="podHonors">'+cards+'</div>':'<p>No qualifying players in this period.</p>')+'</section>'
 }
 
