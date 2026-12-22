@@ -652,3 +652,10 @@ body:has(#user:not([hidden])) > button.light{display:none}
 #user[data-accent=lilac]:not(:empty){background:#33294b;color:#e3c3ff;border-color:#79619b}
 #accountDrop input{width:100%;min-height:44px;font-size:16px;box-sizing:border-box}
 #accountDrop small{display:block;padding:6px 12px;color:#bed0cf}
+.tournamentPanel{margin:12px 0}
+.eventMetrics{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px;margin:12px 0}
+.eventMetrics>div{background:#121b1e;padding:12px 3px;border-radius:12px;text-align:center;color:#bdcccb;font-size:12px}
+.eventMetrics b{display:block;color:white;font-size:22px;font-variant-numeric:tabular-nums}
+.eventMetrics>div:last-child b{color:#c9fa82}
+.eventItem summary{overflow-wrap:anywhere;min-height:44px;padding:12px 0}
+.eventItem a{display:inline-block;padding:12px 0}

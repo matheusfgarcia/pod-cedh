@@ -195,9 +195,52 @@ if((w!==null||draft.notes||draft.turn)&&!confirm('Replace the current draft?'))r
 p=last.map(x=>({id:x.id,n:x.n,d:x.d,m:null,code:x.id===me.id?entry(last).code:null}))
 w=null;draft={};undone=false;draw()
 }
-function tournamentView(){
-let events=groupByEvents(orderedGames().filter(g=>tdInfo(g).topdeck).map(g=>({g})))
-modal('<h2>My tournaments · '+events.size+'</h2><small>A dash means no official value was supplied. Refresh history to include older results.</small>'+Array.from(events.values(),items=>{let gs=items.map(x=>x.g),k=tdInfo(gs[0]).topdeck,r=roll(gs);return '<details><summary>'+e(tdInfo(gs[0]).event)+' · '+r.points+' pts</summary><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L</p>'+officialLine(k)+'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(k)+'">TopDeck.gg</a>'+gs.slice().reverse().map(g=>'<small>Round '+e(tdInfo(g).round)+'</small>'+gameRows([g])).join('')+'</details>'}).join(''))
+function tournamentStats(list){
+ const groups=groupByEvents(list.filter(g=>tdInfo(g).topdeck&&selfSeat(g)).map(g=>({g})))
+ const events=Array.from(groups.values(),items=>{
+  const gs=items.map(x=>x.g),info=tdInfo(gs[0]),id=info.topdeck
+  const rank=official[id]?.final_rank
+  const rounds=gs.map(g=>String(tdInfo(g).round||'').trim())
+  const final=rounds.some(x=>/^(finals?|top\s*4)$/i.test(x))
+  const played=final||rounds.some(x=>/^top\s*\d+$/i.test(x))
+  const storage=key+'-cut-'+id
+  const manual=localStorage.getItem(storage)
+  const cut=played?'yes':['yes','no','none'].includes(manual)?manual:'unknown'
+  return {gs,info,id,rank,storage,played,cut,top4:rank>0?rank<=4:final,ranked:rank>0||final}
+ }).sort((a,b)=>b.gs[0][0].t-a.gs[0][0].t)
+ const count=f=>events.filter(f).length
+ const cuts=count(x=>x.cut==='yes'),known=cuts+count(x=>x.cut==='no')
+ return {events,cuts,known,unknown:count(x=>x.cut==='unknown'),top4:count(x=>x.top4),ranked:count(x=>x.ranked)}
+}
+function eventOverview(s){
+ return '<div class="eventMetrics"><div>Events<b>'+s.events.length+'</b></div><div>Top 4<b>'+s.top4+'</b></div><div>Conversion<b>'+percent(s.cuts,s.known)+'</b></div></div>'+
+ '<small>'+s.cuts+' cuts / '+s.known+' known · '+s.unknown+' unknown · '+s.ranked+'/'+s.events.length+' with placement or final</small>'
+}
+function profileEvents(matches,filter){
+ const s=tournamentStats(matches.filter(g=>!filter||cardKey(selfSeat(g)?.d)===cardKey(filter)))
+ if(!s.events.length)return ''
+ return '<div class="insight tournamentPanel"><div class=formHead><h3>Tournaments</h3><button onclick="tournamentView(true)">Details ↗</button></div>'+eventOverview(s)+'</div>'
+}
+function tournamentView(filtered=false){
+ const list=orderedGames().filter(g=>!filtered||(periodMatches(g[0].t,periodBounds())&&(!profileDeck||cardKey(selfSeat(g)?.d)===cardKey(profileDeck))))
+ const s=tournamentStats(list)
+ modal('<h2>My tournaments</h2>'+eventOverview(s)+
+ '<details><summary>How it works</summary><p>Top 4 uses official places 1–4, or a recorded final when placement is missing. Conversion counts cuts made among events with a known cut result. Unknowns and events without a cut are excluded. Top rounds and finals count automatically. Manual results stay on this device.</p><small>Missing standings? Refresh your TopDeck history. A dash means no official value is available.</small></details>'+
+ (s.events.length?'':'<p>No imported tournaments in this selection.</p>')+
+ s.events.map(({gs,info,id,rank,played,cut},i)=>{
+  const r=roll(gs)
+  return '<details class=eventItem><summary>'+e(info.event||'Tournament')+' · '+(rank?'#'+rank:'—')+'</summary><small>'+e(new Date(gs[0][0].t).toLocaleDateString())+'</small><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L · '+percent(r.wins,r.n)+' win rate</p>'+officialLine(id)+
+  (played?'<p>Top cut ✓</p>':'<label>Top cut<select data-cut="'+i+'">'+[['unknown','Unknown'],['yes','Made cut'],['no','Missed cut'],['none','No cut held']].map(([v,label])=>opt(v,label,cut)).join('')+'</select></label>')+
+  '<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(id)+'">TopDeck.gg ↗</a>'+gs.slice().reverse().map(g=>'<small>Round '+e(tdInfo(g).round)+'</small>'+gameRows([g])).join('')+'</details>'
+ }).join(''))
+ box.querySelectorAll?.('[data-cut]').forEach(input=>input.onchange=()=>{
+  const idx=+input.dataset.cut,scroll=box.scrollTop
+  localStorage.setItem(s.events[idx].storage,input.value)
+  if(page===2)report()
+  tournamentView(filtered)
+  box.querySelectorAll('.eventItem')[idx].open=true
+  box.scrollTop=scroll
+ })
 }
 function queueKey(){return key+'-outbox'}
 function outbox(){return JSON.parse(localStorage.getItem(queueKey())||'[]')}
