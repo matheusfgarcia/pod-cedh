@@ -1077,3 +1077,30 @@ function eloPanel(a){
  const rows=simulationRatings(a).map((value,id)=>({value,id})).sort((x,y)=>y.value-x.value||x.id-y.id)
  return '<details class="insight"><summary>Experimental Elo · practice only</summary><p>Starts at 1500. Each winner is compared to the other three players. A draw compares all pairs. K = 32 divided by three per pair. Regular rounds only. No effect on qualification.</p><ol>'+rows.map(x=>'<li>'+e(a.names[x.id])+' · '+Math.round(x.value)+'</li>').join('')+'</ol></details>'
 }
+function labelProfileTables(container){
+ for(const table of container.querySelectorAll?.('table')||[]){
+  const labels=Array.from(table.tHead?.rows[0]?.cells||[],cell=>cell.textContent)
+  table.style.setProperty("--seatColumns",String(Math.max(1,labels.length-1)))
+  if(!labels.length)continue
+  for(const row of table.tBodies[0].rows){
+   for(const cell of row.cells)if(cell.cellIndex)cell.dataset.caption=labels[cell.cellIndex]
+  }
+ }
+}
+function hallOfFame(players,min){
+ const eligible=players.filter(x=>x.total>=min&&x.total>0)
+ const awards=[
+  ['Most wins',x=>x.wins,x=>String(x.wins)],
+  ['Highest win rate',x=>x.wins/x.total,x=>percent(x.wins,x.total)],
+  ['Most games',x=>x.total,x=>String(x.total)]
+ ]
+ const cards=awards.map(([label,score,display])=>{
+  const best=eligible.reduce((n,x)=>Math.max(n,score(x)),0)
+  if(!best)return ''
+  const leaders=eligible.filter(x=>score(x)===best)
+  return '<article><div class=recordHead><strong>'+label+'</strong><b>'+display(leaders[0])+'</b></div>'+
+   leaders.map(x=>'<a href="'+e(playerPath(x.id))+'"><span>'+e(x.name)+'</span><span>'+x.wins+' / '+x.total+'</span></a>').join('')+'</article>'
+ }).join('')
+ return '<section class="insight hallRecords"><h3>Hall of Fame</h3><small>Selected period · Minimum '+min+' games · Shared records · Wins / games</small>'+
+ (cards?'<div class="podHonors">'+cards+'</div>':'<p>No qualifying players in this period.</p>')+'</section>'
+}
