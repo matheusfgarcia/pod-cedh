@@ -74,6 +74,12 @@ Mesas manuais e por QR de três ou quatro jogadores, remoção pelo anfitrião a
 - Em teste — botão de instalação e instruções para iOS, Android e computador.
 - Em teste — alerta local opcional de sincronização concluída com a aplicação aberta. Validar permissões e entrega num dispositivo real.
 
+## Lote social e torneios
+
+- Perfis TopDeck por nome, seguidores, visitas diárias, notificações e recusa de participações com preservação da mesa.
+- Filtros de torneios, resumo de carreira e revisão de importações e nomes semelhantes no admin.
+- Analytics apenas em produção. Testes SQL de perfis e atividade aprovados com dados fictícios em esquema descartável. Testar no celular e acompanhar a sincronização.
+
 ## Verificação
 
 Executar sh build.sh, node test.mjs, node test-history.mjs, VERCEL_ENV=preview node export.mjs e VERCEL_ENV=preview node test-preview.mjs. Verificar a prévia da branch e a publicação de staging após o merge. Manter backups, credenciais e dados pessoais fora do repositório.
