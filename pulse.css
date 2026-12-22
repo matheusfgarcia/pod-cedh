@@ -469,3 +469,87 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
  .matrixScroll{padding-bottom:6px}
  .tools button,.deckHeading button{min-height:44px}
 }
+.profileSwitch{display:none}
+@media(max-width:700px){
+ .playerHero{margin:8px 0 12px}
+ .playerHero .coverArt{height:142px;border-radius:18px 18px 0 0}
+ .playerHero .coverArt>small{font-size:11px;letter-spacing:.04em;bottom:15px;right:14px;max-width:90%;line-height:1.35}
+ .playerHero .coverArt:has(.versus){min-height:222px}
+ .playerHero .coverArt .versus{bottom:53px;max-width:calc(100% - 24px)}
+ .coverTools{gap:6px;flex-wrap:wrap}
+ .coverTools button{font-size:13px;padding:0 10px}
+ .playerHero .profileIdentity{margin:0;border-top:0;border-radius:0 0 18px 18px;grid-template-columns:46px minmax(0,1fr) auto;gap:12px 10px;padding:14px;box-shadow:none}
+ .profileIdentity .monogram{position:static;margin:0;width:46px;height:46px;border:0;font-size:21px}
+ .profileIdentity .handle h1{font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+ .profileIdentity .memberTools{grid-column:3;grid-row:1;gap:5px}
+ .memberTools button{padding:0 11px;font-size:14px}
+ .profileIdentity .quickStats{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#334043;border:0;padding:0;border-radius:12px;overflow:hidden;font-size:11px;letter-spacing:.055em;text-align:left}
+ .quickStats>div{background:#121b1e;padding:10px 12px;line-height:16px}
+ .quickStats>div>b{font-variant-numeric:tabular-nums;font-size:22px;line-height:1.15}
+ .memberNav{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0}
+ .memberNav button{flex:1 0 auto;padding:0 8px;min-height:44px;background:#192123}
+ .periodControls{gap:8px;margin:12px 0}
+ .profileSwitch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:15px;background:#192325;margin:12px 0 14px}
+ .profileSwitch button{margin:0;background:transparent;color:#c2d0d0;font-size:14px;border:0;min-height:44px;padding:0;border-radius:11px}
+ .profileSwitch button[aria-pressed=true]{background:#c9fa82;color:#132014;font-weight:700}
+ #profilePanels.hasStats[data-view]:not([data-view="overview"]) #panel-overview,
+ #profilePanels.hasStats[data-view]:not([data-view="seats"]) #panel-seats,
+ #profilePanels.hasStats[data-view]:not([data-view="decks"]) #panel-decks{display:none}
+ #profilePanels .insightGrid{margin-top:0;gap:12px;grid-template-columns:minmax(0,1fr)}
+ #profilePanels .insight{padding:14px;border-radius:16px}
+ .resultRing{flex:none;width:32%}
+ .outcomeRow b{font-size:16px}
+ .streaks{align-items:flex-start}
+ .runTrack{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+ .runTrack b{height:30px}
+ #profilePanels .formHead{flex-wrap:wrap;gap:6px;margin-bottom:12px}
+ #profilePanels .seatBands{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ #profilePanels .seatBands small{white-space:normal}
+ #profilePanels .matrixScroll{overflow:visible}
+ #profilePanels table,#profilePanels tbody{display:block;width:100%}
+ #profilePanels thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #profilePanels tbody tr{display:grid;grid-template-columns:repeat(var(--seatColumns,4),minmax(0,1fr));grid-template-rows:auto auto;gap:4px;margin:12px 0;padding-top:10px;border-top:1px solid #374344}
+ #profilePanels tbody tr>th:first-child{position:static;grid-column:1/-1;grid-row:1;max-width:none;min-width:0;background:none;padding:0 0 5px;text-align:left;font-size:14px;line-height:1.4;border:0}
+ #profilePanels tbody td{grid-row:2;min-width:0;white-space:normal;padding:7px 1px;border:0;text-align:center;border-radius:7px;font-size:13px;letter-spacing:0;font-variant-numeric:tabular-nums}
+ #profilePanels tbody td:before{display:block;content:attr(data-caption);color:#bac9ca;font-size:11px;line-height:1.3;margin-bottom:6px}
+ #profilePanels table td b{font-size:14px}
+ #profilePanels table td small{font-size:11px;line-height:1.4}
+ #profilePanels .deckLab td{background:#182225}
+ #profilePanels .deckLab label{font-size:14px}
+ #profilePanels .deckLab select{font-size:16px;text-overflow:ellipsis}
+ #profilePanels .deckLab details{padding:6px 10px;margin:8px 0}
+ #profilePanels .deckLab summary{font-size:14px}
+ #profilePanels .labBars{scroll-snap-type:x proximity}
+ #profilePanels .labBars>div{scroll-snap-align:start}
+ .cmdcard .cmdnames{min-height:0;margin:6px 0 14px}
+ .cmdlegend{flex-wrap:wrap;gap:8px}
+}
+@media(max-width:420px){
+ .playerHero .profileIdentity:has(.copyProfile){grid-template-columns:46px minmax(0,1fr)}
+ .profileIdentity:has(.copyProfile) .memberTools{grid-row:3;grid-column:1/-1}
+ .profileIdentity .memberTools .copyProfile+button{flex:1}
+ #profilePanels .seatBands{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
+.podHonors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin-top:12px}
+.podHonors article{background:#202d30;border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.podHonors b{display:block;color:#c9fa82;font-size:24px;margin:6px 0}
+.podHonors a{display:block;color:inherit;padding:10px 0;border-top:1px solid #394649}
+#user:not([hidden]){min-height:44px;position:relative;padding-right:25px;font-size:14px}
+#user:after{content:'⌄';position:absolute;right:9px;top:10px;color:#c9fa82}
+.accountNav{display:grid;gap:8px}
+.accountNav button{min-height:46px;text-align:left;width:100%;margin:0}
+.accountNav select{width:100%;min-height:44px}
+section.hallRecords{display:block;width:100%;box-sizing:border-box}
+.hallRecords h3{margin:0 0 6px}
+.hallRecords .podHonors{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.hallRecords .podHonors article{display:block;margin:0;padding:12px 14px;min-height:0;overflow:visible}
+.hallRecords .recordHead,.hallRecords .podHonors a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.hallRecords .recordHead{padding-bottom:10px}
+.hallRecords .recordHead b{margin:0;font-size:21px}
+.hallRecords .podHonors a{min-height:44px;padding:8px 0;box-sizing:border-box}
+.hallRecords .podHonors a span:first-child{overflow-wrap:anywhere;white-space:normal;font-weight:650}
+.hallRecords .podHonors a span:last-child{white-space:nowrap;color:#c0ccc9;font-variant-numeric:tabular-nums;font-size:14px}
+@media(max-width:850px){
+ .hallRecords .podHonors{grid-template-columns:minmax(0,1fr)}
+ section.hallRecords{padding:12px}
+}
