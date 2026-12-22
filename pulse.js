@@ -194,7 +194,7 @@ const sessionGap=3*3600000
 let offeredSession=null,sessionVisit='',sessionSaving=false
 function suggestSession(history,now=Date.now()){
  const ordered=history.filter(g=>g[0]?.game&&Number.isFinite(g[0].t)&&selfSeat(g)).sort((a,b)=>b[0].t-a[0].t)
- if(!ordered.length||now-ordered[0][0].t<sessionGap)return []
+ if(!ordered.length||!sessionDelay()||now-ordered[0][0].t<sessionDelay())return []
  let batch=[]
  for(const g of ordered){
   const meta=entry(g).meta
@@ -225,7 +225,7 @@ function offerSession(){
 function renderSessionOffer(){
  const node=$('#sessionOffer')
  if(!node)return
- if(offeredSession&&!sessionSaving&&games.some(g=>g[0].t>Date.now()-sessionGap))offeredSession=null
+ if(offeredSession&&!sessionSaving&&games.some(g=>g[0].t>Date.now()-sessionDelay()))offeredSession=null
  const offer=offeredSession
  node.hidden=!offer||offer.owner!==key||!!room||![0,1,2].includes(page)||page===2&&selected&&selected!==me.id
  if(node.hidden)return
@@ -345,4 +345,40 @@ async function changeSession(list,from,to){
   else await book({action:'note',game,code:note.code??null,version:note.version??null,meta})
  }
  if(offeredSession?.batch.some(g=>list.includes(g))){offeredSession=null;renderSessionOffer()}
+}
+
+function sessionDelay(){
+ if(typeof localStorage==="undefined")return sessionGap
+ const hours=Number(localStorage.getItem(key+'-sessionHours')??3)
+ return [0,1,2,3,6,12].includes(hours)?hours*3600000:3*3600000
+}
+function deviceAvatar(){
+ const mark=localStorage.getItem(key+'-avatar')||''
+ const color=localStorage.getItem(key+'-accent')
+ return {mark:mark||initials(me.name),color:['lime','sky','gold','lilac'].includes(color)?color:'lime'}
+}
+function paintAvatar(){
+ const a=deviceAvatar()
+ $('#user').textContent=a.mark
+ $('#user').setAttribute?.('data-accent',a.color)
+}
+function deviceOptions(){
+ const a=deviceAvatar()
+ return '<label>Initials<input id="avatarMark" maxlength="2" placeholder="'+e(initials(me.name))+'" value="'+e(localStorage.getItem(key+'-avatar')||'')+'" onchange="setMark(this.value)"></label>'+
+ '<label>Avatar<select onchange="localStorage.setItem(key+\\x27-accent\\x27,this.value);paintAvatar()">'+['lime','sky','gold','lilac'].map(c=>opt(c,c[0].toUpperCase()+c.slice(1),a.color)).join('')+'</select></label>'+
+ '<label>Session suggestions<select onchange="setSessionDelay(+this.value)">'+[0,1,2,3,6,12].map(h=>opt(h,h?'After '+h+' h':'Off',sessionDelay()/3600000)).join('')+'</select></label><small>On this device only</small>'
+}
+function setMark(value){
+ const mark=Array.from(value.trim().toUpperCase()).filter(x=>/[\p{L}\p{N}]/u.test(x)).slice(0,2).join('')
+ localStorage.setItem(key+'-avatar',mark)
+ $('#avatarMark').value=mark
+ paintAvatar()
+}
+function setSessionDelay(hours){
+ if(![0,1,2,3,6,12].includes(hours)||sessionSaving)return
+ localStorage.setItem(key+'-sessionHours',String(hours))
+ offeredSession=null
+ sessionVisit=''
+ renderSessionOffer()
+ if(hours)offerSession()
 }
