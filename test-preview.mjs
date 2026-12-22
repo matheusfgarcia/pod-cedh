@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,setMark,setSessionDelay,sessionDelay,deviceAvatar,changeSession,sessionGroups,mySessions,initials,closeAccount,sourceTabs,bySource,userMenu,preferredPanel,suggestSession,decideSession,offerSession,entry,groupByEvents,restorePreviewSessions,offer:()=>offeredSession,reopen:()=>{sessionVisit="";offerSession()},lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,recapStats,paintSessionCard,setMark,setSessionDelay,sessionDelay,deviceAvatar,changeSession,sessionGroups,mySessions,initials,closeAccount,sourceTabs,bySource,userMenu,preferredPanel,suggestSession,decideSession,offerSession,entry,groupByEvents,restorePreviewSessions,offer:()=>offeredSession,reopen:()=>{sessionVisit="";offerSession()},lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -443,3 +443,14 @@ assert.equal(ui.suggestSession(evening,midnight+5*hour).length,0)
 assert.equal(ui.suggestSession(evening,midnight+7*hour).length,2)
 assert.equal(ui.sessionDelay(),6*hour)
 console.log('Avatar and session preferences passed')
+const recapFixture=Array.from({length:12},(_,i)=>[{id:'demo',d:i<8?'Arcum Dagsson':'X'.repeat(150),pos:0,w:[0,1,-1][i%3],t:i,n:'Secret player',details:'{"notes":"hidden"}'}])
+const cardStats=ui.recapStats([...recapFixture,[{id:'demo',details:'{"topdeck":"abc"}'}]])
+assert.deepEqual([cardStats.n,cardStats.wins,cardStats.draws,cardStats.losses],[12,4,4,4])
+assert.deepEqual(cardStats.results,Array.from('DWL DWL DWL D'.replaceAll(' ','')))
+assert.equal(cardStats.decks[0].n,8)
+assert.equal(ui.recapStats([]),null)
+const drawn=[]
+ui.paintSessionCard({fillRect(){},measureText:t=>({width:t.length*20}),fillText:(t,x,y,w)=>{assert.ok(x<=1080&&y<1350&&w>0);drawn.push(t)}},cardStats)
+assert.ok(drawn.some(t=>t.endsWith('…')))
+assert.doesNotMatch(JSON.stringify(cardStats),/Secret player|hidden/)
+console.log('Session recap results, privacy and rendering passed')
