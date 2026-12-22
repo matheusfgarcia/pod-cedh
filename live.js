@@ -357,7 +357,7 @@ offlineMode=true;me=x.me;library=x.library;journal=x.journal;key='mesa-'+me.id
 p=JSON.parse(localStorage.getItem(key)||'null')||Array.from({length:4},(_,i)=>({id:i?null:me.id,n:i?'Guest '+i:me.name,d:'',m:null}))
 draft=JSON.parse(localStorage.getItem(key+'-draft')||'{}');w=draft.w??null
 players=p.filter(y=>y.id).map(y=>({id:y.id,name:y.n}));catalog=await fetch('/catalog.json').then(r=>r.json()).catch(()=>({}))
-$('#user').textContent=me.name+' · Offline'
+$('#user').textContent=initials(me.name)
 window.addEventListener('online',()=>location.reload(),{once:true});draw()
 }
 if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.pathname!=='/demo')navigator.serviceWorker.register('/sw.js').catch(()=>{})
