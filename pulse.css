@@ -585,3 +585,18 @@ section.hallRecords{display:block;width:100%;box-sizing:border-box}
  .hallRecords .podHonors{grid-template-columns:minmax(0,1fr)}
  section.hallRecords{padding:12px}
 }
+
+/* Monthly recap */
+.deckLab details:has(> .podHonors){width:100%;min-width:0;box-sizing:border-box}
+.deckLab .podHonors{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:start}
+.deckLab .podHonors article{display:block;box-sizing:border-box;margin:0;padding:16px;min-height:0;overflow:visible;line-height:1.45;overflow-wrap:anywhere;white-space:normal}
+.deckLab .podHonors article strong{display:block;font-size:16px;color:#f5f6ef}
+.deckLab .podHonors article b{display:flex;align-items:baseline;gap:8px;font-size:28px;line-height:1.2;margin:8px 0;font-variant-numeric:tabular-nums}
+.deckLab .podHonors article b::after{content:"Win rate";font-size:13px;font-weight:500;color:#bdcdc9}
+.deckLab .podHonors article small{display:block;font-size:14px;white-space:normal;color:#c0cfcb}
+.deckLab .podHonors article p{margin:6px 0 0;font-size:14px;color:#e3ebe9}
+.deckLab .podHonors article p+small{border-top:1px solid #40504f;padding-top:10px;margin:12px 0 4px;color:#b1c6bf}
+@media(max-width:700px){
+ .deckLab .podHonors{grid-template-columns:minmax(0,1fr)}
+ .deckLab .podHonors article{padding:14px}
+}
