@@ -59,6 +59,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — mesa final dos quatro primeiros, repetição após empate e registo do campeão. Confirmar o regulamento antes de jogos oficiais.
 
 ## 7 · Experiência móvel
+- Em teste — menu pessoal e Settings com aba inicial do perfil por dispositivo.
 
 - Em teste — perfil móvel com resumo, posições e decks em separadores, indicadores em duas colunas e rótulos por célula.
 
