@@ -303,7 +303,11 @@ function editSession(name,list){
  modal('<h2>'+e(name||'Ungrouped')+'</h2><label>Session name<input id=sessionName maxlength=80 value="'+e(name)+'"></label>'+
  '<small>Select all to rename or choose games to move into another session. An existing name merges them.</small>'+
  '<div class=sessionGames>'+list.map((g,i)=>'<label><input type=checkbox data-game="'+i+'" '+(name?'checked':'')+'><span>'+e(selfSeat(g).d||'No commander')+'<small>'+e(new Date(g[0].t).toLocaleString())+'</small></span></label>').join('')+'</div>'+
+ (name?'<details id="sessionRecap"><summary>Session recap</summary><div id="recapBody"></div></details>':'')+
  '<div class=tools><button id=sessionSave class=primary>Save</button>'+(name?'<button id=sessionRemove>Ungroup</button>':'')+'<button onclick="mySessions()">Back</button></div><small role=status id=sessionStatus></small>')
+ if(name)$('#sessionRecap').ontoggle=ev=>{
+  if(ev.currentTarget.open)showSessionRecap(list,$('#recapBody'))
+ }
  const submit=async remove=>{
   if(sessionSaving)return
   const chosen=Array.from(box.querySelectorAll('[data-game]:checked'),x=>list[+x.dataset.game])
@@ -381,4 +385,86 @@ function setSessionDelay(hours){
  sessionVisit=''
  renderSessionOffer()
  if(hours)offerSession()
+}
+
+function recapStats(list){
+ const rows=list.filter(g=>selfSeat(g)&&!tdInfo(g).topdeck).sort((a,b)=>b[0].t-a[0].t)
+ if(!rows.length)return null
+ const {n,wins,draws,trail}=roll(rows)
+ const decks=new Map()
+ for(const g of rows){
+  const seat=selfSeat(g),name=seat.d?canon(seat.d):'Unknown commander'
+  const k=cardKey(name),d=decks.get(k)||{name,n:0,w:0}
+  d.n++;d.w+=Number(seat.pos===seat.w);decks.set(k,d)
+ }
+ return {n,wins,draws,losses:n-wins-draws,results:trail.slice(-10).map(x=>x.result),
+  decks:[...decks.values()].sort((a,b)=>b.n-a.n||b.w-a.w||a.name.localeCompare(b.name))}
+}
+function paintSessionCard(ctx,s){
+ const ink='#f2f7f5',lime='#c9fa82',gray='#b3c5c6'
+ function block(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ function line(value,x,y,size,color=ink,width=940,align='left'){
+  ctx.font='bold '+size+'px system-ui, sans-serif'
+  ctx.fillStyle=color;ctx.textAlign=align
+  let str=String(value)
+  if(ctx.measureText(str).width>width){
+   const chars=Array.from(str)
+   while(chars.length&&ctx.measureText(chars.join('')+'…').width>width)chars.pop()
+   str=chars.join('')+'…'
+  }
+  ctx.fillText(str,x,y,width)
+ }
+ block(0,0,1080,1350,'#10181b')
+ block(0,0,1080,12,lime)
+ line('POD   /   cEDH',66,94,38,lime)
+ line('SESSION RECAP',1014,94,31,gray,460,'right')
+ line(percent(s.wins,s.n),60,313,184,lime,925)
+ line('WIN RATE   ·   '+s.n+' GAMES',68,381,36)
+ const metrics=[[s.wins,'WINS',lime],[s.draws,'DRAWS','#84cfe9'],[s.losses,'LOSSES',gray]]
+ metrics.forEach(([n,label,color],i)=>{
+  const x=66+i*322
+  block(x,435,304,168,'#203033')
+  line(n,x+26,523,68,color,254)
+  line(label,x+26,575,28,ink)
+ })
+ line('LAST '+s.results.length+'   /   OLDEST TO NEWEST',66,684,29,gray)
+ s.results.forEach((v,i)=>{
+  const x=66+i*96
+  block(x,719,84,82,{W:lime,D:'#84cfe9',L:gray}[v])
+  line(v,x+42,775,41,'#10181b',75,'center')
+ })
+ line(s.decks.length>3?'TOP 3 COMMANDERS':'COMMANDERS',66,900,31,gray)
+ line('WINS / GAMES',1014,900,26,gray,275,'right')
+ s.decks.slice(0,3).forEach((d,i)=>{
+  const y=935+i*92
+  block(66,y,948,2,'#32464b')
+  line(d.name,66,y+59,35,ink,710)
+  line(d.w+' / '+d.n,1014,y+59,35,lime,218,'right')
+ })
+ line('podcedh.vercel.app',66,1290,30,gray)
+}
+function showSessionRecap(list,node){
+ const stats=recapStats(list)
+ if(!stats){node.textContent='No casual games.';return}
+ node.innerHTML='<small>Full session · Your results only</small><canvas width="1080" height="1350" style="display:block;width:100%;height:auto;margin:12px auto;border-radius:14px" role="img"></canvas><div class=tools><button data-download disabled>PNG ↓</button><button data-share hidden>Share</button></div><small role=status></small>'
+ const canvas=node.querySelector('canvas'),status=node.querySelector('[role=status]')
+ canvas.setAttribute('aria-label',stats.wins+' wins, '+stats.draws+' draws, '+stats.losses+' losses. '+stats.decks.slice(0,3).map(d=>d.name).join(', '))
+ paintSessionCard(canvas.getContext('2d'),stats)
+ canvas.toBlob(blob=>{
+  if(!blob){status.textContent='Image unavailable.';return}
+  const download=node.querySelector('[data-download]'),share=node.querySelector('[data-share]')
+  const filename='pod-session.png'
+  download.disabled=false
+  download.onclick=()=>{
+   const a=document.createElement('a'),url=URL.createObjectURL(blob)
+   a.href=url;a.download=filename;a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }
+  if(navigator.share&&navigator.canShare&&typeof File!=='undefined'){
+   const files=[new File([blob],filename,{type:'image/png'})]
+   if(!navigator.canShare({files}))return
+   share.hidden=false
+   share.onclick=async()=>{try{await navigator.share({files})}catch(err){if(err.name!=='AbortError')status.textContent='Download the PNG instead.'}}
+  }
+ },'image/png')
 }
