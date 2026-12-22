@@ -72,7 +72,7 @@ trail.push({g,result:win?'W':draw?'D':'L',pct:wins/(trail.length+1),points,event
 return {wins,draws,best,trail,n:rows.length,points,events}}
 function matchDetail(i){
 let g=games[i],a=tdInfo(g)
-modal('<h2>'+new Date(g[0].t).toLocaleDateString('en-GB')+'</h2><small>'+e(a.topdeck?a.event+' · '+a.round:'Casual')+'</small>'+summary(g)+g.map(x=>'<div class=record>'+art(x.d)+'<div>'+e(x.n)+'<small>'+e(x.d||'Unknown')+'</small></div><em>'+(x.w===x.pos?'Win':x.w===-1?'Draw':'')+'</em></div>').join('')+(me.id==='demo'?'':'<button onclick="notebook('+i+')">List & private notes</button>'))
+modal('<h2>'+new Date(g[0].t).toLocaleDateString('en-GB')+'</h2><small>'+e(a.topdeck?a.event+' · '+a.round:'Casual')+'</small>'+summary(g)+g.map(x=>'<div class=record>'+art(x.d)+'<div>'+e(x.n)+'<small>'+e(x.d||'Unknown')+'</small></div><em>'+(x.w===x.pos?'Win':x.w===-1?'Draw':'')+'</em></div>').join('')+(me.id==='demo'?'':'<button onclick="notebook('+i+')">List & private notes</button>')+leaveButton(g))
 }
 function splitStats(rows,key){
 let groups=new Map()

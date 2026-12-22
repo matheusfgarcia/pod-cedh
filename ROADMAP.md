@@ -49,6 +49,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 ## 5 · Integrações
 
+- Em revisão — perfis estatísticos TopDeck sem conta, pesquisa e redirecionamento após vínculo verificado. Requer backend/stat-profiles.sql em ambiente isolado. Validar com psql -X -v ON_ERROR_STOP=1 -f backend/test-stat-profiles.sql numa base PostgreSQL vazia e descartável.
+
 - Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Validar a sincronização com uma conta TopDeck de teste.
 - Em teste — interromper lotes incompletos, preservar a fila e retomar a partir do último intervalo confirmado.
 - Em teste — histórico de versões por lista com resultados e data da última partida.
@@ -76,6 +78,20 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — recuperação da interface dos atalhos sem rede. A sincronização de partidas exige ligação.
 - Em teste — botão de instalação e instruções para iOS, Android e computador.
 - Em teste — alerta local opcional de sincronização concluída com a aplicação aberta. Validar permissões e entrega num dispositivo real.
+
+## Próximo lote local sobre o PR 61
+
+- Torneios — pesquisa por evento ou commander, filtros de Top 4, cut e dados em falta. Resumo da seleção com W/D/L, win rate, melhor posição e títulos oficiais.
+- Admin — pesquisa por nome ou handle nas importações e pedidos, filtros por estado e jogos ignorados. Revisão de membros com nomes semelhantes, sem alterações automáticas.
+- Pendente — conferir os filtros a 320 e 390 px, inclusive após alterar o resultado de cut. Validar também o SQL do PR 61 antes de integrar.
+
+## Lote social local
+
+- Perfis sem conta só aparecem por nome na pesquisa. A listagem completa permanece restrita à administração.
+- Follow e unfollow com total de seguidores. Visitas por membro e dia UTC, excluindo o próprio. O vínculo verificado herda a atividade do perfil estatístico.
+- Sino com notificações de novos seguidores e partidas adicionadas por terceiros. Abrir ou marcar como lida remove a notificação. A recusa continua disponível na partida e no histórico.
+- Recusa em transação conserva a mesa, o lugar, o nome e o resultado. O bloqueio usa o ID da partida e, quando disponíveis, evento, ronda e mesa TopDeck.
+- Antes de integrar, executar backend/test-player-activity.sql com psql em cluster local descartável vazio, separado do teste de perfis. Validar também em staging isolado com dois utilizadores fictícios, recusa, reimportação e navegação móvel. Requer backend/stat-profiles.sql atualizado e backend/player-activity.sql. Sem migração em produção.
 
 ## Verificação
 

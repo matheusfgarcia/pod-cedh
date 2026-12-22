@@ -221,23 +221,54 @@ function profileEvents(matches,filter){
  if(!s.events.length)return ''
  return '<div class="insight tournamentPanel"><div class=formHead><h3>Tournaments</h3><button onclick="tournamentView(true)">Details ↗</button></div>'+eventOverview(s)+'</div>'
 }
-function tournamentView(filtered=false){
+function listTools(id,label,options){
+ return `<div class=listTools><input type=search aria-label="${label}" placeholder="${label}" oninput="filterEntries(this)" id="${id}Search">
+ ${options.length?`<select aria-label="Filter ${label}" onchange="filterEntries(this)">${options.map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>`:''}
+ <small role=status></small></div>`
+}
+function filterEntries(control){
+ const bar=control.closest('.listTools')
+ const query=norm(bar.querySelector('input').value),tag=bar.querySelector('select')?.value
+ const rows=bar.nextElementSibling.querySelectorAll('[data-tags]')
+ let count=0
+ for(const row of rows){
+  row.hidden=!norm(row.dataset.label).includes(query)||!!tag&&!row.dataset.tags.split(' ').includes(tag)
+  if(!row.hidden)count++
+ }
+ bar.querySelector('small').textContent=count===rows.length?'':count?count+' / '+rows.length:'No matches'
+}
+function careerSummary(events){
+ const r=roll(events.flatMap(x=>x.gs))
+ if(!r.n)return ''
+ const ranked=events.filter(x=>x.rank>0).sort((a,b)=>a.rank-b.rank)
+ const best=ranked[0],titles=ranked.filter(x=>x.rank===1).length
+ return `<aside class=careerSummary><section><b>${percent(r.wins,r.n)} WR</b><span>${r.wins} / ${r.draws} / ${r.n-r.wins-r.draws} W/D/L</span></section>
+ ${best?`<small>Best finish · #${best.rank} · ${e(best.info.event||'Tournament')}</small><small>${titles} title${titles===1?'':'s'} · ${ranked.length} official result${ranked.length===1?'':'s'}</small>`:''}</aside>`
+}
+function tournamentView(filtered=false,previous=null){
  const list=orderedGames().filter(g=>!filtered||(periodMatches(g[0].t,periodBounds())&&(!profileDeck||cardKey(selfSeat(g)?.d)===cardKey(profileDeck))))
  const s=tournamentStats(list)
- modal('<h2>My tournaments</h2>'+eventOverview(s)+
+ modal('<h2>My tournaments</h2>'+eventOverview(s)+careerSummary(s.events)+
  '<details><summary>How it works</summary><p>Top 4 uses official places 1–4, or a recorded final when placement is missing. Conversion counts cuts made among events with a known cut result. Unknowns and events without a cut are excluded. Top rounds and finals count automatically. Manual results stay on this device.</p><small>Missing standings? Refresh your TopDeck history. A dash means no official value is available.</small></details>'+
  (s.events.length?'':'<p>No imported tournaments in this selection.</p>')+
- s.events.map(({gs,info,id,rank,played,cut},i)=>{
+ (s.events.length>1?listTools('event','Event or commander',[['','All'],['top4','Top 4'],['yes','Top cut'],['unknown','Cut unknown'],['missing','No placement']]):'')+
+ '<div class=eventResults>'+s.events.map(({gs,info,id,rank,played,cut,top4},i)=>{
   const r=roll(gs)
-  return '<details class=eventItem><summary>'+e(info.event||'Tournament')+' · '+(rank?'#'+rank:'—')+'</summary><small>'+e(new Date(gs[0][0].t).toLocaleDateString())+'</small><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L · '+percent(r.wins,r.n)+' win rate</p>'+officialLine(id)+
+  const label=[info.event,...gs.map(g=>selfSeat(g)?.d)].join(' ')
+  return '<details class=eventItem data-label="'+e(label)+'" data-tags="'+[cut,top4?'top4':'',rank?'':'missing'].join(' ')+'"><summary>'+e(info.event||'Tournament')+' · '+(rank?'#'+rank:'—')+'</summary><small>'+e(new Date(gs[0][0].t).toLocaleDateString())+'</small><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L · '+percent(r.wins,r.n)+' win rate</p>'+officialLine(id)+
   (played?'<p>Top cut ✓</p>':'<label>Top cut<select data-cut="'+i+'">'+[['unknown','Unknown'],['yes','Made cut'],['no','Missed cut'],['none','No cut held']].map(([v,label])=>opt(v,label,cut)).join('')+'</select></label>')+
   '<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(id)+'">TopDeck.gg ↗</a>'+gs.slice().reverse().map(g=>'<small>Round '+e(tdInfo(g).round)+'</small>'+gameRows([g])).join('')+'</details>'
- }).join(''))
+ }).join('')+'</div>')
+ const search=box.querySelector?.('#eventSearch')
+ const mode=search?.parentElement?.querySelector('select')
+ if(search&&previous){
+  search.value=previous.term;mode.value=previous.mode;filterEntries(search)
+ }
  box.querySelectorAll?.('[data-cut]').forEach(input=>input.onchange=()=>{
   const idx=+input.dataset.cut,scroll=box.scrollTop
   localStorage.setItem(s.events[idx].storage,input.value)
   if(page===2)report()
-  tournamentView(filtered)
+  tournamentView(filtered,search?{term:search.value,mode:mode.value}:null)
   box.querySelectorAll('.eventItem')[idx].open=true
   box.scrollTop=scroll
  })
@@ -335,9 +366,10 @@ let a=favs(type);localStorage.setItem(key+type,JSON.stringify(a.includes(id)?a.f
 }
 function favs(type){return JSON.parse(localStorage.getItem(key+type)||'[]')}
 function globalSearch(){
-modal('<h2>Search Pod</h2><input type=search placeholder="Player, list, tournament or commander" id=searchAll><div id=hits></div>')
+modal('<h2>Search Pod</h2><input type=search placeholder="Player, list, tournament or commander" id=searchAll><button hidden id=searchAllImported onclick="statDirectory(document.getElementById(\'searchAll\').value)">TopDeck · Unclaimed</button><div id=hits></div>')
 let input=$('#searchAll')
 input.oninput=()=>{
+$('#searchAllImported').hidden=!nameQuery(input.value)
 let s=norm(input.value),match=t=>norm(t||'').includes(s)
 $('#hits').innerHTML='<h3>Players</h3>'+players.filter(x=>match(x.name)).slice(0,8).map(x=>'<button onclick="box.close();visitPlayer(\''+x.id+'\')">'+e(x.name)+'</button>').join('')+'<h3>My decks</h3>'+library.map((x,i)=>match(x.title)||matchesName(x.commander,s)?'<button class=gamerow onclick="box.close();startPulse('+i+')">'+art(x.commander)+e(x.title)+'</button>':'').join('')+'<h3>Games</h3>'+gameRows(orderedGames().filter(g=>match(tdInfo(g).event)||g.some(x=>match(x.n)||matchesName(x.d||'',s))).slice(0,20))}
 input.oninput();input.focus()
@@ -498,10 +530,11 @@ async function copyMember(button){
  clearTimeout(note.timer);note.timer=setTimeout(()=>note.textContent='',1800)
 }
 function findMember(){
- modal('<h2>Find player</h2><input type=search id=memberTerm placeholder="Name or @handle" aria-label="Find player"><div id=memberResults></div>')
+ modal('<h2>Find player</h2><input type=search id=memberTerm placeholder="Name or @handle" aria-label="Find player"><button hidden id=memberTermImported onclick="statDirectory(document.getElementById(\'memberTerm\').value)">TopDeck · Unclaimed</button><div id=memberResults></div>')
  const input=$('#memberTerm'),fav=new Set(favs('players'))
  const list=players.map(p=>({...p,term:norm(p.name+' '+(p.slug||''))})).sort((a,b)=>Number(fav.has(b.id))-Number(fav.has(a.id))||a.name.localeCompare(b.name))
  input.oninput=()=>{
+ $('#memberTermImported').hidden=!nameQuery(input.value)
  const q=norm(input.value).replace(/^@/,'')
  const hits=list.filter(x=>x.term.includes(q))
  $('#memberResults').innerHTML=hits.slice(0,10).map(p=>`<a href="${playerPath(p.id)}" onclick="box.close();openPlayerLink(event,'${p.id}')"><b>${e(p.name)}</b><small>${fav.has(p.id)?'★ ':''}${p.slug?'@'+e(p.slug):''}</small></a>`).join('')+(hits.length>10?'<p>Showing 10 of '+hits.length+' · Type to narrow results</p>':hits.length?'':'<p>No players found</p>')
@@ -559,21 +592,40 @@ async function watchHistory(node,owner){
  }
 }
 let adminOwner='',adminRequest=0
+function nameReview(members){
+ const groups=new Map()
+ for(const p of members){
+  const name=norm(p.name||'').replace(/\s+/g,' ')
+  if(!name)continue
+  if(!groups.has(name))groups.set(name,new Map())
+  groups.get(name).set(p.id,p)
+ }
+ const shared=[...groups.values()].filter(g=>g.size>1)
+ if(!shared.length)return ''
+ return `<details class=nameReview><summary>Shared names · ${shared.length}</summary>
+ <p>These members have similar names. Check their profiles before approving a link.</p>
+ ${shared.map(group=>'<aside>'+[...group.values()].map(p=>`<a class=statLink href="${e(playerPath(p.id))}"><b>${e(p.name)}</b><small>#${e(p.id.slice(-6))}</small><small>${e(p.slug?'@'+p.slug:'No handle')}</small></a>`).join('')+'</aside>').join('')}</details>`
+}
 function adminOverview(d){
  const max=Math.max(1,...d.activity.map(x=>x.games))
  let metrics=[['Players',d.players],['Active · 30 days',d.active],['Saved decks',d.decks],['Games',d.games],['Draws',d.draws],['TopDeck games',d.imported],['Tournaments',d.events],['Manual games',d.games-d.imported]]
  return `<div class="metrics adminMetrics">${metrics.map(([k,v])=>`<div class=metriccard><small>${k}</small><b>${v}</b></div>`).join('')}</div>
  <aside class=adminChart><h2>Games by month</h2><p><em>TopDeck</em> · Manual</p>${d.activity.map(x=>`<div><small>${e(x.month)}</small><span><i style="width:${100*x.td/max}%"></i><i style="width:${100*(x.games-x.td)/max}%"></i></span><b>${x.games}</b></div>`).join('')}</aside>
- <aside><h2>Data quality</h2><p>${d.guests} guest seats · ${d.unknown} seats without a commander</p><small>Counts include historical tables. A guest may appear more than once.</small></aside>`
+ <aside><h2>Data quality</h2>${nameReview(players)}<button onclick="statDirectory('',true)">Unclaimed profiles</button><p>${d.guests} guest seats · ${d.unknown} seats without a commander</p><small>Counts include historical tables. A guest may appear more than once.</small></aside>`
+}
+function importTags(x){
+ return [x.pending?'pending':x.finished?'complete':x.issue?'retry':'running',x.skipped>0?'skipped':''].join(' ')
 }
 function adminLinks(d,requests){
  const list=d.links.filter(x=>x.pending===requests)
- return `<section><h2>${requests?'Link requests':'History imports'} · ${list.length}</h2>${requests&&list.length?'<button class=primary onclick="tdPanel()">Review & approve</button>':''}</section>`+list.map(x=>{
+ return `<section><h2>${requests?'Link requests':'History imports'} · ${list.length}</h2>${requests&&list.length?'<button class=primary onclick="tdPanel()">Review & approve</button>':''}</section>`+
+ (list.length?listTools('imports','Name or handle',requests?[]:[['','All'],['running','In progress'],['retry','Retry'],['skipped','Skipped games'],['complete','Complete']]):'')+
+ '<div class=importResults>'+list.map(x=>{
  const id=d.links.indexOf(x)
  const state=x.pending?'Pending':x.finished?'Complete':x.issue?'Automatic retry':'In progress'
  const info=x.pending?e(pendingLabel(x.handle)):x.finished?'Checked back to January 2019':x.issue?e(x.issue)+' · Retry after '+new Date(x.due).toLocaleTimeString():x.until?'Checked back to '+new Date(x.until*1000).toLocaleDateString('en-GB'):'Queued'
- return `<aside class=adminEntry><div><a href="${playerPath(x.pid)}">${e(x.name)}</a><small>${info}</small></div><div><em>${state}</em>${x.pending?'':`<small>${x.games||0} matched · ${x.skipped||0} skipped</small>`}</div>${x.pending||x.finished?`<button data-admin="${id}">${x.pending?'Decline':'Run full scan'}</button>`:''}</aside>`
- }).join('')+(list.length?'':'<p>Nothing to review.</p>')
+ return `<aside class=adminEntry data-label="${e(x.name+' '+(x.handle||''))}" data-tags="${importTags(x)}"><div><a href="${playerPath(x.pid)}">${e(x.name)}</a><small>${info}</small></div><div><em>${state}</em>${x.pending?'':`<small>${x.games||0} matched · ${x.skipped||0} skipped</small>`}</div>${x.pending||x.finished?`<button data-admin="${id}">${x.pending?'Decline':'Run full scan'}</button>`:''}</aside>`
+ }).join('')+(list.length?'':'<p>Nothing to review.</p>')+'</div>'
 }
 async function adminScreen(action={action:'overview'}){
  const request=++adminRequest,owner=me.id
@@ -1532,4 +1584,205 @@ function previewAction(action,extra){
  }
  syncTable({...room,players,state},action)
  draw()
+}
+
+function isStatId(id){return /^td-[a-f0-9]{32}$/.test(id)}
+function nameQuery(value){return /[\p{L}\p{N}]/u.test(value||'')}
+async function importedStats(q){
+ if(!q.id&&!nameQuery(q.term)&&!(q.admin&&adminOwner===me.id))return []
+ if(me.id!=='demo')return rpcCall('pod_stat_profiles',q)
+ const sample={id:'td-'+'a'.repeat(32),name:'Example Pilot',total:5,wins:2,draws:1,
+  decks:[{commander:'Kinnan, Bonder Prodigy',total:5,wins:2,draws:1}]}
+ if(q.id)return q.id===sample.id?sample:null
+ return !q.offset&&norm(sample.name).includes(norm(q.term||''))?[sample]:[]
+}
+function statDirectory(term='',admin=false){
+ modal('<h2>TopDeck · Unclaimed</h2><input id=statTerm type=search maxlength=80 placeholder="Player name" aria-label="Player name"><div id=statHits aria-live=polite></div>')
+ const input=$('#statTerm'),hits=$('#statHits')
+ input.value=term
+ let version=0,timer
+ async function search(offset=0){
+  const current=++version
+  if(!nameQuery(input.value)&&!admin){hits.textContent='Type a player name';return}
+  hits.textContent='Loading…'
+  try{
+   const rows=await importedStats({term:input.value,offset,admin})
+   if(current!==version)return
+   hits.innerHTML=rows.slice(0,20).map(p=>`<a class=statLink href="${playerPath(p.id)}" onclick="box.close();openPlayerLink(event,'${p.id}')"><b>${e(p.name)}</b><small>${p.total} games · ${percent(p.wins,p.total)}</small><small>#${p.id.slice(-6)}</small></a>`).join('')||'<p>No profiles found.</p>'
+   if(offset||rows.length>20){
+    hits.insertAdjacentHTML('beforeend','<section><button id=statPrev>Previous</button><button id=statNext>Next</button></section>')
+    $('#statPrev').disabled=!offset;$('#statNext').disabled=rows.length<=20
+    $('#statPrev').onclick=()=>search(offset-20);$('#statNext').onclick=()=>search(offset+20)
+   }
+  }catch{if(current===version)hits.innerHTML='<p>Imported profiles unavailable.</p><button onclick="statDirectory()">Retry</button>'}
+ }
+ input.oninput=()=>{version++;clearTimeout(timer);hits.textContent='';timer=setTimeout(()=>search(),300)}
+ search()
+}
+function statRecord(p){return [p.wins,p.draws,p.total-p.wins-p.draws].join(' / ')}
+let statRequest=0
+async function statReport(id){
+ const request=++statRequest,owner=me.id
+ const active=()=>request===statRequest&&page===2&&selected===id&&me?.id===owner
+ root.innerHTML='<p role=status>Loading profile…</p>'
+ try{
+  const p=await importedStats({id})
+  if(!active())return
+  if(p?.linked){
+   if(!players.some(x=>x.id===p.linked)){
+    root.innerHTML='<p>Profile linked. Refresh to see the player.</p><button onclick="location.reload()">Refresh</button>';return
+   }
+   selected=p.linked;profileDeck='';updatePath(true);return report()
+  }
+  if(!p){root.innerHTML='<p>Profile unavailable.</p><button onclick="statDirectory()">Find player</button>';return}
+  root.innerHTML=`<aside class=statCard><small>TopDeck · #${id.slice(-6)}</small>
+   <h1>${e(p.name)}</h1><div id=profileActivity></div><em>Unclaimed</em> · <small>Unsynced</small>
+   <div class=quickStats><div>Win rate<b>${percent(p.wins,p.total)}</b><small>${p.total} games</small></div><div>W / D / L<b>${statRecord(p)}</b></div></div>
+   <p>Only imported games are included. Full history has not been synced.</p>
+   <section><button onclick="statDirectory()">Players</button>${me.id==='demo'?'<small>Preview only</small>':'<button class=primary onclick="explainClaim()">Claim profile</button>'}</section></aside>
+   <h2>Commanders</h2>${p.decks.map(d=>`<aside class=statCard><b>${e(d.commander)}</b><section><small>${statRecord(d)} · W / D / L</small><em>${percent(d.wins,d.total)}</em></section></aside>`).join('')}`
+  if(typeof window!=='undefined')paintActivity(id)
+ }catch{if(active())root.innerHTML='<p>Could not load profile.</p><button onclick="report()">Retry</button>'}
+}
+function explainClaim(){
+ modal('<h2>Claim profile</h2><p>Verify your own TopDeck account. Only games matching your verified TopDeck ID can be linked. If verification is unavailable, request an administrator review.</p><button class=primary onclick="box.close();tdPanel()">Continue to TopDeck</button>')
+}
+
+// Preview state stays in memory. Production identity is resolved only on the server.
+let demoAlerts,followingDemo=new Set(),inboxOwner='',inboxEpoch=0,activityEpoch=0
+function previewActivity(q){
+ if(!demoAlerts){
+  const g=games.find(g=>!g[0].mine&&g[0].game.startsWith('sample'))
+  const actor=players.find(x=>x.id!==me.id)
+  demoAlerts=actor?[{kind:'follow',actor:actor.id,name:actor.name,id:'f1',created:new Date().toISOString()}]:[]
+  if(g)demoAlerts.push({kind:'game',id:'g1',game:g[0].game,name:actor?.name,t:g[0].t,deck:selfSeat(g)?.d,created:new Date().toISOString()})
+ }
+ if(q.profile){
+  if(q.profile!==me.id&&q.action==='follow')followingDemo.add(q.profile)
+  if(q.action==='unfollow')followingDemo.delete(q.profile)
+  return {followers:2+Number(followingDemo.has(q.profile)),visits:12,following:followingDemo.has(q.profile)}
+ }
+ if(q.action==='read')demoAlerts=demoAlerts.filter(a=>!q.ids.includes(a.id))
+ if(q.action==='decline'){
+  const g=games.find(g=>g[0].game===q.game)
+  if(!g||!leaveButton(g))throw Error('Seat unavailable')
+  selfSeat(g).id=null
+  games=games.filter(item=>item!==g)
+  demoAlerts=demoAlerts.filter(a=>a.game!==q.game)
+  return {removed:true}
+ }
+ return {items:demoAlerts,count:demoAlerts.length}
+}
+async function activityCall(q){
+ return me.id==='demo'?previewActivity(q):rpcCall('pod_activity',q)
+}
+function activityMarkup(data,own){
+ return `<div class=activityBar><span><b>${data.followers}</b> ${data.followers===1?'follower':'followers'}</span><span title="One visit per player per UTC day, excluding yourself"><b>${data.visits}</b> visits</span>
+ ${own?'':`<button id=followProfile aria-pressed="${data.following}">${data.following?'Following':'+ Follow'}</button>`}</div>`
+}
+async function paintActivity(id,action='view'){
+ const host=$('#profileActivity'),owner=me.id,epoch=++activityEpoch
+ if(!host)return
+ try{
+  const data=await activityCall({action,profile:id})
+  if(epoch!==activityEpoch||owner!==me?.id||host!==$('#profileActivity'))return
+  host.innerHTML=activityMarkup(data,id===owner)
+  const btn=host.querySelector('#followProfile')
+  if(btn)btn.onclick=()=>{btn.disabled=true;paintActivity(id,data.following?'unfollow':'follow')}
+ }catch{
+  if(epoch!==activityEpoch||owner!==me?.id)return
+  host.innerHTML='<button class=light>Retry profile stats</button>'
+  host.querySelector('button').onclick=()=>paintActivity(id)
+ }
+}
+function unreadCount(n){
+ const badge=$('#unread')
+ badge.hidden=!n
+ badge.textContent=n>99?'99+':String(n||'')
+ $('#bell').setAttribute('aria-label',n?'Notifications · '+n+' unread':'Notifications')
+}
+async function refreshCount(){
+ if(!me||document.hidden)return
+ const owner=me.id,epoch=++inboxEpoch
+ try{
+  const d=await activityCall({action:'count'})
+  if(owner===me?.id&&epoch===inboxEpoch)unreadCount(d.count)
+ }catch{}
+}
+function watchInbox(){
+ $('#bell').hidden=false
+ if(inboxOwner===me.id)return
+ const first=!inboxOwner
+ inboxOwner=me.id
+ unreadCount(0);refreshCount()
+ if(first){
+  document.addEventListener('visibilitychange',refreshCount)
+  setInterval(()=>{if(me?.id!=='demo'&&!box.open)refreshCount()},90000)
+ }
+}
+function noticeCard(item,i){
+ const game=item.kind==='game',name=e(item.name||'A player')
+ const subtitle=game?[item.event||'Casual',item.deck,new Date(Number(item.t)).toLocaleDateString()].filter(Boolean).map(e).join(' · '):e(new Date(item.created).toLocaleDateString())
+ return `<aside class=noticeCard><b>${name} ${game?'added you to a game':'followed you'}</b><small>${subtitle}</small>
+ <section>${game||item.actor?`<button data-open-notice="${i}">${game?'Game':'Profile'}</button>`:''}
+ ${game?`<button class=danger data-decline="${i}">Not my game</button>`:''}
+ <button data-read="${i}" aria-label="Mark as read" title="Mark as read">✓</button></section></aside>`
+}
+async function showInbox(){
+ closeAccount()
+ modal('<h2>Notifications</h2><div id=inboxItems role=status>Loading…</div>')
+ const host=$('#inboxItems'),owner=me.id
+ function active(){return owner===me?.id&&host===$('#inboxItems')&&box.open}
+ async function fetchItems(ids,open){
+  if(!active()||host.dataset.pending)return
+  host.dataset.pending='1'
+  const epoch=++inboxEpoch
+  try{
+   const data=await activityCall(ids?{action:'read',ids}:{action:'inbox'})
+   if(owner!==me?.id)return
+   if(epoch===inboxEpoch)unreadCount(data.count)
+   if(!active())return
+   if(open){
+    if(open.kind==='follow'){box.close();visitPlayer(open.actor);return}
+    let idx=games.findIndex(g=>g[0].game===open.game)
+    if(idx<0&&me.id!=='demo'){
+     await load()
+     if(!active())return
+     idx=games.findIndex(g=>g[0].game===open.game)
+    }
+    if(idx>=0){matchDetail(idx);return}
+   }
+   const items=data.items
+   host.innerHTML=items.length?`<button id=readVisible>${data.count>items.length?'Mark shown as read':'Mark all as read'}</button>`+items.map(noticeCard).join(''):'<p>All caught up.</p>'
+   if(items.length)$('#readVisible').onclick=()=>fetchItems(items.map(x=>x.id))
+   host.querySelectorAll('[data-read]').forEach(b=>b.onclick=()=>fetchItems([items[b.dataset.read].id]))
+   host.querySelectorAll('[data-open-notice]').forEach(b=>b.onclick=()=>{
+    const item=items[b.dataset.openNotice];fetchItems([item.id],item)
+   })
+   host.querySelectorAll('[data-decline]').forEach(b=>b.onclick=()=>leaveSeat(items[b.dataset.decline].game))
+  }catch{
+   if(active())host.innerHTML='<p>Notifications unavailable.</p><button onclick="showInbox()">Retry</button>'
+  }finally{delete host.dataset.pending}
+ }
+ await fetchItems()
+}
+function leaveButton(g){
+ if(g[0].mine||!selfSeat(g)||me.id==='demo'&&!g[0].game.startsWith('sample'))return ''
+ return `<button class=danger data-game="${e(g[0].game)}" onclick="leaveSeat(this.dataset.game)">Not my game</button>`
+}
+async function leaveSeat(game){
+ if(busy)return
+ if(!confirm('Leave this game? Your seat will become a guest with the same name. The result stays for everyone else. This cannot be undone here.'))return
+ await run(async()=>{
+  const owner=me.id
+  const result=await activityCall({action:'decline',game})
+  if(owner!==me?.id||!result.removed)return
+  box.close()
+  communityData=null;communityRequest++;periodCache=null;official={}
+  if(owner!=='demo'){
+   games=games.filter(g=>g[0].game!==game)
+   try{await load()}catch{location.reload();return}
+  }else draw()
+  refreshCount()
+ })
 }
