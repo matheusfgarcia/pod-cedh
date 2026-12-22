@@ -566,3 +566,8 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
 #sessionOffer details{margin:12px 0;max-height:230px;overflow:auto}
 #sessionOffer .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 #sessionOffer button{min-height:44px;white-space:normal}
+#user:not([hidden]){min-height:44px;position:relative;padding-right:25px;font-size:14px}
+#user:after{content:'⌄';position:absolute;right:9px;top:10px;color:#c9fa82}
+.accountNav{display:grid;gap:8px}
+.accountNav button{min-height:46px;text-align:left;width:100%;margin:0}
+.accountNav select{width:100%;min-height:44px}
