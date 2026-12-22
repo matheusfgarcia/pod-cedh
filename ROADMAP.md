@@ -59,6 +59,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — mesa final dos quatro primeiros, repetição após empate e registo do campeão. Confirmar o regulamento antes de jogos oficiais.
 
 ## 7 · Experiência móvel
+- Em teste — filtro compacto All, Tournament e Casual no perfil, histórico, Pod Pulse e comparação de listas.
 - Em teste — Hall da Fama em uma coluna no celular, com nomes separados dos resultados.
 - Em teste — menu pessoal e Settings com aba inicial do perfil por dispositivo.
 
