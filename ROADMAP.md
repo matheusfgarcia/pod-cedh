@@ -5,7 +5,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 ## Publicação de dezembro
 
-Sessões, análises e QR na Table para quatro jogadores disponíveis em produção. O simulador permanece exclusivo de staging. A marcação Em teste abaixo acompanha staging. Mesas de três, remoção, detalhes extras por QR e pontos nos perfis de terceiros aguardam validação SQL em ambiente isolado.
+Mesas manuais e por QR de três ou quatro jogadores, remoção pelo anfitrião antes do início e pontos de torneio nos perfis. Validação SQL com tabelas temporárias e contas fictícias. O simulador continua em staging.
 
 ## 1 · Preservação dos dados
 
