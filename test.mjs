@@ -295,3 +295,17 @@ assert.equal(standings.unknown,1)
 assert.equal(standings.known,2)
 assert.equal(ui.tournamentStats([eventRound('second',1)]).known,0)
 console.log('Tournament placements, unique events and cut coverage passed')
+const bindBackdrop=new Function(js.slice(js.indexOf('function enableBackdropClose'),js.indexOf('if(box.addEventListener)enableBackdropClose'))+';return enableBackdropClose')()
+const listeners={}
+const popup={open:true,addEventListener:(k,fn)=>listeners[k]=fn,close(){this.open=false},getBoundingClientRect:()=>({left:0,right:360,top:140,bottom:740})}
+bindBackdrop(popup)
+const tap=(type,y,extra={})=>listeners[type]({clientX:120,clientY:y,isPrimary:true,isTrusted:true,target:popup,button:0,...extra})
+for(const [start,end] of [[145,135],[130,145],[160,160],[20,110]]){
+ tap('pointerdown',start);tap('click',end);assert.ok(popup.open)
+}
+tap('pointerdown',35);tap('pointercancel',35);tap('click',35);assert.ok(popup.open)
+tap('pointerdown',40);tap('click',42);assert.equal(popup.open,false)
+popup.open=true
+tap('pointerdown',40,{button:2});tap('click',40);assert.ok(popup.open)
+tap('pointerdown',40);tap('click',40);assert.equal(popup.open,false)
+console.log('Dialog backdrop taps, inside clicks, drags and cancellation passed')
