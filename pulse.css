@@ -571,3 +571,17 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
 .accountNav{display:grid;gap:8px}
 .accountNav button{min-height:46px;text-align:left;width:100%;margin:0}
 .accountNav select{width:100%;min-height:44px}
+section.hallRecords{display:block;width:100%;box-sizing:border-box}
+.hallRecords h3{margin:0 0 6px}
+.hallRecords .podHonors{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.hallRecords .podHonors article{display:block;margin:0;padding:12px 14px;min-height:0;overflow:visible}
+.hallRecords .recordHead,.hallRecords .podHonors a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.hallRecords .recordHead{padding-bottom:10px}
+.hallRecords .recordHead b{margin:0;font-size:21px}
+.hallRecords .podHonors a{min-height:44px;padding:8px 0;box-sizing:border-box}
+.hallRecords .podHonors a span:first-child{overflow-wrap:anywhere;white-space:normal;font-weight:650}
+.hallRecords .podHonors a span:last-child{white-space:nowrap;color:#c0ccc9;font-variant-numeric:tabular-nums;font-size:14px}
+@media(max-width:850px){
+ .hallRecords .podHonors{grid-template-columns:minmax(0,1fr)}
+ section.hallRecords{padding:12px}
+}
