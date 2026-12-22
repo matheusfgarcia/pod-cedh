@@ -35,7 +35,8 @@ begin
  assert (select count(*) from pod.people)=1;
  owner_id:=public.pod_verify_td(auth.uid(),'testA','verified');
  assert public.pod_stat_profiles(q)->>'linked'=owner_id::text;
- assert jsonb_array_length(public.pod_stat_profiles())=1;
+ assert jsonb_array_length(public.pod_stat_profiles())=0;
+ assert jsonb_array_length(public.pod_stat_profiles('{"term":"same"}'))=1;
  assert (select count(*) from pod.seats where player=owner_id)=2;
  assert (select player is null from pod.seats where td_id='testB');
 end $$;

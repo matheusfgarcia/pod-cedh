@@ -10,6 +10,10 @@ begin
  if not exists(select from pod.people where uid=auth.uid()) then
   raise exception 'Membership required' using errcode='42501';
  end if;
+ if target is null and term='' then
+  if q->>'admin' is distinct from 'true' then return '[]'::jsonb; end if;
+  perform public.pod_admin('{"action":"access"}'::jsonb);
+ end if;
  if target is not null and target !~ '^td-[a-f0-9]{32}$' then
   raise exception 'Invalid profile';
  end if;

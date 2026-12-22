@@ -665,3 +665,24 @@ body:has(#user:not([hidden])) > button.light{display:none}
 .statCard .quickStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
 .statCard .quickStats b{display:block;font-size:clamp(16px,5vw,24px)}
 .statCard section{flex-wrap:wrap}
+.listTools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:6px;margin:12px 0}
+.listTools :is(input,select){min-width:0;width:100%;margin:0;min-height:44px;font-size:16px}
+.listTools small{grid-column:1/-1}
+.listTools small:empty{display:none}
+.listTools:not(:has(select)) input{grid-column:1/-1}
+.importResults [hidden],.eventResults [hidden]{display:none!important}
+.careerSummary section{flex-wrap:wrap;gap:8px}
+.careerSummary small{display:block;overflow-wrap:anywhere}
+#bell{position:relative;padding:9px;min-width:40px;min-height:42px;line-height:1;background:transparent;color:inherit}
+#bell[hidden],#unread[hidden]{display:none}
+#unread{position:absolute;top:0;right:-2px;border-radius:20px;background:#c9fa82;color:#111914;font:bold 11px/17px system-ui;min-width:17px;padding:0 3px}
+.activityBar,.noticeCard section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.activityBar{padding:10px 0;font-size:13px;color:#b8c5c6}
+.activityBar b{color:#f3f8f6}
+.activityBar button,.noticeCard button,#readVisible{min-height:42px;width:auto;margin:0;padding:8px 12px}
+.activityBar button,.noticeCard [data-read]{margin-left:auto}
+#followProfile[aria-pressed=false]{background:#c9fa82;color:#121915}
+.noticeCard small{display:block;margin:6px 0 12px}
+.noticeCard section{gap:6px}
+.noticeCard [data-read]{min-width:42px}
+@media(max-width:390px){body>header section{gap:2px}body>header>b{font-size:16px}.activityBar{gap:8px}.noticeCard button{font-size:13px;padding:7px}}
