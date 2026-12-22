@@ -5,7 +5,7 @@ assert.ok(html.includes('const sandboxPreview=true'))
 const elements={},pick=s=>elements[s]??={querySelector:pick,close(){},showModal(){}}
 const store={getItem:()=>null,setItem(){},removeItem(){}}
 const js=html.split('<script>')[1].split('</script>')[0]
-const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {start,go,recapStats,paintSessionCard,setMark,setSessionDelay,sessionDelay,deviceAvatar,changeSession,sessionGroups,mySessions,initials,closeAccount,sourceTabs,bySource,userMenu,preferredPanel,suggestSession,decideSession,offerSession,entry,groupByEvents,restorePreviewSessions,offer:()=>offeredSession,reopen:()=>{sessionVisit="";offerSession()},lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
+const ui=new Function('document','location','localStorage','sessionStorage','fetch',js.split('start().catch')[0]+';return {isStatId,importedStats,playerPath,statDirectory,showStat:async id=>{page=2;selected=id;await report()},mockStat:fn=>{importedStats=fn},redirect:()=>{players=[{id:"verified"}];const original=report;report=()=>isStatId(selected)?original():selected},current:()=>selected,start,go,recapStats,paintSessionCard,setMark,setSessionDelay,sessionDelay,deviceAvatar,changeSession,sessionGroups,mySessions,initials,closeAccount,sourceTabs,bySource,userMenu,preferredPanel,suggestSession,decideSession,offerSession,entry,groupByEvents,restorePreviewSessions,offer:()=>offeredSession,reopen:()=>{sessionVisit="";offerSession()},lobby,previewInvite,previewAction,restoreLocalTable,removeSeat,restoreSeat,rotate,seating:()=>({p,w}),tournamentScore,gameImpact,monthlyRecap,hallOfFame,rivalReport,matchupRows,matchupMap,compareLists,listStats,libraryNow:()=>library,profileSwitch,chooseProfilePanel,labelProfileTables,seatMatrix,checkedPractice,practiceControls,protectPractice,save,selectWinner:v=>w=v,practiceGames,practiceTable,restoreSimulation,simulationRatings,sendSyncAlert,alertKey,installHelp,recordFinal,simRank,pairTables,recordRound,eventBody,makeEvent,eventScreen,versionRows,reviewLinks,deckGoals,blockSpread,personalRecords,seasonBounds,seasonCard,selectQuarter:q=>communityPeriod=q,compileCommunity,demoCommunity,rivalSummary,tableGroups,winningTurns,handReport,deckBlocks,setSize:n=>labSize=n,deckSample,deckOpponents,labResults,pickDeck:i=>labIndex=i,getGames:()=>games}')({querySelector:pick},{pathname:'/',hash:'',search:''},store,store,async url=>{
  assert.equal(url,'/catalog.json')
  return {json:async()=>JSON.parse(fs.readFileSync('catalog.json','utf8'))}
 })
@@ -454,3 +454,24 @@ ui.paintSessionCard({fillRect(){},measureText:t=>({width:t.length*20}),fillText:
 assert.ok(drawn.some(t=>t.endsWith('…')))
 assert.doesNotMatch(JSON.stringify(cardStats),/Secret player|hidden/)
 console.log('Session recap results, privacy and rendering passed')
+const [pilot]=await ui.importedStats({term:'Pilot'})
+assert(ui.isStatId(pilot.id))
+assert(!ui.isStatId(pilot.id+"'"))
+assert.equal(ui.playerPath(pilot.id),'/players/imported/'+pilot.id)
+assert.deepEqual(await ui.importedStats({term:'absent'}),[])
+ui.statDirectory()
+await Promise.resolve()
+assert.match(pick('#statHits').innerHTML,/Example Pilot/)
+await ui.showStat(pilot.id)
+for(const part of ['Unclaimed','Unsynced','40%','2 / 1 / 2','Kinnan'])assert(pick('main').innerHTML.includes(part))
+ui.mockStat(async()=>({...pilot,name:'<img onerror=alert()>'}))
+await ui.showStat(pilot.id)
+assert.match(pick('main').innerHTML,/&lt;img/)
+ui.mockStat(async()=>{throw Error('offline')})
+await ui.showStat(pilot.id)
+assert.match(pick('main').innerHTML,/Retry/)
+ui.mockStat(async()=>({linked:'verified'}))
+ui.redirect()
+await ui.showStat(pilot.id)
+assert.equal(ui.current(),'verified')
+console.log('Statistical directory, profile, escaping, retry and verified redirect passed')

@@ -49,6 +49,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 ## 5 · Integrações
 
+- Em revisão — perfis estatísticos TopDeck sem conta, pesquisa e redirecionamento após vínculo verificado. Requer backend/stat-profiles.sql em ambiente isolado. Validar com psql -X -v ON_ERROR_STOP=1 -f backend/test-stat-profiles.sql numa base PostgreSQL vazia e descartável.
+
 - Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Validar a sincronização com uma conta TopDeck de teste.
 - Em teste — interromper lotes incompletos, preservar a fila e retomar a partir do último intervalo confirmado.
 - Em teste — histórico de versões por lista com resultados e data da última partida.

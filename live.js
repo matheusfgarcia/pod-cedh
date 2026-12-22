@@ -335,7 +335,7 @@ let a=favs(type);localStorage.setItem(key+type,JSON.stringify(a.includes(id)?a.f
 }
 function favs(type){return JSON.parse(localStorage.getItem(key+type)||'[]')}
 function globalSearch(){
-modal('<h2>Search Pod</h2><input type=search placeholder="Player, list, tournament or commander" id=searchAll><div id=hits></div>')
+modal('<h2>Search Pod</h2><input type=search placeholder="Player, list, tournament or commander" id=searchAll><button onclick="statDirectory(document.getElementById(\'searchAll\').value)">TopDeck · Unclaimed</button><div id=hits></div>')
 let input=$('#searchAll')
 input.oninput=()=>{
 let s=norm(input.value),match=t=>norm(t||'').includes(s)
@@ -498,7 +498,7 @@ async function copyMember(button){
  clearTimeout(note.timer);note.timer=setTimeout(()=>note.textContent='',1800)
 }
 function findMember(){
- modal('<h2>Find player</h2><input type=search id=memberTerm placeholder="Name or @handle" aria-label="Find player"><div id=memberResults></div>')
+ modal('<h2>Find player</h2><input type=search id=memberTerm placeholder="Name or @handle" aria-label="Find player"><button onclick="statDirectory(document.getElementById(\'memberTerm\').value)">TopDeck · Unclaimed</button><div id=memberResults></div>')
  const input=$('#memberTerm'),fav=new Set(favs('players'))
  const list=players.map(p=>({...p,term:norm(p.name+' '+(p.slug||''))})).sort((a,b)=>Number(fav.has(b.id))-Number(fav.has(a.id))||a.name.localeCompare(b.name))
  input.oninput=()=>{
@@ -564,7 +564,7 @@ function adminOverview(d){
  let metrics=[['Players',d.players],['Active · 30 days',d.active],['Saved decks',d.decks],['Games',d.games],['Draws',d.draws],['TopDeck games',d.imported],['Tournaments',d.events],['Manual games',d.games-d.imported]]
  return `<div class="metrics adminMetrics">${metrics.map(([k,v])=>`<div class=metriccard><small>${k}</small><b>${v}</b></div>`).join('')}</div>
  <aside class=adminChart><h2>Games by month</h2><p><em>TopDeck</em> · Manual</p>${d.activity.map(x=>`<div><small>${e(x.month)}</small><span><i style="width:${100*x.td/max}%"></i><i style="width:${100*(x.games-x.td)/max}%"></i></span><b>${x.games}</b></div>`).join('')}</aside>
- <aside><h2>Data quality</h2><p>${d.guests} guest seats · ${d.unknown} seats without a commander</p><small>Counts include historical tables. A guest may appear more than once.</small></aside>`
+ <aside><h2>Data quality</h2><button onclick="statDirectory()">Unclaimed profiles</button><p>${d.guests} guest seats · ${d.unknown} seats without a commander</p><small>Counts include historical tables. A guest may appear more than once.</small></aside>`
 }
 function adminLinks(d,requests){
  const list=d.links.filter(x=>x.pending===requests)
@@ -1532,4 +1532,62 @@ function previewAction(action,extra){
  }
  syncTable({...room,players,state},action)
  draw()
+}
+
+function isStatId(id){return /^td-[a-f0-9]{32}$/.test(id)}
+async function importedStats(q){
+ if(me.id!=='demo')return rpcCall('pod_stat_profiles',q)
+ const sample={id:'td-'+'a'.repeat(32),name:'Example Pilot',total:5,wins:2,draws:1,
+  decks:[{commander:'Kinnan, Bonder Prodigy',total:5,wins:2,draws:1}]}
+ if(q.id)return q.id===sample.id?sample:null
+ return !q.offset&&norm(sample.name).includes(norm(q.term||''))?[sample]:[]
+}
+function statDirectory(term=''){
+ modal('<h2>TopDeck · Unclaimed</h2><input id=statTerm type=search maxlength=80 placeholder="Player name" aria-label="Player name"><div id=statHits aria-live=polite></div>')
+ const input=$('#statTerm'),hits=$('#statHits')
+ input.value=term
+ let version=0,timer
+ async function search(offset=0){
+  const current=++version
+  hits.textContent='Loading…'
+  try{
+   const rows=await importedStats({term:input.value,offset})
+   if(current!==version)return
+   hits.innerHTML=rows.slice(0,20).map(p=>`<a class=statLink href="${playerPath(p.id)}" onclick="box.close();openPlayerLink(event,'${p.id}')"><b>${e(p.name)}</b><small>${p.total} games · ${percent(p.wins,p.total)}</small><small>#${p.id.slice(-6)}</small></a>`).join('')||'<p>No profiles found.</p>'
+   if(offset||rows.length>20){
+    hits.insertAdjacentHTML('beforeend','<section><button id=statPrev>Previous</button><button id=statNext>Next</button></section>')
+    $('#statPrev').disabled=!offset;$('#statNext').disabled=rows.length<=20
+    $('#statPrev').onclick=()=>search(offset-20);$('#statNext').onclick=()=>search(offset+20)
+   }
+  }catch{if(current===version)hits.innerHTML='<p>Imported profiles unavailable.</p><button onclick="statDirectory()">Retry</button>'}
+ }
+ input.oninput=()=>{version++;clearTimeout(timer);timer=setTimeout(()=>search(),300)}
+ search()
+}
+function statRecord(p){return [p.wins,p.draws,p.total-p.wins-p.draws].join(' / ')}
+let statRequest=0
+async function statReport(id){
+ const request=++statRequest,owner=me.id
+ const active=()=>request===statRequest&&page===2&&selected===id&&me?.id===owner
+ root.innerHTML='<p role=status>Loading profile…</p>'
+ try{
+  const p=await importedStats({id})
+  if(!active())return
+  if(p?.linked){
+   if(!players.some(x=>x.id===p.linked)){
+    root.innerHTML='<p>Profile linked. Refresh to see the player.</p><button onclick="location.reload()">Refresh</button>';return
+   }
+   selected=p.linked;profileDeck='';updatePath(true);return report()
+  }
+  if(!p){root.innerHTML='<p>Profile unavailable.</p><button onclick="statDirectory()">Find player</button>';return}
+  root.innerHTML=`<aside class=statCard><small>TopDeck · #${id.slice(-6)}</small>
+   <h1>${e(p.name)}</h1><em>Unclaimed</em> · <small>Unsynced</small>
+   <div class=quickStats><div>Win rate<b>${percent(p.wins,p.total)}</b><small>${p.total} games</small></div><div>W / D / L<b>${statRecord(p)}</b></div></div>
+   <p>Only imported games are included. Full history has not been synced.</p>
+   <section><button onclick="statDirectory()">Players</button>${me.id==='demo'?'<small>Preview only</small>':'<button class=primary onclick="explainClaim()">Claim profile</button>'}</section></aside>
+   <h2>Commanders</h2>${p.decks.map(d=>`<aside class=statCard><b>${e(d.commander)}</b><section><small>${statRecord(d)} · W / D / L</small><em>${percent(d.wins,d.total)}</em></section></aside>`).join('')}`
+ }catch{if(active())root.innerHTML='<p>Could not load profile.</p><button onclick="report()">Retry</button>'}
+}
+function explainClaim(){
+ modal('<h2>Claim profile</h2><p>Verify your own TopDeck account. Only games matching your verified TopDeck ID can be linked. If verification is unavailable, request an administrator review.</p><button class=primary onclick="box.close();tdPanel()">Continue to TopDeck</button>')
 }

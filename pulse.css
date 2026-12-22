@@ -659,3 +659,9 @@ body:has(#user:not([hidden])) > button.light{display:none}
 .eventMetrics>div:last-child b{color:#c9fa82}
 .eventItem summary{overflow-wrap:anywhere;min-height:44px;padding:12px 0}
 .eventItem a{display:inline-block;padding:12px 0}
+.statLink{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid #8884}
+.statLink b,.statCard{overflow-wrap:anywhere;min-width:0}
+.statLink small:last-child{grid-column:1/-1}
+.statCard .quickStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.statCard .quickStats b{display:block;font-size:clamp(16px,5vw,24px)}
+.statCard section{flex-wrap:wrap}

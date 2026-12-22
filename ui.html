@@ -591,6 +591,7 @@ function setMode(mode){communityMode=mode;communityTerm='';communityLimit=15;com
 let profileDeck='',routeReady=false,missingPlayer=false
 const paths=['/app','/history','','/decks','/community','','','/admin','/admin/imports','/admin/requests','/admin/pods']
 function playerPath(id,deck=''){
+ if(isStatId(id))return '/players/imported/'+id
  const slug=players.find(x=>x.id===id)?.slug
  return '/players/'+(slug||id)+(deck?'?deck='+encodeURIComponent(deck):'')
 }
@@ -609,7 +610,7 @@ function readPath(){
  const match=path.match(/^\/players\/(?:[^/]+\/)?([^/]+)$/)
  page=match?2:Math.max(0,paths.indexOf(path||'/app'))
  selected=match?(path.split('/').length===3?players.find(x=>x.slug===match[1].toLowerCase())?.id||match[1]:match[1]):me.id
- missingPlayer=path.startsWith('/players')&&(!match||!players.some(x=>x.id===selected))
+ missingPlayer=path.startsWith('/players')&&(!match||!isStatId(selected)&&!players.some(x=>x.id===selected))
  if(missingPlayer)page=2
  profileDeck=match?new URLSearchParams(location.search).get('deck')||'':''
  fromCommunity=!!match&&selected!==me.id
@@ -639,7 +640,7 @@ function deckLinks(person,saved,decks){
 
 function visitPlayer(id,deck=''){
 if(id!==(selected||me.id))profilePeriod=String(new Date().getFullYear())
-missingPlayer=!players.some(x=>x.id===id);profileDeck=deck
+missingPlayer=!isStatId(id)&&!players.some(x=>x.id===id);profileDeck=deck
 selected=id;fromCommunity=page===4||fromCommunity||id!==me.id;page=2;originFilter='all';reportRange=0;draw();window.scrollTo(0,0)
 }
 function leaderboard(){
@@ -668,6 +669,7 @@ function profileSwitch(){
  return '<div class="profileSwitch" role="group" aria-label="Profile sections">'+[['overview','Overview'],['seats','Seats'],['decks','Decks']].map(([key,title])=>'<button data-tab="'+key+'" aria-controls="panel-'+key+'" aria-pressed="'+(key===profilePanel)+'" onclick="chooseProfilePanel(this.dataset.tab)">'+title+'</button>').join('')+'</div>'
 }
 function report(){
+if(isStatId(selected))return statReport(selected)
 if(missingPlayer){root.innerHTML='<h2>Player unavailable</h2><button onclick="go(4)">Community</button>';return}
 let person=players.find(y=>y.id===selected)||me,own=person.id===me.id
 const bounds=periodBounds()
