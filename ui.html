@@ -9,7 +9,7 @@ article{position:relative;overflow:hidden;padding:0 12px 0 0;gap:0;margin:9px 0;
 @media(max-width:370px){.chips button{font-size:11px}.grip{width:30px}.nickname{font-size:15px}.win{width:38px;height:38px}.intro h2{font-size:23px}}
 .record .invite{font-size:12px;padding:12px 8px;color:#c9fa82;margin:0}.bar small{margin-top:5px}.record .art{width:38px}.record{gap:7px}.record strong{overflow-wrap:anywhere}#sendInvite[hidden]{display:none}.scan{text-align:center}.scan img{display:block;width:min(100%,264px);height:auto;margin:8px auto 16px;border-radius:12px;image-rendering:pixelated}.scan b{font-size:17px;letter-spacing:-.4px}.scan small{color:#c9fa82;margin-top:5px}.hint{font-size:13px;color:#b1bfbe}#inviteLink{font-size:16px;font-weight:400;margin:0 0 6px}#copyInvite,#revoke,#sendInvite{margin:4px 0}.tdlink{color:var(--acid);width:100%;margin:8px 0}.match summary small,.criteria,.deckstat small,.signature small{white-space:normal;line-height:1.45;margin-top:6px}.portrait{position:relative;overflow:hidden;padding:0;min-height:235px;isolation:isolate;border-radius:22px;border:1px solid #3a4745;background:#162024}.portrait .wide,.deckstat .wide{background:url(/duelo.webp) center 32%/cover}.portrait .wide{position:absolute;inset:0;height:100%;z-index:-2}.portrait .wide img{object-position:center 25%}.portrait:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0b1115 0%,#0b1115bf 32%,transparent 84%);z-index:-1}.signature{position:absolute;bottom:0;padding:20px;max-width:100%;text-shadow:0 1px 5px #000}.signature small{color:var(--acid);letter-spacing:.1em;font-size:12px;font-weight:700}.signature h1{font-size:clamp(28px,7vw,42px);line-height:1.12;margin:5px 0;letter-spacing:-.05em;overflow-wrap:anywhere}.numbers{border-block:1px solid var(--edge);text-align:center;padding:16px 0}.numbers div{flex:1}.numbers b{font-size:28px}.deckstat{padding:0;align-items:stretch;min-height:132px;margin:12px 0}.deckstat .wide{width:30%;height:auto;margin:0;flex:none;border-radius:0}.deckstat>div{padding:12px;min-width:0;flex:1}.deckstat strong{font-size:17px;overflow-wrap:anywhere}.deckstat small{font-size:12px}.deckstat p{font-size:13px;margin:9px 0 0}.deckstat em{font-weight:700}.deckstat .wide img{object-position:50% 30%}nav button{min-width:0;font-size:11px}nav button:nth-child(5){flex:1.28}.intro .range{width:auto;margin:0;padding:10px;font-size:13px}.spotlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}.spotlights button,.spotlights>div{position:relative;overflow:hidden;border:1px solid #35403e;border-radius:16px;padding:12px;min-height:160px;background:#192222;text-align:left;display:flex;align-items:end;isolation:isolate}.spotlights .wide{position:absolute;inset:0;height:100%;margin:0;z-index:-2;background:url(/duelo.webp) center/cover}.spotlights button:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 8%,#0a1116e8 70%,#0a1116);z-index:-1}.spotlights small,.rankrow small{font-size:12px;font-weight:450;color:#c1ceca;white-space:normal}.spotlights strong{display:block;font-size:17px;margin:4px 0;overflow-wrap:anywhere}.spotlights small:first-child{color:var(--acid);font-weight:650}.explore{margin:18px 0 6px}.rankfilters select{font-size:13px;padding:10px 6px}.rankrow{width:100%;display:flex;align-items:center;text-align:left;background:none;gap:10px;padding:13px 0;border-radius:0;border-bottom:1px solid var(--edge)}.rankrow>small{width:20px;text-align:center}.rankname{flex:1;min-width:0;overflow-wrap:anywhere}.rankrow small{margin-top:4px}.metric{text-align:right;font-variant-numeric:tabular-nums}.rankrow .art,.initial{width:45px;height:48px;flex:none}.initial{height:45px;border-radius:50%;display:grid;place-items:center;background:#24372c;color:var(--acid)}.rankrow:nth-child(3n+2) .initial{background:#242d44;color:#b1ccff}.rankrow:nth-child(3n) .initial{background:#412f24;color:#ffcb98}@media(max-width:390px){nav button{font-size:10px}.rankrow{gap:6px}.spotlights button{padding:9px}.spotlights strong{font-size:15px}.spotlights small,.rankrow small{font-size:11px}.intro h2{font-size:21px}}
 /*PULSE_CSS*/</style>
-<header><b>Pod <em>cEDH</em></b><section><button id=searchPod hidden onclick="globalSearch()" aria-label="Search Pod" title="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><div id=accountAnchor><button id=user hidden aria-controls="accountDrop" aria-expanded="false" aria-label="Account and settings" onclick="userMenu()"></button><div id=accountDrop hidden role="group" aria-label="Account"></div></div></section></header><nav></nav><div id=sessionOffer hidden></div><main>Carregando…</main><button class="light" onclick="syncPreferences()">Sync alerts</button><button class="light" id="podInstall" onclick="installPod()">Install Pod</button><p style="font-size:14px"><a href="/">Sobre o Pod</a> · Dados por <a href="https://topdeck.gg" target="_blank" rel=noopener>TopDeck.gg</a> · <a href="/privacidade">Política de privacidade</a></p><dialog></dialog>
+<header><b>Pod <em>cEDH</em></b><section><button id=searchPod hidden onclick="globalSearch()" aria-label="Search Pod" title="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><button hidden id=bell aria-label="Notifications" title="Notifications" onclick="showInbox()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3zM10 21h4"/></svg><span hidden id=unread></span></button><div id=accountAnchor><button id=user hidden aria-controls="accountDrop" aria-expanded="false" aria-label="Account and settings" onclick="userMenu()"></button><div id=accountDrop hidden role="group" aria-label="Account"></div></div></section></header><nav></nav><div id=sessionOffer hidden></div><main>Carregando…</main><button class="light" onclick="syncPreferences()">Sync alerts</button><button class="light" id="podInstall" onclick="installPod()">Install Pod</button><p style="font-size:14px"><a href="/">Sobre o Pod</a> · Dados por <a href="https://topdeck.gg" target="_blank" rel=noopener>TopDeck.gg</a> · <a href="/privacidade">Política de privacidade</a></p><dialog></dialog>
 <script src="/qr.js"></script><script src="/sdk.js"></script><script>
 const keeps=['7 (1st)','7 (2nd)','6','5','4','3','2','1','0'],keep=m=>m==null?'Não informado':keeps[Math.min(m,8)]
 function groupBy(a,f){return a.reduce((o,x)=>{(o[f(x)]??=[]).push(x);return o},Object.create(null))}
@@ -171,7 +171,7 @@ let d=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 11a9 9 0 1 1 
 return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(i===5?3:1.75)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
 }
 function draw(){
-$("#user").hidden=!me;if(me)paintAvatar();if(offeredSession)renderSessionOffer()
+$("#user").hidden=!me;if(me)paintAvatar();if(me&&!offlineMode&&typeof window!=='undefined')watchInbox();if(offeredSession)renderSessionOffer()
 if(page!==2){profileDeck='';missingPlayer=false}
 if(location.pathname!=='/quick'||page!==0)updatePath()
 $('#searchPod').hidden=false
@@ -388,7 +388,7 @@ root.innerHTML=(sandboxPreview?'<p class="previewNote">Practice games on this br
 let event=tdInfo(items[0].g),group=!!event.topdeck,session=entry(items[0].g).meta?.session?.trim()
 return (group?'<details class=tgroup><summary>'+e(event.event)+' · '+items.length+' games · '+roll(items.map(x=>x.g)).points+' Pod pts</summary>':session?'<details class=tgroup><summary>'+e(session)+' · '+items.length+' games · '+percent(roll(items.map(x=>x.g)).wins,items.length)+' win rate</summary>':'<div>')+items.map(({g,j},index)=>{
 let a=tdInfo(g),date=new Date(g[0].t),where=a.topdeck?'<small>'+e(a.event)+' · '+e(a.round)+' · Mesa '+e(a.table)+'</small>':''
-return `<details data-index="${j}" class=match ${index?'':'open'}><summary>${a.topdeck?date.toLocaleDateString('pt-BR'):date.toLocaleString('pt-BR')} · <em>${e(g[g[0].w]?.n||'Empate')}</em> · ${a.topdeck?'+'+(g[0].w===-1?1:g.find(s=>s.pos===s.w)?.id===me.id?7:0)+' pts':'Casual'}${where}</summary>${me.id==='demo'?'':podIdButton(g[0].game)}${a.topdeck?'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(a.topdeck)+'">Torneio no TopDeck.gg ↗</a>':''}${summary(g)}<button type="button" onclick="this.nextElementSibling.innerHTML=gameImpact(games[${j}],games);this.hidden=true">Post-game recap</button><div aria-live="polite"></div>${g.map(x=>'<div class=record>'+art(x.d)+'<div><strong>'+(x.pos+1)+' · '+(x.id&&me.id!=='demo'?`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')">${e(x.n)}</a>`:e(x.n))+'</strong><small>'+e(x.d||'Sem deck')+'</small></div><em>'+(x.pos===x.w?icon(4):'')+' '+(x.m==null?'':'Keep '+keep(x.m))+'</em>'+(x.id==null&&g[0].mine&&!a.topdeck?'<button class=invite onclick="guestLink('+j+','+x.pos+')">Convidar</button>':'')+'</div>').join('')}${reviewGame(g)}<button onclick="notebook(${j})">List & private notes</button><button onclick="edit(${g.findIndex(x=>x.id===me.id)},${j})">Editar meus dados</button>${g[0].mine?'<button class=danger onclick="removeGame('+j+')">Apagar partida</button>':''}</details>`
+return `<details data-index="${j}" class=match ${index?'':'open'}><summary>${a.topdeck?date.toLocaleDateString('pt-BR'):date.toLocaleString('pt-BR')} · <em>${e(g[g[0].w]?.n||'Empate')}</em> · ${a.topdeck?'+'+(g[0].w===-1?1:g.find(s=>s.pos===s.w)?.id===me.id?7:0)+' pts':'Casual'}${where}</summary>${me.id==='demo'?'':podIdButton(g[0].game)}${a.topdeck?'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(a.topdeck)+'">Torneio no TopDeck.gg ↗</a>':''}${summary(g)}<button type="button" onclick="this.nextElementSibling.innerHTML=gameImpact(games[${j}],games);this.hidden=true">Post-game recap</button><div aria-live="polite"></div>${g.map(x=>'<div class=record>'+art(x.d)+'<div><strong>'+(x.pos+1)+' · '+(x.id&&me.id!=='demo'?`<a href="${playerPath(x.id)}" onclick="openPlayerLink(event,'${x.id}')">${e(x.n)}</a>`:e(x.n))+'</strong><small>'+e(x.d||'Sem deck')+'</small></div><em>'+(x.pos===x.w?icon(4):'')+' '+(x.m==null?'':'Keep '+keep(x.m))+'</em>'+(x.id==null&&g[0].mine&&!a.topdeck?'<button class=invite onclick="guestLink('+j+','+x.pos+')">Convidar</button>':'')+'</div>').join('')}${reviewGame(g)}<button onclick="notebook(${j})">List & private notes</button><button onclick="edit(${g.findIndex(x=>x.id===me.id)},${j})">Editar meus dados</button>${leaveButton(g)}${g[0].mine?'<button class=danger onclick="removeGame('+j+')">Apagar partida</button>':''}</details>`
 }).join('')+(group||session?'</details>':'</div>')}).join('')+'</div>'+(!filtered.length?'Nenhuma partida neste filtro.':'')
 splitHistory()
 }
@@ -591,6 +591,7 @@ function setMode(mode){communityMode=mode;communityTerm='';communityLimit=15;com
 let profileDeck='',routeReady=false,missingPlayer=false
 const paths=['/app','/history','','/decks','/community','','','/admin','/admin/imports','/admin/requests','/admin/pods']
 function playerPath(id,deck=''){
+ if(isStatId(id))return '/players/imported/'+id
  const slug=players.find(x=>x.id===id)?.slug
  return '/players/'+(slug||id)+(deck?'?deck='+encodeURIComponent(deck):'')
 }
@@ -609,7 +610,7 @@ function readPath(){
  const match=path.match(/^\/players\/(?:[^/]+\/)?([^/]+)$/)
  page=match?2:Math.max(0,paths.indexOf(path||'/app'))
  selected=match?(path.split('/').length===3?players.find(x=>x.slug===match[1].toLowerCase())?.id||match[1]:match[1]):me.id
- missingPlayer=path.startsWith('/players')&&(!match||!players.some(x=>x.id===selected))
+ missingPlayer=path.startsWith('/players')&&(!match||!isStatId(selected)&&!players.some(x=>x.id===selected))
  if(missingPlayer)page=2
  profileDeck=match?new URLSearchParams(location.search).get('deck')||'':''
  fromCommunity=!!match&&selected!==me.id
@@ -639,7 +640,7 @@ function deckLinks(person,saved,decks){
 
 function visitPlayer(id,deck=''){
 if(id!==(selected||me.id))profilePeriod=String(new Date().getFullYear())
-missingPlayer=!players.some(x=>x.id===id);profileDeck=deck
+missingPlayer=!isStatId(id)&&!players.some(x=>x.id===id);profileDeck=deck
 selected=id;fromCommunity=page===4||fromCommunity||id!==me.id;page=2;originFilter='all';reportRange=0;draw();window.scrollTo(0,0)
 }
 function leaderboard(){
@@ -668,6 +669,7 @@ function profileSwitch(){
  return '<div class="profileSwitch" role="group" aria-label="Profile sections">'+[['overview','Overview'],['seats','Seats'],['decks','Decks']].map(([key,title])=>'<button data-tab="'+key+'" aria-controls="panel-'+key+'" aria-pressed="'+(key===profilePanel)+'" onclick="chooseProfilePanel(this.dataset.tab)">'+title+'</button>').join('')+'</div>'
 }
 function report(){
+if(isStatId(selected))return statReport(selected)
 if(missingPlayer){root.innerHTML='<h2>Player unavailable</h2><button onclick="go(4)">Community</button>';return}
 let person=players.find(y=>y.id===selected)||me,own=person.id===me.id
 const bounds=periodBounds()
@@ -706,7 +708,7 @@ ${best?'<small>MELHOR DECK · '+e(titleOf(best))+'</small>':''}</div>
 ${me.id==='demo'?'':`<button class=copyProfile aria-label="Copy link" title="Copy link" data-path="${e(profileUrl)}" onclick="copyMember(this)"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg></button>`}
 ${own?'<button class=primary onclick="shareProfile()">Share</button>':`<button onclick="toggleFav('players',selected)">${favs('players').includes(selected)?'★':'☆'} Favorite</button>`}</div>
 </div><span id=copyNotice role=status></span></div>
-${badgeRow(person.id)}
+<div id=profileActivity></div>${badgeRow(person.id)}
 ${own?'<div class=memberNav><button onclick="startPulse()">Pulse</button><button aria-label="Head to head" title="Head to head" onclick="startPulse(-1,true)">H2H</button><button onclick="groups()">Groups</button>'+(adminOwner===me.id?'<button onclick="go(7)">Admin</button>':'')+'</div>':''}
 ${profileDeck?`<a class=allDecks href="${playerPath(person.id)}" onclick="openPlayerLink(event,selected)">← All decks</a><h2>${e(profileDeck)}</h2>${moxLinks((own?library:owned.filter(x=>x.owner===person.id)).filter(x=>cardKey(x.commander)===cardKey(profileDeck)).map(x=>own?x.code:x.mox))}`:''}
 ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,"originFilter='KEY';report()"):'')+'</div>'}
@@ -742,6 +744,7 @@ ${own?bars('Keep',breakdown(x=>keep(x.m))):''}`:'<p>Não há partidas para esse 
 ${own&&n?'<button onclick="exportGames()">Export JSON</button>':''}
 ${own?`<button class=light onclick="me.id==='demo'?go(0):db.auth.signOut({scope:'local'})">${me.id==='demo'?'Voltar':'Sair'}</button>`:''}`
 labelProfileTables(root)
+if(typeof window!=='undefined')paintActivity(person.id)
 if(n&&remote)memberForm(person.id,rows)
 }
 function exportGames(){

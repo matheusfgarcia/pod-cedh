@@ -13,7 +13,7 @@ assert.ok((await (await req('sdk.js')).text()).length>100000)
 const fields={},pick=s=>fields[s]??={value:'',showModal(){},querySelector:pick,close(){}}
 let data={me:{id:'a',name:'A'},players:[{id:'a',name:'A'},{id:'b',name:'B'}],rows:[],owned:[{owner:'b',commander:'Tymna the Weaver'}],totals:[{owner:'b',commander:'Arcum Dagsson',total:3,wins:1,draws:0,pos:1}],decks:[]}
 const db={rpc:async()=>({data})}
-let ui=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+';catalog=cat;return {tournamentStats,setOfficial:v=>official=v,tournamentView,rotate,pulse,roll,cardKey,compileCommunity,assignDeck,score,load,draw,ranked,deckCode,picker,who,go,quickKeep,report,collection,historyPage,seat}')({querySelector:pick},{createClient:()=>db},{getItem:()=>null,setItem(){}},{search:''},cat)
+let ui=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+';catalog=cat;return {nameReview,adminLinks,filterEntries,careerSummary,tournamentStats,setOfficial:v=>official=v,tournamentView,rotate,pulse,roll,cardKey,compileCommunity,assignDeck,score,load,draw,ranked,deckCode,picker,who,go,quickKeep,report,collection,historyPage,seat}')({querySelector:pick},{createClient:()=>db},{getItem:()=>null,setItem(){}},{search:''},cat)
 await ui.load()
 assert.equal(ui.ranked('b','')[0].n,'Tymna the Weaver')
 assert.equal(ui.ranked('b','')[1].n,'Arcum Dagsson')
@@ -295,6 +295,32 @@ assert.equal(standings.cuts,2)
 assert.equal(standings.unknown,1)
 assert.equal(standings.known,2)
 assert.equal(ui.tournamentStats([eventRound('second',1)]).known,0)
+const career=ui.careerSummary([{rank:1,info:{event:'<Final>'},gs:[0,-1,1].map(w=>[{id:'a',pos:0,w,details:'{}'}])}])
+assert.match(career,/33% WR/)
+assert.match(career,/1 \/ 1 \/ 1 W\/D\/L/)
+assert.match(career,/1 title · 1 official result/)
+assert.match(career,/&lt;Final>/)
+assert.equal(ui.careerSummary([]),'')
+assert.doesNotMatch(ui.careerSummary([{info:{},gs:[eventRound('third',1)]}]),/Best finish/)
+const repeated=[{id:'a',name:'João  Silva'},{id:'b',name:'JOAO Silva'}]
+assert.equal(ui.nameReview([repeated[0],repeated[0]]),'')
+assert.match(ui.nameReview(repeated),/Shared names · 1/)
+assert.match(ui.nameReview(repeated),/players\/carlos/)
+const queue=ui.adminLinks({links:[{pending:true},{pid:'a',pending:false,name:'João',handle:'A',finished:'done',skipped:2}]},false)
+assert.match(queue,/data-tags="complete skipped"/)
+assert.match(queue,/data-admin="1"/)
+const sampleRows=['João','Kai'].map((label,i)=>({dataset:{label,tags:i?'complete skipped':'retry'}}))
+const fieldsForFilter={input:{value:'joao'},select:{value:'retry'},small:{}}
+const control={closest:()=>({querySelector:k=>fieldsForFilter[k],nextElementSibling:{querySelectorAll:()=>sampleRows}})}
+ui.filterEntries(control)
+assert.deepEqual(sampleRows.map(x=>x.hidden),[false,true])
+fieldsForFilter.select.value='skipped'
+ui.filterEntries(control)
+assert.equal(fieldsForFilter.small.textContent,'No matches')
+fieldsForFilter.input.value=''
+ui.filterEntries(control)
+assert.deepEqual(sampleRows.map(x=>x.hidden),[true,false])
+console.log('Career records, namesakes, filter intersection and original admin action passed')
 console.log('Tournament placements, unique events and cut coverage passed')
 const bindBackdrop=new Function(js.slice(js.indexOf('function enableBackdropClose'),js.indexOf('if(box.addEventListener)enableBackdropClose'))+';return enableBackdropClose')()
 const listeners={}
