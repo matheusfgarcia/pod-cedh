@@ -17,6 +17,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Pendente — base de testes partilhada entre dispositivos com contas fictícias e credenciais próprias.
 
 ## 3 · Estatísticas
+- Em teste — painel pessoal de torneios, Top 4 e conversão sobre cortes conhecidos. Rodadas eliminatórias importadas ou confirmação local.
 - Em teste — Sessions → Session recap com prévia e PNG privado de resultados, dez jogos recentes e até três comandantes.
 - Em teste — My Sessions permite criar, renomear, separar, unir e desagrupar partidas privadas.
 - Em teste — perfil e comandantes com destaque para win rate, número de partidas e W/D/L. Pontos de torneio recolhidos no resumo.
