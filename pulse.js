@@ -279,3 +279,70 @@ async function decideSession(choice){
   offer.status='Could not finish saving. Retry to save the remaining games.'
  }finally{sessionSaving=false;renderSessionOffer()}
 }
+
+function sessionGroups(){
+ const groups=new Map()
+ for(const g of orderedGames()){
+  if(tdInfo(g).topdeck||!selfSeat(g))continue
+  const name=entry(g).meta?.session?.trim()||''
+  if(!groups.has(name))groups.set(name,[])
+  groups.get(name).push(g)
+ }
+ return [...groups].sort(([a],[b])=>Number(!a)-Number(!b))
+}
+function mySessions(message=''){
+ const groups=sessionGroups()
+ modal('<h2>My sessions</h2><small>Private · Casual games only</small><p role=status>'+e(message)+'</p><div class=sessionList>'+
+ (groups.map(([name,list],i)=>{
+  const x=roll(list)
+  return '<button data-session="'+i+'"><strong>'+e(name||'Ungrouped')+'</strong><span>'+percent(x.wins,x.n)+'</span><small>'+x.n+' games · '+x.wins+' W · '+x.draws+' D · '+(x.n-x.wins-x.draws)+' L</small></button>'
+ }).join('')||'<p>No casual games yet.</p>')+'</div>')
+ box.querySelectorAll?.('[data-session]').forEach(btn=>btn.onclick=()=>editSession(...groups[+btn.dataset.session]))
+}
+function editSession(name,list){
+ modal('<h2>'+e(name||'Ungrouped')+'</h2><label>Session name<input id=sessionName maxlength=80 value="'+e(name)+'"></label>'+
+ '<small>Select all to rename or choose games to move into another session. An existing name merges them.</small>'+
+ '<div class=sessionGames>'+list.map((g,i)=>'<label><input type=checkbox data-game="'+i+'" '+(name?'checked':'')+'><span>'+e(selfSeat(g).d||'No commander')+'<small>'+e(new Date(g[0].t).toLocaleString())+'</small></span></label>').join('')+'</div>'+
+ '<div class=tools><button id=sessionSave class=primary>Save</button>'+(name?'<button id=sessionRemove>Ungroup</button>':'')+'<button onclick="mySessions()">Back</button></div><small role=status id=sessionStatus></small>')
+ const submit=async remove=>{
+  if(sessionSaving)return
+  const chosen=Array.from(box.querySelectorAll('[data-game]:checked'),x=>list[+x.dataset.game])
+  const title=remove?'':$('#sessionName').value.trim()
+  const status=$('#sessionStatus')
+  if(!chosen.length||!remove&&!title){status.textContent='Select games and enter a name.';return}
+  if(title===name){status.textContent='Enter a different name.';return}
+  if(title&&sessionGroups().some(([k])=>k===title)&&!confirm('Move selected games into this existing session?'))return
+  sessionSaving=true
+  status.textContent='Saving…'
+  try{
+   await changeSession(chosen,name,title)
+   if(box.open&&status.isConnected)mySessions('Saved')
+  }catch{status.textContent='Could not finish. Reopen Sessions to check saved games.'}
+  finally{
+   sessionSaving=false
+   if(page===1)historyPage()
+   if(page===5){sessionFilter='';pulse()}
+  }
+ }
+ $('#sessionSave').onclick=()=>submit(false)
+ if(name)$('#sessionRemove').onclick=()=>submit(true)
+}
+async function changeSession(list,from,to){
+ const owner=key
+ if(!sandboxPreview)await book()
+ if(owner!==key||!list.length||to.length>80||list.some(g=>!games.includes(g)||tdInfo(g).topdeck||!selfSeat(g)||(entry(g).meta?.session?.trim()||'')!==from))throw Error('Refresh sessions')
+ if(sandboxPreview){
+  const saved=JSON.parse(localStorage.getItem(previewSessionsKey)||'{}')
+  for(const g of list)saved[g[0].game]=to||false
+  localStorage.setItem(previewSessionsKey,JSON.stringify(saved))
+ }
+ for(const g of list){
+  if(owner!==key)throw Error('Profile changed')
+  const game=g[0].game,note=entry(g),meta={...note.meta}
+  if(to){meta.session=to;delete meta.skipSession}
+  else{delete meta.session;meta.skipSession=true}
+  if(sandboxPreview)journal.notes[game]={...note,meta}
+  else await book({action:'note',game,code:note.code??null,version:note.version??null,meta})
+ }
+ if(offeredSession?.batch.some(g=>list.includes(g))){offeredSession=null;renderSessionOffer()}
+}
