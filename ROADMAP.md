@@ -17,6 +17,7 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Pendente — base de testes partilhada entre dispositivos com contas fictícias e credenciais próprias.
 
 ## 3 · Estatísticas
+- Em teste — perfil e comandantes com destaque para win rate, número de partidas e W/D/L. Pontos de torneio recolhidos no resumo.
 - Em teste — sugestão de sessão ao entrar após 3 h de inatividade. Agrupa 2 ou mais jogos casuais consecutivos separados por até 3 h, inclusive após meia-noite. A recusa é privada por partida.
 - Em teste — QR na aba Table, remoção pelo anfitrião antes do início e simulação local. Aplicar backend/room.sql e validar backend/test.sql em base isolada antes do lançamento.
 - Em teste — mesa manual de 3 ou 4 jogadores. Aplicar backend/three-seats.sql antes do lançamento.
