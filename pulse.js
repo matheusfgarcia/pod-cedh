@@ -72,13 +72,13 @@ trail.push({g,result:win?'W':draw?'D':'L',pct:wins/(trail.length+1),points,event
 return {wins,draws,best,trail,n:rows.length,points,events}}
 function matchDetail(i){
 let g=games[i],a=tdInfo(g)
-modal('<h2>'+new Date(g[0].t).toLocaleDateString('en-GB')+'</h2><small>'+e(a.topdeck?a.event+' · '+a.round:'Manual')+'</small>'+summary(g)+g.map(x=>'<div class=record>'+art(x.d)+'<div>'+e(x.n)+'<small>'+e(x.d||'Unknown')+'</small></div><em>'+(x.w===x.pos?'Win':x.w===-1?'Draw':'')+'</em></div>').join('')+(me.id==='demo'?'':'<button onclick="notebook('+i+')">List & private notes</button>'))
+modal('<h2>'+new Date(g[0].t).toLocaleDateString('en-GB')+'</h2><small>'+e(a.topdeck?a.event+' · '+a.round:'Casual')+'</small>'+summary(g)+g.map(x=>'<div class=record>'+art(x.d)+'<div>'+e(x.n)+'<small>'+e(x.d||'Unknown')+'</small></div><em>'+(x.w===x.pos?'Win':x.w===-1?'Draw':'')+'</em></div>').join('')+(me.id==='demo'?'':'<button onclick="notebook('+i+')">List & private notes</button>'))
 }
 function splitStats(rows,key){
 let groups=new Map()
 rows.forEach(g=>{for(let k of new Set(key(g).filter(Boolean))){if(!groups.has(k))groups.set(k,[]);groups.get(k).push(g)}})
 return Array.from(groups,([k,gs])=>({k,gs,...roll(gs)})).sort((a,b)=>b.n-a.n||b.wins-a.wins)}
-function gameRows(gs){return gs.map(g=>{let x=selfSeat(g),a=tdInfo(g);return '<button class=gamerow onclick="matchDetail('+games.indexOf(g)+')">'+art(x.d)+'<span>'+e(x.d||'Unknown')+'<small>'+new Date(x.t).toLocaleDateString('en-GB')+' · '+e(a.event||'Manual')+'</small></span><em>'+(x.w===x.pos?'W +7':x.w===-1?'D +1':'L +0')+'</em></button>'}).join('')}
+function gameRows(gs){return gs.map(g=>{let x=selfSeat(g),a=tdInfo(g);return '<button class=gamerow onclick="matchDetail('+games.indexOf(g)+')">'+art(x.d)+'<span>'+e(x.d||'Unknown')+'<small>'+new Date(x.t).toLocaleDateString('en-GB')+' · '+e(a.event||'Casual')+'</small></span><em>'+(x.w===x.pos?'W +7':x.w===-1?'D +1':'L +0')+'</em></button>'}).join('')}
 function splitCard(title,groups,images=false){
 return '<aside><section><h2>'+title+'</h2>'+(images?'<button onclick="matchSort=!matchSort;pulse()">'+(matchSort?'By games':'By win rate')+'</button>':'')+'</section>'+groups.map(x=>'<details><summary>'+(images?art(x.k):'')+e(x.k)+' · <em>'+rate(x.wins,x.n)+'</em> · '+x.wins+'/'+x.n+'</summary>'+gameRows(x.gs)+'</details>').join('')+'</aside>'}
 function pulse(){
@@ -112,7 +112,7 @@ ${deck?moxLinks([deck.code]):''}
 <div class=filters>
 ${deck?choices('Scope','viewBy',[['list','Exact list'],['commander','All lists with these commanders']],viewBy,"filterVersion='';"):choices('My commanders','filterDeck',[['','All'],...names],filterDeck)}
 ${deck&&viewBy==='list'?choices('Version','filterVersion',[['','All versions'],...journal.versions.filter(v=>v.code===deck.code).map(v=>[v.id,v.title])],filterVersion):''}
-${choices('Source','filterSource',[['all','All games'],['td','TopDeck'],['local','Manual']],filterSource)}
+${sourceTabs(filterSource,"filterSource='KEY';pulse()")}
 ${choices('Period','filterPeriod',[[0,'All time'],[30,'30 days'],[90,'90 days'],[365,'1 year']],filterPeriod)}
 ${choices('Seat','filterSeat',[['','All seats'],...[1,2,3,4].map(i=>[i,'Seat '+i])],filterSeat)}
 ${choices('Head to head','rival',[['','All players'],...personal.map(x=>[x.id,x.name])],rival,"against='';")}
