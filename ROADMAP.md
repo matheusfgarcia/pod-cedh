@@ -2,18 +2,35 @@
 
 A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main. O [ambiente de teste](https://podcedhteste.vercel.app) acompanha staging e usa 48 partidas fictícias. Uma funcionalidade em teste só passa para main após validação e aprovação. Criar uma branch e um PR por funcionalidade. Manter as branches para histórico.
 
+
+## Publicação de dezembro
+
+Sessões, análises e QR na Table para quatro jogadores disponíveis em produção. O simulador permanece exclusivo de staging. A marcação Em teste abaixo acompanha staging. Mesas de três, remoção, detalhes extras por QR e pontos nos perfis de terceiros aguardam validação SQL em ambiente isolado.
+
 ## 1 · Preservação dos dados
 
 - Concluído — recuperação do código e exportação privada das tabelas D1 e pod.
-- Pendente — agendar backups privados e testar a restauração numa base isolada. A exportação das linhas não inclui toda a configuração de autenticação.
+- Verificado — reposição D1 em memória e conferência da estrutura e relações essenciais da exportação pod com scripts/check_backup.py.
+- Pendente — agendar backups privados e testar a restauração PostgreSQL isolada. A exportação das linhas não inclui toda a configuração de autenticação.
 
 ## 2 · Infraestrutura
 
 - Produção — GitHub, Vercel, Supabase e login Google no domínio sem hífen.
 - Em teste — prévias Vercel isoladas, sem gravações ou acesso à base de produção.
-- Pendente — base de testes persistente, com contas fictícias e credenciais próprias.
+- Em teste — partidas fictícias adicionais guardadas neste navegador. O histórico pode ser reposto sem apagar o torneio.
+- Em teste — cópia local anterior e recuperação do histórico de treino em History. Dados ilegíveis bloqueiam novas gravações até revisão.
+- Pendente — base de testes partilhada entre dispositivos com contas fictícias e credenciais próprias.
 
 ## 3 · Estatísticas
+- Em teste — sugestão de sessão ao entrar após 3 h de inatividade. Agrupa 2 ou mais jogos casuais consecutivos separados por até 3 h, inclusive após meia-noite. A recusa é privada por partida.
+- Em teste — QR na aba Table, remoção pelo anfitrião antes do início e simulação local. Aplicar backend/room.sql e validar backend/test.sql em base isolada antes do lançamento.
+- Em teste — mesa manual de 3 ou 4 jogadores. Aplicar backend/three-seats.sql antes do lançamento.
+- Em teste — pontos do perfil apenas em partidas TopDeck. Aplicar backend/profile-period.sql para perfis de terceiros antes do lançamento.
+- Em teste — resumo pós-partida no histórico, com taxa de vitória anterior e atual por commander e posição.
+- Em teste — retrospectiva mensal pessoal com pontos, decks mais usados e diferença na taxa de vitória entre meses consecutivos.
+- Em teste — mapa de matchups por posição, com mínimo ajustável e ordenação por frequência ou taxa de vitória.
+
+- Em teste — comparação entre duas listas por período, origem, posição, turnos, mulligans e commanders adversários em comum.
 
 - Em teste — commander por posição, [matchups](https://github.com/matheusfgarcia/pod-cedh/pull/1) e [evolução por blocos de partidas](https://github.com/matheusfgarcia/pod-cedh/pull/2).
 - Em teste — mãos iniciais por posição e média de mulligans.
@@ -22,6 +39,8 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — comparação entre jogadores em partidas partilhadas.
 
 ## 4 · Competitividade
+- Em teste — Hall da Fama da comunidade com recordes partilhados por período e mínimo de jogos.
+- Em teste — rivalidade mais equilibrada e últimos cinco resultados contra cada jogador.
 
 - Em teste — temporadas trimestrais em UTC com 7 pontos por vitória e 1 por empate.
 - Em teste — recordes por commander e período.
@@ -31,11 +50,13 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 
 ## 5 · Integrações
 
-- Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Rever sincronização de torneios.
+- Pendente — registar o retorno OAuth do TopDeck para a Vercel e testar antes de retirar o retorno antigo. Validar a sincronização com uma conta TopDeck de teste.
+- Em teste — interromper lotes incompletos, preservar a fila e retomar a partir do último intervalo confirmado.
 - Em teste — histórico de versões por lista com resultados e data da última partida.
 - Em teste — verificação local de até 20 links do Moxfield, com deteção de duplicados.
 
 ## 6 · Torneios
+- Em teste — exportação e reposição local de simulações em JSON. Os resultados são validados antes de substituir a simulação ativa.
 
 - Simulador em teste — criação e inscrições locais de 4 a 64 jogadores fictícios em múltiplos de quatro.
 - Em teste — emparelhamento, rotação de lugares, rondas e resultados.
@@ -43,6 +64,10 @@ A produção em [podcedh.vercel.app](https://podcedh.vercel.app) acompanha main.
 - Em teste — mesa final dos quatro primeiros, repetição após empate e registo do campeão. Confirmar o regulamento antes de jogos oficiais.
 
 ## 7 · Experiência móvel
+- Em teste — Hall da Fama em uma coluna no celular, com nomes separados dos resultados.
+- Em teste — menu pessoal e Settings com aba inicial do perfil por dispositivo.
+
+- Em teste — perfil móvel com resumo, posições e decks em separadores, indicadores em duas colunas e rótulos por célula.
 
 - Em teste — painéis móveis, tabelas com deslocamento e alvos de toque maiores.
 - Em teste — recuperação da interface dos atalhos sem rede. A sincronização de partidas exige ligação.
