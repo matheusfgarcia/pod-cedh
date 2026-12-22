@@ -79,7 +79,7 @@ const roomTest=new Function('document','supabase','localStorage','location','cat
 catalog=cat;me={id:'a',name:'A'};players=[me];key='test';library=[{code:'a1',commander:'Arcum Dagsson',title:'Version one'}]
 p=[{id:'a',d:'Arcum Dagsson',n:'A',code:'a1'},...['b','c','d'].map(n=>({n,id:n,d:'Arcum Dagsson'}))]
 syncTable({ticket:'test',players:p,host:'a',state:'open',votes:{}},'create');page=0;draw();if(!root.innerHTML.includes('Show QR'))throw Error('Missing QR')
-p.pop();draw();if(!root.innerHTML.includes('disabled onclick="liveAction(')||root.innerHTML.includes('releasePlayer('))throw Error('Production seat guard');p.push({id:'d',n:'D',d:'Arcum Dagsson'})
+p.pop();draw();if(root.innerHTML.includes('disabled onclick="liveAction(')||!root.innerHTML.includes('releasePlayer('))throw Error('Three-player controls');p.push({id:'d',n:'D',d:'Arcum Dagsson'})
 room.state='playing';draw();if(!root.innerHTML.includes('finishRoom(w)'))throw Error('Missing result buttons')
 room.state='finished';room.game='new';draw();if(!root.innerHTML.includes('Dispute'))throw Error('Missing review')
 restoreLocalTable();page=0;draw();if(!root.innerHTML.includes('Version one'))throw Error('Missing list')
