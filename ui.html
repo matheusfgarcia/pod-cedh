@@ -120,7 +120,7 @@ if(typeof window!=='undefined'){
  if(notes.status==='fulfilled')offerSession()
 }
 
-if(!p){draft=JSON.parse(localStorage.getItem(key+'-draft')||'{}');w=draft.w??null;let old=JSON.parse(localStorage.getItem('pod-v1')||'null');p=JSON.parse(localStorage.getItem(key)||'null')||games.find(g=>g.length===4&&!tdInfo(g).topdeck)?.map(({id,n,d})=>({id,n,d,m:null}))||Array.from({length:4},(_,i)=>({id:i?null:me.id,n:i?old?.p[i]?.n||'Guest '+i:me.name,d:old?.p[i]?.d||'',m:null}))}
+if(!p){draft=JSON.parse(localStorage.getItem(key+'-draft')||'{}');w=draft.w??null;let old=JSON.parse(localStorage.getItem('pod-v1')||'null');p=JSON.parse(localStorage.getItem(key)||'null')||games.find(g=>[3,4].includes(g.length)&&!tdInfo(g).topdeck)?.map(({id,n,d})=>({id,n,d,m:null}))||Array.from({length:4},(_,i)=>({id:i?null:me.id,n:i?old?.p[i]?.n||'Guest '+i:me.name,d:old?.p[i]?.d||'',m:null}))}
 if(!routeReady&&typeof window!=='undefined')readPath()
 let incoming=new URLSearchParams(location.search).get('import')
 if(incoming&&/^[a-zA-Z0-9_-]{5,80}$/.test(incoming)){
@@ -165,7 +165,7 @@ const toolbar=room?`<div class=tools><small id=roomState>${e(room.state)} · ${p
 const empty=room?(room.state==='open'?Array.from({length:4-p.length},(_,i)=>'<button class=openSeat onclick="roomInvite()">'+(p.length+i+1)+' · Open seat · Invite</button>').join(''):''):
  (p.length===3?'<button class=openSeat onclick="who(3)">+ Open seat · Add fourth player</button>':'')
 const tools=room?'':'<div class=tools><button onclick="rotate()">Rotate seats</button>'+(undone?'<button onclick="rotate(true)">Undo rotation</button>':'')+'<button onclick="quick()">Default deck</button></div><details><summary>Optional tools</summary><div class=tools><button onclick="gameTools()">Life & turns</button><button onclick="shuffleSeats()">Shuffle seats</button></div></details>'
-const controls=room?((sandboxPreview&&room.host===me.id&&room.state!=='finished'?'<div class=chips>'+keeps.map((k,i)=>'<button class="'+(p.find(x=>x.id===me.id)?.m===i?'active':'')+'" onclick="quickKeep('+i+')">'+k+'</button>').join('')+'</div>'+extras(true):'')+sharedControls()):
+const controls=room?((room.host===me.id&&room.state!=='finished'?'<div class=chips>'+keeps.map((k,i)=>'<button class="'+(p.find(x=>x.id===me.id)?.m===i?'active':'')+'" onclick="quickKeep('+i+')">'+k+'</button>').join('')+'</div>'+extras(true):'')+sharedControls()):
  exactChoices()+'<div class=chips>'+head[1]+extras()+`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Empate</button><button class=primary ${w===null?'disabled':''} id=saveGame onclick="save()">Salvar partida</button></footer>`
 root.innerHTML=(offlineMode?'<p>Offline · Games stay on this device until you reconnect.</p>':'')+
  (room?'<section class=intro><div><span class=eyebrow>cEDH / Table</span><h2>Shared table</h2>'+(sandboxPreview?'<small>Simulation · This browser only</small>':'')+'</div></section>':head[0])+
@@ -193,7 +193,7 @@ return `<details ${draft.open?'open':''} ontoggle="draft.open=this.open;remember
 }
 function summary(g){let a=JSON.parse(g[0].details||'{}');return '<p>'+[a.turn?'Turno '+a.turn:'',a.reason,a.notes].filter(Boolean).map(e).join(' · ')+'</p>'}
 function demoMessage(){modal('<h2>Mesa de demonstração</h2><p>Os jogadores são fictícios. Entre na sua conta para guardar partidas e acompanhar seus resultados.</p><a href="/app">Entrar no Pod →</a>')}
-function save(){if(room)return finishRoom(w);if(!sandboxPreview&&p.length!==4)return alert('Four players required.');if(sandboxPreview)return savePracticeGame();if(me?.id==='demo')return demoMessage();run(async()=>{
+function save(){if(room)return finishRoom(w);if(sandboxPreview)return savePracticeGame();if(me?.id==='demo')return demoMessage();run(async()=>{
 let date=draft.date?new Date(draft.date).getTime():Date.now()
 if(!Number.isFinite(date)||date>Date.now()+60000)return alert('Confira a data da partida.')
 if(draft.turn&&(!Number.isInteger(+draft.turn)||+draft.turn<1||+draft.turn>999))return alert('Confira o turno final.')
@@ -377,7 +377,7 @@ if(room){
  const pick=mine&&room.state==='open',host=room.host===me.id
  const action=room.state==='finished'?'<small>'+e(room.votes[x.id]||'Pending')+'</small>':
   host&&room.state==='playing'?`<button class="win ${w===i?'active':''}" aria-label="Win · ${e(x.n)}" onclick="w=${i};draw()">${icon(4)}</button>`:
-  sandboxPreview&&host&&!mine&&room.state==='open'?`<button class=win aria-label="Remove ${e(x.n)}" onclick="releasePlayer(${i})">×</button>`:''
+  host&&!mine&&room.state==='open'?`<button class=win aria-label="Remove ${e(x.n)}" onclick="releasePlayer(${i})">×</button>`:''
  return `<article data-i="${i}" class="seatRow ${w===i?'won':''}"><span>0${i+1}</span><button class=picture ${pick?'onclick="roomPick()"':'disabled'}>${art(x.d)}</button>
  <div class=seatInfo><strong>${e(x.n)}${mine?' · You':''}</strong><button class=seatDeck ${pick?'onclick="roomPick()"':'disabled'}><span>${e(x.d||'Choose deck')}</span></button></div>${action}</article>`
 }
@@ -396,7 +396,7 @@ function modal(markup){box.innerHTML=markup+'<button class=light onclick="box.cl
 if(title&&box.querySelector('.scan,#roomUrl,#rc')){title.tabIndex=-1;title.autofocus=true}
 if(!box.open)box.showModal();box.scrollTop=0}
 function who(i){
-modal('<h2>Quem joga no lugar '+(i+1)+'?</h2><input id=nick maxlength=40 placeholder="Buscar ou nomear guest"><div id=people></div><button id=guest>Usar guest</button>'+(sandboxPreview&&p.length===4&&p[i]?.id!==me.id?'<button class=danger onclick="removeSeat('+i+')">Remove player · Play with 3</button>':''))
+modal('<h2>Quem joga no lugar '+(i+1)+'?</h2><input id=nick maxlength=40 placeholder="Buscar ou nomear guest"><div id=people></div><button id=guest>Usar guest</button>'+(p.length===4&&p[i]?.id!==me.id?'<button class=danger onclick="removeSeat('+i+')">Remove player · Play with 3</button>':''))
 let nick=$('#nick')
 function choosePlayer(y){
 if(i===p.length)return restoreSeat(y)
