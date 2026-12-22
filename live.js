@@ -13,7 +13,7 @@ if(sandboxPreview)return previewTable()
 if(me.id==='demo')return demoMessage()
 run(async()=>{await rooms()
 let active=roomList.filter(r=>r.state!=='finished')
-modal('<h2>Shared table</h2><p>Invite three players to Table. Your commander carries over. Notes stay in your local draft. Other seats are filled by QR. Your local lineup is restored when you leave. Each person chooses their own deck. The host sets the order and records one result.</p><button class=primary onclick="liveAction(\'create\')">Create table & QR</button>'+active.map((x,i)=>'<button onclick="liveAction(\'read\',{ticket:\''+x.ticket+'\'})">Resume table '+(i+1)+' · '+e(x.state)+'</button>').join('')+'<label>Join with an invite<input id=roomUrl type=url placeholder="Paste table link"></label><button id=joinRoom>Join table</button>')
+modal('<h2>Shared table</h2><p>Invite two or three players to Table. Your current commander and match notes carry over. Other seats are filled by QR. Your local lineup is restored when you leave. Each person chooses their own deck. The host sets the order and records one result.</p><button class=primary onclick="liveAction(\'create\')">Create table & QR</button>'+active.map((x,i)=>'<button onclick="liveAction(\'read\',{ticket:\''+x.ticket+'\'})">Resume table '+(i+1)+' · '+e(x.state)+'</button>').join('')+'<label>Join with an invite<input id=roomUrl type=url placeholder="Paste table link"></label><button id=joinRoom>Join table</button>')
 $('#joinRoom').onclick=()=>{try{let url=new URL($('#roomUrl').value);if(url.origin!==location.origin||!/^#table=[a-f0-9-]{36}$/i.test(url.hash))throw Error();liveAction('join',{ticket:url.hash.slice(7)})}catch{alert('Paste a valid Pod table link.')}}})
 }
 function scheduleRoom(){
@@ -109,12 +109,12 @@ function releasePlayer(i){
 }
 function sharedControls(){
  const host=room.host===me.id,open=room.state==='open',done=room.state==='finished'
- const ready=p.length>=(sandboxPreview?3:4)&&p.every(x=>x.d)
+ const ready=p.length>=3&&p.every(x=>x.d)
  const game=games.find(g=>g[0].game===room.game)
  if(done)return `<h2>${game?game[0].w===-1?'Draw':e(game.find(x=>x.pos===x.w)?.n)+' wins':'Result saved'}</h2><p>Disputes flag this game for review.</p><div class=tools><button onclick="liveAction('confirm')">Confirm</button><button onclick="liveAction('dispute')">Dispute</button></div><button onclick="restoreLocalTable();go(1)">History & keep</button><button onclick="restoreLocalTable();draw()">Back to local table</button>`
  const tools='<button onclick="gameTools()">Life & turns</button>'
  const rotate=`<div class=tools><button onclick="liveAction('rotate')">Rotate seats</button><button onclick="liveAction('undo')">Undo rotation</button></div>`
- const start=`<button class=primary ${ready?'':'disabled'} onclick="liveAction('begin',{order:p.map(x=>x.id)})">Start game · ${p.length} players</button>${ready?'':'<p>Choose a deck for every seat before starting.</p>'}`
+ const start=`<button class=primary ${ready?'':'disabled'} onclick="liveAction('begin',{order:p.map(x=>x.id)})">Start game · ${p.length} players</button>${ready?'':'<p>Seat 3 or 4 players and choose every deck.</p>'}`
  const result=host?`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Draw</button><button class=primary ${w===null?'disabled':''} onclick="finishRoom(w)">Save game</button></footer>`:'The host will save the result.'
  return (open?(host?rotate+start:`<button onclick="liveAction('leave')">Leave table</button>`):tools+result)+
  (host?`<button class=danger onclick="liveAction('cancel')">Cancel table</button>`:'')
@@ -188,7 +188,7 @@ let data=await rpcCall('pod_journal',{action:'compare',version:$('#snap1').value
 $('#diff').innerHTML=data.error?e(data.error):['added','removed'].map(k=>'<h2>'+data[k].length+' '+k+'</h2>'+data[k].map(e).join('<br>')).join('')})
 }
 function repeatLast(){
-let last=orderedGames().find(g=>!tdInfo(g).topdeck&&(g.length===4||sandboxPreview&&g.length===3))
+let last=orderedGames().find(g=>!tdInfo(g).topdeck&&[3,4].includes(g.length))
 if(!last)return alert('No previous manual game.')
 if((w!==null||draft.notes||draft.turn)&&!confirm('Replace the current draft?'))return
 p=last.map(x=>({id:x.id,n:x.n,d:x.d,m:null,code:x.id===me.id?entry(last).code:null}))
