@@ -647,3 +647,8 @@ body:has(#user:not([hidden])) > button.light{display:none}
 .sessionGames label{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #354346;margin:0}
 .sessionGames input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#c9fa82;margin:0}
 .sessionGames small{display:block}
+#user[data-accent=sky]:not(:empty){background:#16334b;color:#9cdbff;border-color:#487e9f}
+#user[data-accent=gold]:not(:empty){background:#3e301b;color:#ffdc8a;border-color:#99753c}
+#user[data-accent=lilac]:not(:empty){background:#33294b;color:#e3c3ff;border-color:#79619b}
+#accountDrop input{width:100%;min-height:44px;font-size:16px;box-sizing:border-box}
+#accountDrop small{display:block;padding:6px 12px;color:#bed0cf}
