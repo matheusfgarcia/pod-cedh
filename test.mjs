@@ -36,8 +36,8 @@ pick('#people').onclick({target:{dataset:{j:'1'}}})
 assert.match(pick("main").innerHTML,/class=seatName onclick="who\(1\)"><strong>B<.*?class=seatDeck title="Arcum Dagsson"/s)
 ui.historyPage()
 assert.ok(pick('main').innerHTML.includes('Invite'))
-assert.ok(pick('main').innerHTML.includes('+0 pts'))
-data.rows[0].w=-1;ui.historyPage();assert.ok(pick('main').innerHTML.includes('+1 pts'))
+assert.ok(pick('main').innerHTML.includes('Casual'))
+data.rows[0].details='{"topdeck":"test"}';data.rows[0].w=-1;ui.historyPage();assert.ok(pick('main').innerHTML.includes('+1 pts'))
 data.rows[0].w=0;ui.historyPage();assert.ok(pick('main').innerHTML.includes('+7 pts'))
 console.log('aliases, seat, score and guest links passed')
 data.rows=Array.from({length:5},(_,i)=>[0,1,2].map(pos=>({id:pos?null:'a',pos,t:Date.now(),w:i===0?0:1,game:'td'+i,details:JSON.stringify({topdeck:'event',round:1,event:'Test',table:i}),n:'A',d:'Ishai, Ojutai Dragonspeaker + Rograkh, Son of Rohgahh',m:null}))).flat()
@@ -62,26 +62,27 @@ assert.equal(community.missing,6);assert.equal(community.games,2)
 console.log('community stats passed')
 assert.equal(ui.cardKey('A + B'),ui.cardKey('B + A'))
 let rows=[0,0,1,-1].map((w,i)=>[{id:'a',pos:0,w,t:Date.now()+i,game:'g'+i,d:'Tymna the Weaver',details:'{}',m:null}])
-assert.equal(ui.roll(rows).points,15)
+assert.equal(ui.roll(rows).points,0)
 assert.equal(ui.roll(rows).best,2)
 data.rows=rows.flat()
 await ui.load();ui.pulse()
 assert.match(pick('main').innerHTML,/50.0%/)
-assert.match(pick('main').innerHTML,/3.75/)
+assert.match(pick('main').innerHTML,/0 points \/ 0 event games/)
 ui.go(0);let before=pick('main').innerHTML
 ui.rotate();ui.rotate(true);assert.equal(pick('main').innerHTML,before)
 console.log('Pulse, partner order and rotation passed')
 ui.report()
 assert.match(pick('main').innerHTML,/class=cmdgrid/)
 assert.match(pick('main').innerHTML,/2 W<\/span><span>1 D<\/span><span>1 L/)
-assert.match(pick('main').innerHTML,/15 pts/)
+assert.match(pick('main').innerHTML,/0 pts/)
 const roomTest=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+`;
 catalog=cat;me={id:'a',name:'A'};players=[me];key='test';library=[{code:'a1',commander:'Arcum Dagsson',title:'Version one'}]
 p=[{id:'a',d:'Arcum Dagsson',n:'A',code:'a1'},...['b','c','d'].map(n=>({n,id:n,d:'Arcum Dagsson'}))]
-room={players:p,host:'a',state:'open',votes:{}};page=6;draw();if(!root.innerHTML.includes('Show QR'))throw Error('Missing QR')
-room.state='playing';draw();if(!root.innerHTML.includes('finishRoom(3)'))throw Error('Missing result buttons')
+syncTable({ticket:'test',players:p,host:'a',state:'open',votes:{}},'create');page=0;draw();if(!root.innerHTML.includes('Show QR'))throw Error('Missing QR')
+p.pop();draw();if(!root.innerHTML.includes('disabled onclick="liveAction(')||root.innerHTML.includes('releasePlayer('))throw Error('Production seat guard');p.push({id:'d',n:'D',d:'Arcum Dagsson'})
+room.state='playing';draw();if(!root.innerHTML.includes('finishRoom(w)'))throw Error('Missing result buttons')
 room.state='finished';room.game='new';draw();if(!root.innerHTML.includes('Dispute'))throw Error('Missing review')
-page=0;draw();if(!root.innerHTML.includes('Version one'))throw Error('Missing list')
+restoreLocalTable();page=0;draw();if(!root.innerHTML.includes('Version one'))throw Error('Missing list')
 choice=0;assignDeck('Arcum Dagsson');if(p[0].code!=='a1')throw Error('Lost code')
 assignDeck('Tymna the Weaver');if(p[0].code)throw Error('Wrong code')
 `)
@@ -233,3 +234,47 @@ const result=generateLeaders({player:[{id:'a',name:'First',total:20,avg:2,wins:5
 assert.match(result,/First.*Second/s)
 assert.doesNotMatch(result,/Excluded/)
 console.log('Best player, tie breaker, minimum and source filter removal passed')
+const qrApi=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+`;
+catalog=cat;me={id:'a',name:'A'};players=[me];key='qr-test'
+p=[{id:'a',n:'A',d:'Arcum Dagsson'}];page=1
+return {liveAction,go,state:()=>({page,p})}`)
+const qrCalls=[]
+const qrSeats=['host','a','c'].map(id=>({id,n:id,d:'Arcum Dagsson'}))
+const qrUi=qrApi({hidden:true,querySelector:pick},{createClient:()=>({rpc:async(name,{q})=>{
+ qrCalls.push([name,q.action,q.ticket])
+ return {data:{players:qrSeats,host:'host',state:'open',ticket:q.ticket,votes:{}}}
+}})},{getItem:()=>null,setItem(){}},{search:''},cat)
+await qrUi.liveAction('join',{ticket:'qr-fixture'})
+assert.equal(qrUi.state().page,0)
+assert.deepEqual(qrUi.state().p.map(s=>s.id),['host','a','c'])
+assert.deepEqual(qrCalls,[['pod_live','join','qr-fixture']])
+assert.match(pick('main').innerHTML,/Leave table/)
+assert.doesNotMatch(pick('main').innerHTML,/releasePlayer|Start game|saveGame/)
+console.log('QR join uses active Table and keeps host-only actions hidden')
+const sessionNotes={notes:{g0:{code:'deck',version:'v',meta:{notes:'preserve'}},g1:{meta:{minutes:35}}},versions:[]}
+const sessionCalls=[]
+let interrupt=true
+const noteDb={rpc:async(name,{q})=>{
+ assert.equal(name,'pod_journal')
+ if(q.action==='note'){
+  if(interrupt&&sessionCalls.length===1){interrupt=false;throw Error('offline')}
+  sessionCalls.push(q.game)
+  sessionNotes.notes[q.game]={code:q.code,version:q.version,meta:q.meta}
+ }
+ return {data:structuredClone(sessionNotes)}
+}}
+const signedIn=new Function('document','supabase','sessionStorage',js.split('start().catch')[0]+`;
+me={id:'a'};key='mesa-a';games=[0,1].map(i=>[{game:'g'+i,id:'a',t:Date.now()-(5+i)*3600000,d:'A'}])
+return {book,offerSession,decideSession,get:()=>offeredSession}`)({querySelector:pick},{createClient:()=>noteDb},{getItem:()=>null})
+await signedIn.book()
+signedIn.offerSession()
+await signedIn.decideSession(true)
+assert.match(signedIn.get().status,/Retry/)
+await signedIn.decideSession(true)
+assert.deepEqual(sessionCalls,['g0','g1'])
+assert.equal(signedIn.get(),null)
+assert.equal(sessionNotes.notes.g0.meta.session,sessionNotes.notes.g1.meta.session)
+assert.equal(sessionNotes.notes.g0.meta.notes,'preserve')
+assert.equal(sessionNotes.notes.g0.version,'v')
+assert.equal(sessionNotes.notes.g1.meta.minutes,35)
+console.log('Signed-in session grouping retries only unfinished notes')

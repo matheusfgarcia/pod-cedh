@@ -9,15 +9,16 @@ if(me.id==='demo')return
 roomList=(await rpcCall('pod_live',{action:'info'})).rooms
 }
 function lobby(){
+if(sandboxPreview)return previewTable()
 if(me.id==='demo')return demoMessage()
 run(async()=>{await rooms()
 let active=roomList.filter(r=>r.state!=='finished')
-modal('<h2>Shared table</h2><p>Invite three players. Each person chooses their own deck. The host sets the order and records one result.</p><button class=primary onclick="liveAction(\'create\')">Create table & QR</button>'+active.map((x,i)=>'<button onclick="liveAction(\'read\',{ticket:\''+x.ticket+'\'})">Resume table '+(i+1)+' · '+e(x.state)+'</button>').join('')+'<label>Join with an invite<input id=roomUrl type=url placeholder="Paste table link"></label><button id=joinRoom>Join table</button>')
+modal('<h2>Shared table</h2><p>Invite three players to Table. Your commander carries over. Notes stay in your local draft. Other seats are filled by QR. Your local lineup is restored when you leave. Each person chooses their own deck. The host sets the order and records one result.</p><button class=primary onclick="liveAction(\'create\')">Create table & QR</button>'+active.map((x,i)=>'<button onclick="liveAction(\'read\',{ticket:\''+x.ticket+'\'})">Resume table '+(i+1)+' · '+e(x.state)+'</button>').join('')+'<label>Join with an invite<input id=roomUrl type=url placeholder="Paste table link"></label><button id=joinRoom>Join table</button>')
 $('#joinRoom').onclick=()=>{try{let url=new URL($('#roomUrl').value);if(url.origin!==location.origin||!/^#table=[a-f0-9-]{36}$/i.test(url.hash))throw Error();liveAction('join',{ticket:url.hash.slice(7)})}catch{alert('Paste a valid Pod table link.')}}})
 }
 function scheduleRoom(){
 clearTimeout(roomTimer)
-if(page!==6||!room||document.hidden||box.open||room.state==='finished')return
+if(sandboxPreview||page!==0||!room||document.hidden||box.open||room.state==='finished')return
 roomTimer=setTimeout(()=>liveAction('read',{},true),room.state==='open'?5000:15000)
 }
 if(typeof window!=='undefined'){
@@ -25,25 +26,34 @@ document.addEventListener('visibilitychange',scheduleRoom)
 box.addEventListener('close',scheduleRoom)
 }
 async function liveAction(action,extra={},silent=false){
+if(silent&&page!==0)return
 if(roomAction)return
 if(['cancel','leave'].includes(action)&&!confirm(action==='leave'?'Leave this table?':'Cancel for everyone and revoke the invitation?'))return
+if(sandboxPreview)return previewAction(action,extra)
 roomAction=true
 let revision=++roomRevision
 clearTimeout(roomTimer)
 try{
-const r=await rpcCall('pod_live',{action,ticket:room?.ticket,...extra})
-if(revision!==roomRevision)return
+let r=await rpcCall('pod_live',{action,ticket:room?.ticket,...extra})
+if(action==='create'){
+ const mine=p.find(x=>x.id===me.id)
+ if(mine?.d){
+  try{r=await rpcCall('pod_live',{action:'pick',ticket:r.ticket,...(mine.code?{code:mine.code,version:draft.version||null}:{cmd:mine.d})})}
+  catch{alert('Select your commander again on Table.')}
+ }
+}
+if(revision!==roomRevision||silent&&page!==0)return
 if(!silent&&box.open)box.close()
-if(['cancel','leave'].includes(action)){room=null;page=0;await rooms();draw();return}
+if(['cancel','leave'].includes(action)){restoreLocalTable();page=0;draw();await rooms();return}
 let changed=JSON.stringify(room)!==JSON.stringify(r)
-room=r;let entering=page!==6;page=6
-if(changed||!silent)draw();if(entering)window.scrollTo(0,0)
+let entering=!room||page!==0;syncTable(r,action);page=0
+if(changed||!silent)draw();if(entering&&typeof window!=='undefined')window.scrollTo(0,0)
 if(r.state==='finished'&&(changed||entering))await load()
 if(['create','join'].includes(action)&&r.state==='open'&&!r.players.find(x=>x.id===me.id)?.d)roomPick()
 }catch(err){
 if(!silent)alert(err.message)
 if($('#roomState'))$('#roomState').textContent=err.message
-if(/closed|expired|Not seated|no rows/i.test(err.message)){room=null;page=0;draw()}
+if(/closed|expired|Not seated|no rows/i.test(err.message)&&(!extra.ticket||room?.ticket===extra.ticket)){restoreLocalTable();page=0;draw()}
 }finally{roomAction=false;scheduleRoom()}
 }
 function roomPick(){
@@ -51,23 +61,63 @@ modal('<h2>Choose your deck</h2>'+library.map((l,i)=>'<button class=gamerow oncl
 $('#rcsave').onclick=()=>liveAction('pick',{cmd:$('#rc').value})
 }
 function roomInvite(){
+if(sandboxPreview)return previewInvite()
 let url=location.origin+'/app#table='+room.ticket
 modal('<h2>Join my table</h2><div class=scan><img alt="Table invitation QR" src="'+inviteQR(url)+'"></div><p>Anyone with this link can take an open seat until '+new Date(room.expires).toLocaleTimeString('en-GB')+' or until the game starts. Cancelling revokes this link.</p><div id=inviteLink>'+e(url)+'</div><button class=primary id=sendInvite>Share</button><button id=copyInvite>Copy link</button>')
 $('#sendInvite').hidden=!navigator.share
 $('#sendInvite').onclick=()=>navigator.share({title:'Pod cEDH',url}).catch(()=>{})
 $('#copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#copyInvite').textContent='Copied'}catch{selectInviteLink()}}
 }
-function finishRoom(i){
-let order=room.players.map(x=>x.id)
-if(confirm((i<0?'Draw':room.players[i].n+' wins')+' · Save for all four players?'))liveAction('finish',{winner:i,order})
+let localTable=null
+function restoreLocalTable(){
+ clearTimeout(roomTimer)
+ if(localTable)({p,draft,w,undone}=localTable)
+ localTable=null
+ if(!sandboxPreview&&typeof sessionStorage!=='undefined')sessionStorage.removeItem(key+'-table')
+ room=null
 }
-function roomScreen(){
-let host=room.host===me.id,open=room.state==='open',done=room.state==='finished',mine=room.players.findIndex(x=>x.id===me.id),game=games.find(g=>g[0].game===room.game),ready=room.players.length===4&&room.players.every(x=>x.d)
-root.innerHTML=`<section class=intro><div><small id=roomState>${e(room.state.toUpperCase())} · SEAT ${mine+1}</small><h2>Shared table</h2></div><button onclick="liveAction('read')">Refresh</button></section>
-<div class=layout><div>${Array.from({length:4},(_,i)=>{let x=room.players[i];return x?`<article class=roomseat>${art(x.d)}<div><strong>${i+1} · ${e(x.n)} ${mine===i?'· You':''}</strong><small>${e(x.d||'Choosing a deck…')}</small></div>${done?'<em>'+e(room.votes[x.id]||'Pending')+'</em>':open&&mine===i?'<button onclick="roomPick()">Deck</button>':!open&&host?'<button class=primary onclick="finishRoom('+i+')">Win</button>':''}</article>`:'<article class=roomseat><small>'+ (i+1)+' · Open seat</small></article>'}).join('')}</div>
-<aside>${done?`<h2>${game?game[0].w===-1?'Draw':e(game.find(x=>x.pos===x.w)?.n)+' wins':'Result saved'}</h2><p>Disputes flag this game for review. The result remains in history until the host deletes it.</p><div class=tools><button onclick="liveAction('confirm')">Confirm</button><button onclick="liveAction('dispute')">Dispute</button></div><button onclick="go(1)">History & keep</button>`:
-open?`<h2>${room.players.length} / 4 seated</h2><button class=primary onclick="roomInvite()">Show QR & link</button>${host?`<div class=tools><button onclick="liveAction('rotate')">Rotate seats</button><button onclick="liveAction('undo')">Undo rotation</button></div><button class=primary ${ready?'':'disabled'} onclick="liveAction('begin')">Start game</button>${ready?'':'<p>All four players need a deck.</p>'}`:'<button onclick="liveAction(\'leave\')">Leave table</button>'}`:`<h2>Game in progress</h2><p>Started at ${new Date(room.started).toLocaleTimeString('en-GB')}</p>${host?'<button onclick="finishRoom(-1)">Draw</button>':'The host will save the result.'}`}
-${host&&!done?'<button class=danger onclick="liveAction(\'cancel\')">Cancel table</button>':''}</aside></div>`
+function syncTable(r,action){
+ const fresh=room?.ticket!==r.ticket||!localTable
+ if(fresh){
+  if(room)restoreLocalTable()
+  localTable={p,draft,w,undone}
+  draft=action==='create'?{...draft,tracker:null,nonce:null}:{}
+  w=null;undone=false
+ }
+ const old=p
+ const mine=old.find(x=>x.id===me.id)
+ p=r.players.map(x=>({...x,d:x.d||'',m:x.id===me.id&&(!fresh||action==='create')?mine?.m??null:null}))
+ if(!fresh&&(old.some((x,i)=>p[i]?.id!==x.id)||old.length!==p.length)){
+  delete draft.tracker
+  w=null
+ }
+ room=r
+ if(!sandboxPreview&&typeof sessionStorage!=='undefined'&&r.ticket)sessionStorage.setItem(key+'-table',r.ticket)
+}
+function finishRoom(i){
+ if(!room||room.host!==me.id||room.state!=='playing'||!Number.isInteger(i)||i< -1||i>=p.length)return
+ if(draft.turn&&(!Number.isInteger(+draft.turn)||+draft.turn<1||+draft.turn>999))return alert('Check the final turn.')
+ const order=p.map(x=>x.id)
+ if(confirm((i<0?'Draw':p[i].n+' wins')+' · Save for all '+p.length+' players?')){
+  liveAction('finish',{winner:i,order,keep:p.find(x=>x.id===me.id).m,turn:draft.turn,reason:draft.reason,notes:draft.notes,
+   meta:{session:draft.session||'',minutes:draft.minutes||'',notes:draft.private||''}})
+ }
+}
+function releasePlayer(i){
+ if(room?.host!==me.id||room.state!=='open'||!p[i]||p[i].id===me.id)return
+ if(confirm('Remove '+p[i].n+' and free this seat?'))liveAction('remove',{player:p[i].id})
+}
+function sharedControls(){
+ const host=room.host===me.id,open=room.state==='open',done=room.state==='finished'
+ const ready=p.length>=(sandboxPreview?3:4)&&p.every(x=>x.d)
+ const game=games.find(g=>g[0].game===room.game)
+ if(done)return `<h2>${game?game[0].w===-1?'Draw':e(game.find(x=>x.pos===x.w)?.n)+' wins':'Result saved'}</h2><p>Disputes flag this game for review.</p><div class=tools><button onclick="liveAction('confirm')">Confirm</button><button onclick="liveAction('dispute')">Dispute</button></div><button onclick="restoreLocalTable();go(1)">History & keep</button><button onclick="restoreLocalTable();draw()">Back to local table</button>`
+ const tools='<button onclick="gameTools()">Life & turns</button>'
+ const rotate=`<div class=tools><button onclick="liveAction('rotate')">Rotate seats</button><button onclick="liveAction('undo')">Undo rotation</button></div>`
+ const start=`<button class=primary ${ready?'':'disabled'} onclick="liveAction('begin',{order:p.map(x=>x.id)})">Start game · ${p.length} players</button>${ready?'':'<p>Choose a deck for every seat before starting.</p>'}`
+ const result=host?`<footer><button class="${w===-1?'active':''}" onclick="w=-1;draw()">Draw</button><button class=primary ${w===null?'disabled':''} onclick="finishRoom(w)">Save game</button></footer>`:'The host will save the result.'
+ return (open?(host?rotate+start:`<button onclick="liveAction('leave')">Leave table</button>`):tools+result)+
+ (host?`<button class=danger onclick="liveAction('cancel')">Cancel table</button>`:'')
 }
 function reviewGame(g){
 let r=roomList.find(x=>x.game===g[0].game)
@@ -96,11 +146,39 @@ await book({action:'note',game:g[0].game,code:l.code,meta:entry(g).meta||{}})
 }box.close()}finally{b.disabled=false;draw()}})
 }
 function compareDecks(){
-let select=library.map((x,i)=>opt(i,x.title,-1)).join('')
-modal('<h2>Compare lists</h2><div class=panels><select aria-label="First list" id=first>'+select+'</select><select aria-label="Second list" id=second>'+select+'</select></div><div class=panels id=comparison></div><small>All games linked to the exact lists.</small>')
-$('#second').selectedIndex=1
-const compare=()=>$('#comparison').innerHTML=[$('#first'),$('#second')].map(s=>{let l=library[s.value],r=roll(games.filter(g=>matchesList(g,l)));return '<aside>'+art(l.commander,true)+'<h2>'+e(l.title)+'</h2><b>'+rate(r.wins,r.n)+'</b><p>'+r.n+' games · '+r.points+' pts</p><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L</p><small>'+(r.n?(r.points/r.n).toFixed(2):'—')+' points per game</small></aside>'}).join('')
-$('#first').onchange=$('#second').onchange=compare;compare()
+ const picker=(id,label,index)=>'<label>'+label+'<select id="'+id+'">'+library.map((x,i)=>opt(i,x.title,index)).join('')+'</select></label>'
+ modal('<h2>Compare lists</h2><div class="duelFilters">'+picker('first','List A',0)+picker('second','List B',1)+
+ '<label>Period<select id="duelDays"><option value="0">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>'+
+ '<label>Source<select id="duelSource"><option value="all">All games</option><option value="td">TopDeck</option><option value="local">Manual</option></select></label></div><div id="comparison" aria-live="polite"></div>')
+ const update=()=>$('#comparison').innerHTML=compareLists(+$('#first').value,+$('#second').value,+$('#duelDays').value,$('#duelSource').value)
+ for(const id of ['first','second','duelDays','duelSource'])$('#'+id).onchange=update
+ update()
+}
+function listStats(list,days,source,now){
+ const rows=deckSample(games.filter(g=>matchesList(g,list)&&bySource(g,source)&&(!days||g[0].t>=now-days*86400000)),'')
+ const stats=deckNumbers(rows)
+ const hands=rows.filter(x=>Number.isInteger(x.m)&&x.m>=0&&x.m<=8)
+ return {...stats,list,...tournamentScore(rows),turn:winningTurns(rows).median,
+  mean:hands.length?(hands.reduce((s,x)=>s+x.m,0)/hands.length).toFixed(2):'—',hands:hands.length,
+  seats:[0,1,2,3].map(i=>deckNumbers(rows.filter(x=>x.pos===i))),
+  foes:new Map(deckOpponents(rows).map(x=>[cardKey(x.name),x]))}
+}
+function compareLists(a,b,days,source,now=Date.now()){
+ if(a===b)return '<p>Select two different lists.</p>'
+ const pair=[a,b].map(i=>listStats(library[i],days,source,now))
+ const [left,right]=pair
+ const heading='<div class="duelPicks">'+pair.map((x,i)=>'<div>'+art(x.list.commander,true)+'<strong>'+(i?'B':'A')+' · '+e(x.list.title)+'</strong><small>'+e(x.list.commander)+'</small></div>').join('')+'</div>'
+ if(!left.n&&!right.n)return heading+'<p>No games in this selection. Try another source or period.</p>'
+ const row=(name,values)=>'<tr><th scope="row">'+e(name)+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+ const metric=(label,fn)=>row(label,pair.map(fn))
+ const table=(title,body)=>'<table class="duelGrid"><thead><tr><th>'+title+'</th><th>A</th><th>B</th></tr></thead><tbody>'+body+'</tbody></table>'
+ const cell=x=>!x?.n?'—':'<span class="'+(x.n<3?'lowSample':x.rate>.25?'positive':x.rate<.25?'negative':'')+'">'+percent(x.w,x.n)+'<small>'+x.w+'/'+x.n+'</small></span>'
+ const delta=Math.round(100*(left.rate-right.rate))
+ const summary=!left.n||!right.n?'One list has no games in this selection.':delta===0?'Same win rate to the nearest percentage point.':(delta>0?'A':'B')+' leads by '+Math.abs(delta)+' pp in win rate.'
+ const overall=metric('Games',x=>x.n)+metric('Win rate',cell)+metric('W / D / L',x=>x.w+' / '+x.d+' / '+(x.n-x.w-x.d))+metric('Points',x=>x.points)+metric('Points per tournament game',x=>x.avg)+metric('Median winning turn',x=>x.turn??'—')+metric('Mean mulligans',x=>x.mean+'<small>'+x.hands+' recorded</small>')
+ const seats=[0,1,2,3].map(i=>metric('Seat '+(i+1),x=>cell(x.seats[i]))).join('')
+ const common=[...left.foes].filter(([id])=>right.foes.has(id)).map(([id,f])=>[f,right.foes.get(id)]).sort((a,b)=>Math.min(b[0].yes.n,b[1].yes.n)-Math.min(a[0].yes.n,a[1].yes.n))
+ return heading+'<p>'+summary+'</p><small>Wins / games · draws count as games. Faded cells have fewer than 3 games. Green above 25%, amber below.</small>'+table('Results',overall)+table('By seat',seats)+'<h3>Shared opponents</h3>'+(common.length?table('Commander',common.map(([x,y])=>row(x.name,[cell(x.yes),cell(y.yes)])).join('')):'<p>No opposing commanders in common.</p>')+'<small>Includes games assigned to each list and unique commander matches when no list was recorded. Each opponent counts once per game.</small>'
 }
 function versionDiff(i){
 let vs=journal.versions.filter(v=>v.code===library[i].code)
@@ -110,8 +188,8 @@ let data=await rpcCall('pod_journal',{action:'compare',version:$('#snap1').value
 $('#diff').innerHTML=data.error?e(data.error):['added','removed'].map(k=>'<h2>'+data[k].length+' '+k+'</h2>'+data[k].map(e).join('<br>')).join('')})
 }
 function repeatLast(){
-let last=orderedGames().find(g=>!tdInfo(g).topdeck&&g.length===4)
-if(!last)return alert('No previous four-player manual game.')
+let last=orderedGames().find(g=>!tdInfo(g).topdeck&&(g.length===4||sandboxPreview&&g.length===3))
+if(!last)return alert('No previous manual game.')
 if((w!==null||draft.notes||draft.turn)&&!confirm('Replace the current draft?'))return
 p=last.map(x=>({id:x.id,n:x.n,d:x.d,m:null,code:x.id===me.id?entry(last).code:null}))
 w=null;draft={};undone=false;draw()
@@ -248,20 +326,23 @@ page=1;await load();tdPanel()
 async function syncRegistered(){
 if(syncing)return
 syncing=true;stopSync=false
-let ids=JSON.parse(sessionStorage.getItem(key+'-registered')||'[]'),status=$('#tdStatus'),count=0,skip=0
+const owner=key
+let ids=JSON.parse(sessionStorage.getItem(owner+'-registered')||'[]'),status=$('#tdStatus'),count=0,skip=0
 let stop=$('#pauseSync');stop.hidden=false;stop.onclick=()=>stopSync=true
 try{
-while(ids.length&&box.open&&!stopSync){
+while(ids.length&&box.open&&!stopSync&&owner===key&&status.isConnected){
 status.textContent=ids.length+' events left · '+count+' new games'
 let {data,error}=await db.functions.invoke('pod-topdeck',{body:{action:'registered',ids:ids.slice(0,20)}})
 if(error||data?.error)throw Error(data?.error||error.message)
-ids.splice(0,20);sessionStorage.setItem(key+'-registered',JSON.stringify(ids));count+=data.added;skip+=data.skipped
-for(let n=16;n&&ids.length&&!stopSync&&box.open;n--){status.textContent=ids.length+' events left · Next batch in '+n+'s';await new Promise(r=>setTimeout(r,1000))}
+if(owner!==key)return
+checkedImport(data)
+ids.splice(0,20);sessionStorage.setItem(owner+'-registered',JSON.stringify(ids));count+=data.added;skip+=data.skipped
+for(let n=16;n&&ids.length&&!stopSync&&box.open&&owner===key&&status.isConnected;n--){status.textContent=ids.length+' events left · Next batch in '+n+'s';await new Promise(r=>setTimeout(r,1000))}
 }
 status.textContent=(ids.length?'Paused':'Complete')+' · '+count+' new · '+skip+' skipped'
-if(!ids.length)sessionStorage.removeItem(key+'-registered')
+if(!ids.length)sessionStorage.removeItem(owner+'-registered')
 }catch(err){status.textContent=err.message+' Resume after a minute.'}
-finally{syncing=false;stop.hidden=true;await load()}
+finally{syncing=false;stop.hidden=true;if(owner===key)await load()}
 }
 let offlineMode=false
 function cacheQuick(){
@@ -280,7 +361,7 @@ window.addEventListener('online',()=>location.reload(),{once:true});draw()
 }
 if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.pathname!=='/demo')navigator.serviceWorker.register('/sw.js').catch(()=>{})
 function gameTools(){
-if(!draft.tracker)draft.tracker={start:Date.now(),turn:1,players:p.map(x=>({life:40,poison:0,damage:[0,0,0,0]}))}
+if(!draft.tracker)draft.tracker={start:Date.now(),turn:1,players:p.map(x=>({life:40,poison:0,damage:p.map(()=>0)}))}
 let t=draft.tracker
 remember()
 modal(`<h2>Table tools</h2><p>Local to this device · Started at ${new Date(t.start).toLocaleTimeString('en-GB')}</p>
@@ -299,7 +380,7 @@ let top=box.scrollTop;gameTools();box.scrollTop=top
 }
 function applyTime(){draft.turn=draft.tracker.turn;draft.minutes=Math.round((Date.now()-draft.tracker.start)/60000);draft.open=true;box.close();draw()}
 function shuffleSeats(){
-for(let i=3;i>0;i--){let j=Math.floor(Math.random()*(i+1));swapSeats(i,j)}
+for(let i=p.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));swapSeats(i,j)}
 undone=false;draw()
 }
 function swapSeats(i,j){
@@ -406,7 +487,7 @@ function moxLinks(lists){
  return '<div class=moxLinks>'+codes.map(c=>`<a target="_blank" rel="noopener noreferrer" href="https://moxfield.com/decks/${c}">Moxfield${codes.length>1?' · '+c.slice(-6):''} ↗</a>`).join('')+'</div>'
 }
 function scoreHelp(){
- return '<button type=button class=scoreHelp aria-label="How points work" onclick="modal(\'<h2>Pod points</h2><p>Win · 7 points</p><p>Draw · 1 point</p><p>Loss · 0 points</p>\')">?</button>'
+ return '<button type=button class=scoreHelp aria-label="How points work" onclick="modal(\'<h2>Tournament points</h2><p>Only TopDeck games earn profile points. Casual games still count toward win rate.</p><p>Win · 7 points</p><p>Draw · 1 point</p><p>Loss · 0 points</p>\')">?</button>'
 }
 function tdPath(member){
  if(member.tdProfileId)return encodeURIComponent(member.tdProfileId)
@@ -696,7 +777,7 @@ function deckSample(list,filter){
   if(!you?.d||filter&&cardKey(you.d)!==cardKey(filter))continue
   const opponents=new Map()
   for(const seat of g)if(seat!==you&&seat.d)opponents.set(cardKey(seat.d),canon(seat.d))
-  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,rivals:g.filter(s=>s!==you&&s.id).map(s=>({id:s.id,name:s.n,win:s.pos===s.w})),table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
+  sample.push({deck:cardKey(you.d),name:canon(you.d),pos:you.pos,m:you.m,rivals:g.filter(s=>s!==you&&s.id).map(s=>({id:s.id,name:s.n,win:s.pos===s.w})),table:g.filter(s=>s!==you).map(s=>s.d?canon(s.d):'').sort(),turn:Number(tdInfo(g).turn),time:you.t,tournament:!!tdInfo(g).topdeck,win:you.w===you.pos,draw:you.w===-1,opponents,known:g.every(x=>x===you||!!x.d)})
  }
  return sample.sort((a,b)=>a.time-b.time)
 }
@@ -735,7 +816,23 @@ function deckLab(matches,filter){
  labIndex=0
  return '<section class="insight deckLab"><h3>Deck performance</h3><label>Commander<select id="labPicker" onchange="labIndex=this.selectedIndex;refreshLab()">'+labDecks.map(([,name])=>'<option>'+e(name)+'</option>').join('')+'</select></label><div id="labResults">'+labResults()+'</div></section>'
 }
-function refreshLab(){$('#labResults').innerHTML=labResults()}
+function labelProfileTables(container){
+ for(const table of container.querySelectorAll?.('table')||[]){
+  const labels=Array.from(table.tHead?.rows[0]?.cells||[],cell=>cell.textContent)
+  table.style.setProperty("--seatColumns",String(Math.max(1,labels.length-1)))
+  if(!labels.length)continue
+  for(const row of table.tBodies[0].rows){
+   for(const cell of row.cells)if(cell.cellIndex)cell.dataset.caption=labels[cell.cellIndex]
+  }
+ }
+}
+function refreshLab(){
+ const container=$('#labResults')
+ const opened=Array.from(container.querySelectorAll('details'),x=>x.open)
+ container.innerHTML=labResults()
+ container.querySelectorAll('details').forEach((el,i)=>el.open=!!opened[i])
+ labelProfileTables(container)
+}
 function labResults(){
  const list=labRows.filter(x=>x.deck===labDecks[labIndex][0]),stats=deckNumbers(list)
  const groups=deckBlocks(list,labSize),opponents=deckOpponents(list)
@@ -749,7 +846,7 @@ function labResults(){
  return '<p>'+stats.n+' games · '+stats.w+' wins · '+stats.d+' draws · '+percent(stats.w,stats.n)+' win rate</p>'+
  '<div class="labHead"><h3>Win rate over time</h3><select aria-label="Games per block" onchange="labSize=Number(this.value);refreshLab()">'+[4,10,20].map(n=>'<option value="'+n+'" '+(n===labSize?'selected':'')+'>'+n+' games</option>').join('')+'</select></div>'+
  '<div class="labBars">'+bars+'</div><small>Game numbers · oldest to newest · wins / games. '+(groups.length>10?'Last 10 blocks. ':'')+(stats.n%labSize?'Last block incomplete.':'')+'</small>'+
- handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+deckAchievements(list)+
+ matchupMap(list)+handReport(list)+turnReport(list)+tableReport(list)+rivalReport(list)+recordReport(list)+consistencyReport(list)+deckAchievements(list)+
  '<h3>Opponent matchups</h3>'+(body?'<div class="matrixScroll" tabindex="0"><table aria-label="Win rate with and without each opposing commander"><thead><tr><th>Opponent</th><th>With</th><th>Without</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table></div><small>Your win rate with or without this commander across the table. Each game counts once per commander. Unknown opponents excluded from “Without”. Draws count as games. Change in percentage points. Small sample: fewer than 3 games on either side.</small>':'<small>No known opponents in this selection.</small>')
 }
 
@@ -799,8 +896,10 @@ function rivalSummary(list){
  const totals=new Map()
  for(const row of list){
   for(const [id,rival] of new Map(row.rivals.map(s=>[s.id,s]))){
-   if(!totals.has(id))totals.set(id,{name:rival.name,n:0,you:0,them:0,draws:0,other:0})
+   if(!totals.has(id))totals.set(id,{name:rival.name,recent:[],n:0,you:0,them:0,draws:0,other:0})
    const a=totals.get(id)
+   a.recent.push(row.draw?'D':row.win?'W':rival.win?'R':'O')
+   if(a.recent.length>5)a.recent.shift()
    a.n++
    if(row.draw)a.draws++
    else if(row.win)a.you++
@@ -811,8 +910,11 @@ function rivalSummary(list){
  return [...totals.values()].sort((a,b)=>b.n-a.n||String(a.name).localeCompare(String(b.name)))
 }
 function rivalReport(list){
- const rows=rivalSummary(list).map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
- return '<details><summary>Player comparison</summary>'+(rows?'<small>Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
+ const players=rivalSummary(list)
+ const close=players.filter(x=>x.you&&x.them&&x.n>=3).sort((a,b)=>Math.abs(a.you-a.them)-Math.abs(b.you-b.them))[0]
+ const spotlight=close?'<p>Closest rivalry · '+e(close.name)+' · '+close.you+'–'+close.them+'</p><small>At least 3 shared games and a win each. Smallest win gap, then most shared games.</small>':''
+ const rows=players.map(x=>'<tr><th scope="row">'+e(x.name)+'<small>'+x.n+' games</small><small>'+x.recent.join(' ')+'</small></th><td>'+x.you+'<small>'+percent(x.you,x.n)+'</small></td><td>'+x.them+'<small>'+percent(x.them,x.n)+'</small></td><td>'+x.other+'</td><td>'+x.draws+'</td></tr>').join('')
+ return '<details><summary>Player comparison</summary>'+(rows?spotlight+'<small>Last five, oldest first · W you · R rival · O other · D draw. Only shared games with this commander on your side. Guests without a player ID are excluded.</small><div class="matrixScroll" tabindex="0"><table><thead><tr><th>Player</th><th>You</th><th>Them</th><th>Others</th><th>Draws</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<small>No identified opponents.</small>')+'</details>'
 }
 
 function personalRecords(list){
@@ -920,8 +1022,11 @@ function saveEvent(){
 }
 function eventScreen(){
  if(!sandboxPreview)return
- if(!simEvent)try{simEvent=JSON.parse(localStorage.getItem(simKey)||'null')}catch{}
- const top='<button onclick="go(4)">← Community</button><h2>Tournament simulator</h2><p>Practice only · saved on this browser. Use fictional names.</p>'
+ if(!simEvent)try{
+ const saved=localStorage.getItem(simKey)
+ if(saved&&saved!=='null')simEvent=restoreSimulation({format:'pod-sim-v1',event:JSON.parse(saved)})
+ }catch{root.innerHTML='<p role="alert">Could not read the saved tournament. Your local copy has not been overwritten.</p>'+simulationFiles();return}
+ const top='<button onclick="go(4)">← Community</button><h2>Tournament simulator</h2><p>Practice only · saved on this browser. Use fictional names.</p>'+simulationFiles()
  if(!simEvent){
   root.innerHTML=top+'<label>Name<input id="simTitle" maxlength="64" value="Pod Open"></label><label>Rounds<select id="simRounds">'+[1,2,3,4,5,6].map(n=>opt(n,n,3)).join('')+'</select></label><label>Players · one per line<textarea rows="9" id="simNames">'+Array.from({length:8},(_,i)=>'Player '+(i+1)).join('\n')+'</textarea></label><p role="status" id="simError"></p><button class="primary" onclick="registerEvent()">Register players</button>'
   return
@@ -1077,16 +1182,175 @@ function eloPanel(a){
  const rows=simulationRatings(a).map((value,id)=>({value,id})).sort((x,y)=>y.value-x.value||x.id-y.id)
  return '<details class="insight"><summary>Experimental Elo · practice only</summary><p>Starts at 1500. Each winner is compared to the other three players. A draw compares all pairs. K = 32 divided by three per pair. Regular rounds only. No effect on qualification.</p><ol>'+rows.map(x=>'<li>'+e(a.names[x.id])+' · '+Math.round(x.value)+'</li>').join('')+'</ol></details>'
 }
-function labelProfileTables(container){
- for(const table of container.querySelectorAll?.('table')||[]){
-  const labels=Array.from(table.tHead?.rows[0]?.cells||[],cell=>cell.textContent)
-  table.style.setProperty("--seatColumns",String(Math.max(1,labels.length-1)))
-  if(!labels.length)continue
-  for(const row of table.tBodies[0].rows){
-   for(const cell of row.cells)if(cell.cellIndex)cell.dataset.caption=labels[cell.cellIndex]
+
+function simulationFiles(){
+ return '<details class="simFiles"><summary>Save or restore a tournament</summary><p>Only confirmed rounds are included. Files stay on this device.</p>'+
+ (simEvent?'<button onclick="downloadSimulation()">Download JSON</button>':'')+
+ '<label>Restore JSON<input type="file" accept=".json,application/json" onchange="readSimulation(this)"></label><p id="fileStatus" role="status"></p></details>'
+}
+function restoreSimulation(file){
+ const fail=()=>{throw Error('Invalid tournament backup')}
+ if(file?.format!=='pod-sim-v1')fail()
+ const a=file.event
+ if(!a||typeof a.title!=='string'||!Array.isArray(a.names)||a.names.length>64||a.names.some(x=>typeof x!=='string'||!x.trim()||/[\r\n]/.test(x)))fail()
+ const state=makeEvent(a.title,a.names.join('\n'),a.rounds)
+ if(!Array.isArray(a.history)||a.history.length>a.rounds)fail()
+ for(const round of a.history){
+  const expected=pairTables(state)
+  if(!Array.isArray(round)||round.length!==expected.length)fail()
+  for(const [i,t] of round.entries()){
+   if(!Array.isArray(t?.pod)||t.pod.length!==4||t.pod.some((id,j)=>id!==expected[i].pod[j]))fail()
+  }
+  if(!recordRound(state,round.map(t=>t.winner)))fail()
+ }
+ if(a.replays!==undefined){
+  if(!Number.isSafeInteger(a.replays)||a.replays<0||state.history.length!==state.rounds)fail()
+  state.replays=a.replays
+ }
+ if(a.champion!==undefined&&(a.champion===-1||!recordFinal(state,a.champion)))fail()
+ return state
+}
+function downloadSimulation(){
+ if(!sandboxPreview||!simEvent)return
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'pod-sim-v1',event:simEvent},null,2)],{type:'application/json'}))
+ link.download='pod-tournament-'+new Date().toISOString().slice(0,10)+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+async function readSimulation(input){
+ const file=input.files?.[0]
+ if(!sandboxPreview||!file)return
+ const message=$('#fileStatus')
+ try{
+  if(file.size>256*1024)throw Error()
+  const restored=restoreSimulation(JSON.parse(await file.text()))
+  if(!input.isConnected)return
+  if(!confirm('Restore '+restored.title+' ('+restored.history.length+' completed rounds)? This replaces the current local simulation.'))return
+  simEvent=restored
+  saveEvent()
+  eventScreen()
+ }catch{message.textContent='Unable to restore. Choose a valid Pod tournament JSON up to 256 KB. Current data unchanged.'}
+ finally{input.value=''}
+}
+
+const practiceKey='pod-preview-games-v1'
+const recoveryKey=practiceKey+'-previous'
+let unreadablePractice=false
+function checkedPractice(raw){
+ const rows=JSON.parse(raw??'[]')
+ if(!Array.isArray(rows)||rows.length>500)throw Error('Invalid practice history')
+ const ids=new Set()
+ for(const g of rows){
+  if(!Array.isArray(g)||![3,4].includes(g.length)||g.filter(x=>x.id==='demo').length!==1)throw Error('Invalid table')
+  const {game,t,w,details}=g[0]
+  if(typeof game!=='string'||!game.startsWith('practice-')||ids.has(game)||!Number.isSafeInteger(t)||!Number.isInteger(w)||w< -1||w>=g.length)throw Error('Invalid result')
+  ids.add(game)
+  const info=JSON.parse(details)
+  if(!info||typeof info!=='object'||Array.isArray(info))throw Error('Invalid details')
+  if(!g.every((x,i)=>x.pos===i&&x.game===game&&x.t===t&&x.w===w&&x.details===details&&typeof x.n==='string'&&typeof x.d==='string'))throw Error('Inconsistent table')
+ }
+ return rows
+}
+function practiceGames(){
+ if(!sandboxPreview)return []
+ try{
+  const rows=checkedPractice(localStorage.getItem(practiceKey))
+  unreadablePractice=false
+  return rows
+ }catch{unreadablePractice=true;return []}
+}
+function protectPractice(){
+ const raw=localStorage.getItem(practiceKey)
+ if(checkedPractice(raw).length)localStorage.setItem(recoveryKey,raw)
+}
+function practiceControls(){
+ let previous=0
+ try{previous=checkedPractice(localStorage.getItem(recoveryKey)).length}catch{}
+ return (unreadablePractice?'<p role="alert">Saved practice games could not be read. Showing examples only. Saving is paused.</p>':'')+
+ '<details class="simFiles"><summary>Manage practice history</summary><p>One previous copy is kept on this browser before each change. Reset leaves tournaments and examples untouched.</p>'+
+ (previous?'<button onclick="recoverPractice()">Restore previous copy · '+previous+' games</button>':'<small>No previous copy yet.</small>')+
+ '<button class="light" onclick="resetPractice()">Reset added games</button></details>'
+}
+function recoverPractice(){
+ if(!sandboxPreview)return
+ try{
+  const raw=localStorage.getItem(recoveryKey),rows=checkedPractice(raw)
+  if(!rows.length||!confirm('Replace added games with the previous '+rows.length+' games?'))return
+  const current=localStorage.getItem(practiceKey)
+  if(current&&unreadablePractice)localStorage.setItem(practiceKey+'-unreadable',current)
+  localStorage.setItem(practiceKey,raw)
+  if(current&&!unreadablePractice)try{localStorage.setItem(recoveryKey,current)}catch{alert('Restored. Not enough space to keep the previous copy.')}
+  location.reload()
+ }catch{alert('Could not restore the previous copy. Check device storage.')}
+}
+function practiceTable(seats,winner,info,timestamp,nonce){
+ if(!Number.isInteger(winner)||winner< -1||winner>=seats.length||![3,4].includes(seats.length)||seats.filter(x=>x.id==='demo').length!==1)throw Error('Select a winner or draw for a three- or four-player table.')
+ if(!Number.isFinite(timestamp)||timestamp>Date.now()+60000)throw Error('Check the game date.')
+ if(info.turn&&(!Number.isInteger(+info.turn)||+info.turn<1||+info.turn>999))throw Error('Check the final turn.')
+ const details=JSON.stringify({turn:info.turn,notes:info.notes,reason:info.reason})
+ return seats.map(({id,n,d,m},pos)=>({id,n,d,m,pos,t:timestamp,w:winner,game:'practice-'+nonce,details}))
+}
+function savePracticeGame(){
+ if(!sandboxPreview||me?.id!=='demo')return
+ let added
+ try{
+  const row=practiceTable(p,w,draft,draft.date?new Date(draft.date).getTime():Date.now(),crypto.randomUUID())
+  const previous=practiceGames()
+  if(unreadablePractice)throw Error('Review practice history before saving.')
+  if(previous.length>=500)return alert('Practice history is full. Export games before resetting.')
+  added=[row,...previous]
+  const serialized=JSON.stringify(added)
+  checkedPractice(serialized)
+  protectPractice()
+  localStorage.setItem(practiceKey,serialized)
+ }catch(err){alert('Game not saved. '+err.message);return}
+ games=added.concat(games.filter(g=>!g[0].game.startsWith('practice-')))
+ totals=games.flatMap(g=>g.map(x=>({owner:x.id,t:x.t,commander:x.d,pos:x.pos,total:1,wins:+(x.w===x.pos),draws:+(x.w===-1)})))
+ communityData=null;notice='Practice game saved on this browser only.';draft={};w=null;tdFilter='all'
+ p.forEach(x=>x.m=null)
+ go(1)
+}
+function resetPractice(){
+ if(!sandboxPreview||!confirm('Remove your added practice games? The 48 examples and tournament simulation will stay.'))return
+ try{
+  if(unreadablePractice)localStorage.setItem(practiceKey+'-unreadable',localStorage.getItem(practiceKey))
+  else protectPractice()
+ }catch{return alert('Could not save a backup. No games removed.')}
+ localStorage.removeItem(practiceKey)
+ location.reload()
+}
+
+let matchupMin=3,matchupOrder='games'
+function matchupRows(list,min,sort){
+ const groups=new Map()
+ for(const game of list){
+  for(const [id,name] of game.opponents){
+   if(!groups.has(id))groups.set(id,{name,all:[],seats:[[],[],[],[]]})
+   const group=groups.get(id)
+   group.all.push(game)
+   group.seats[game.pos]?.push(game)
   }
  }
+ const rows=[...groups.values()].filter(g=>g.all.length>=min).map(g=>({name:g.name,...deckNumbers(g.all),seats:g.seats.map(deckNumbers)}))
+ const direction=sort==='best'?-1:sort==='worst'?1:0
+ return rows.sort((a,b)=>direction*(a.rate-b.rate)||b.n-a.n||a.name.localeCompare(b.name))
 }
+function matchupMap(list){
+ const rows=matchupRows(list,matchupMin,matchupOrder)
+ const cell=x=>{
+  if(!x.n)return '<td aria-label="No games">—</td>'
+  const tone=x.n<3?'muted':x.rate>.25?'high':x.rate<.25?'low':'even'
+  return '<td><span class="heat '+tone+'">'+percent(x.w,x.n)+'<small>'+x.w+'/'+x.n+'</small></span></td>'
+ }
+ return '<details class="matchMap"><summary>Matchup heatmap · '+rows.length+' opponents</summary>'+
+ '<div class="duelFilters"><label>Min. games<select onchange="matchupMin=Number(this.value);refreshLab()">'+[1,3,5,10,20].map(n=>opt(n,n,matchupMin)).join('')+'</select></label>'+
+ '<label>Order<select onchange="matchupOrder=this.value;refreshLab()">'+[['games','Most played'],['best','Best first'],['worst','Worst first']].map(([k,v])=>opt(k,v,matchupOrder)).join('')+'</select></label></div>'+
+ '<small>Your wins / games by starting seat against each commander. Minimum applies to the whole row. Draws count as games.</small>'+
+ (rows.length?'<div class="matrixScroll" tabindex="0"><table aria-label="Matchups by starting seat"><thead><tr><th>Opponent</th><th>Seat 1</th><th>Seat 2</th><th>Seat 3</th><th>Seat 4</th><th>All</th></tr></thead><tbody>'+
+ rows.map(x=>'<tr><th scope="row">'+e(x.name)+'</th>'+x.seats.map(cell).join('')+cell(x)+'</tr>').join('')+'</tbody></table></div><small>Green above 25% · amber below 25% · muted under 3 games · dash for no games. A repeated opponent counts once per table.</small>':'<p>No opponents meet this minimum. Try fewer games or a longer period.</p>')+'</details>'
+}
+
 function hallOfFame(players,min){
  const eligible=players.filter(x=>x.total>=min&&x.total>0)
  const awards=[
@@ -1103,4 +1367,125 @@ function hallOfFame(players,min){
  }).join('')
  return '<section class="insight hallRecords"><h3>Hall of Fame</h3><small>Selected period · Minimum '+min+' games · Shared records · Wins / games</small>'+
  (cards?'<div class="podHonors">'+cards+'</div>':'<p>No qualifying players in this period.</p>')+'</section>'
+}
+
+function monthlyRecap(rows){
+ const months=new Map()
+ for(const x of rows){
+  if(x.t==null||!Number.isFinite(new Date(x.t).getTime()))continue
+  const key=pulseDate(x.t).slice(0,7)
+  if(!months.has(key))months.set(key,{n:0,w:0,d:0,pts:0,decks:new Map()})
+  const m=months.get(key)
+  m.n++
+  m.w+=x.wins
+  m.d+=x.draws
+  if(x.tournament)m.pts+=score(x.wins,x.draws)
+  if(x.commander){
+   const name=canon(x.commander)
+   m.decks.set(name,(m.decks.get(name)||0)+1)
+  }
+ }
+ if(!months.size)return ''
+ const entries=[...months.keys()].sort().reverse().map(key=>{
+  const m=months.get(key),[year,month]=key.split('-').map(Number)
+  const prev=months.get(pulseDate(new Date(year,month-2,1)).slice(0,7))
+  const delta=prev?Math.round(100*(m.w/m.n-prev.w/prev.n)):null
+  const most=[...m.decks].sort((a,b)=>b[1]-a[1])
+  const names=most.filter(x=>x[1]===most[0][1]).map(x=>e(x[0])).join(' · ')
+  const label=new Date(year,month-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})
+  return '<article><strong>'+label+'</strong><b>'+percent(m.w,m.n)+'</b><small>'+m.n+' games · '+m.w+' W · '+(m.n-m.w-m.d)+' L · '+m.d+' D</small><p>'+m.pts+' pts'+(delta===null?'':' · '+(delta>0?'+':'')+delta+' pp vs previous month')+'</p>'+
+   (names?'<small>Most played ('+most[0][1]+')</small>'+names:'')+'</article>'
+ }).join('')
+ return '<section class="insight deckLab"><details><summary>Monthly recap</summary><small>Local calendar · Current filters · TopDeck only for points · 7 points per win, 1 per draw. Win rate changes compare consecutive months only. Months may be partial.</small><div class="podHonors">'+entries+'</div></details></section>'
+}
+
+function gameImpact(game,history){
+ const seat=selfSeat(game)
+ if(!seat?.d)return '<p>No commander recorded for this game.</p>'
+ const key=cardKey(seat.d)
+ let n=0,wins=0,same=0,seatWins=0
+ for(const table of history){
+  const prev=selfSeat(table)
+  if(!prev?.d||!(prev.t<seat.t)||cardKey(prev.d)!==key)continue
+  n++
+  wins+=Number(prev.pos===prev.w)
+  if(prev.pos===seat.pos){same++;seatWins+=Number(prev.pos===prev.w)}
+ }
+ const win=Number(seat.pos===seat.w)
+ const rate=(w,n)=>n?percent(w,n)+' ('+w+'/'+n+')':'First game'
+ return '<p><strong>'+e(canon(seat.d))+'</strong> · '+(win?'Win':seat.w===-1?'Draw':'Loss')+(tdInfo(game).topdeck?' · +'+score(win,Number(seat.w===-1))+' pts':' · Casual')+'</p>'+
+ '<p>Deck · '+rate(wins,n)+' → '+rate(wins+win,n+1)+'</p>'+
+ '<p>Seat '+(seat.pos+1)+' · '+rate(seatWins,same)+' → '+rate(seatWins+win,same+1)+'</p>'+
+ '<small>Win rate before and after this game. All sources, only earlier timestamps in your history.</small>'
+}
+
+function tournamentScore(rows){
+ if(rows.some(x=>x.tournament==null&&x.total!=null))return {games:0,points:"—",avg:"—"}
+ let games=0,points=0
+ for(const x of rows)if(x.tournament){
+  games+=x.total??1
+  points+=score(x.wins??Number(x.win),x.draws??Number(x.draw))
+ }
+ return {games,points,avg:games?(points/games).toFixed(2):'—'}
+}
+
+function removeSeat(i){
+ if(room||!Number.isInteger(i)||p.length!==4||!p[i]||p[i].id===me.id)return
+ p.splice(i,1)
+ if(w===i)w=null
+ else if(w>i)w--
+ const counters=draft.tracker?.players
+ if(counters){counters.splice(i,1);for(const x of counters)x.damage.splice(i,1)}
+ undone=false
+ box.close()
+ draw()
+}
+function restoreSeat(y){
+ if(room||p.length!==3)return
+ p.push({id:y.id,n:y.name,d:'',m:null})
+ const counters=draft.tracker?.players
+ if(counters){
+  for(const x of counters)x.damage.push(0)
+  counters.push({life:40,poison:0,damage:[0,0,0,0]})
+ }
+ undone=false
+ draw()
+ picker(3)
+}
+
+// Staging uses local fixtures only. No live invitations or network writes.
+function previewTable(){
+ const mine=p.find(x=>x.id===me.id)
+ const others=p.filter(x=>x!==mine).map((x,i)=>({...x,id:x.id||'fixture'+i}))
+ const seats=[mine,...others.slice(0,2)].map(x=>({...x,d:x.d||'Arcum Dagsson'}))
+ syncTable({ticket:'preview',state:'open',host:me.id,players:seats,votes:{}},'create')
+ draw()
+}
+function previewInvite(){
+ if(p.length===4)return alert('Table full.')
+ const next=localTable.p.find(x=>x.id&&!p.some(y=>y.id===x.id))||{id:'sample-'+crypto.randomUUID(),n:'Guest',d:'Arcum Dagsson'}
+ syncTable({...room,players:[...p,{...next,d:next.d||'Arcum Dagsson'}]},'read')
+ draw()
+}
+function previewAction(action,extra){
+ let players=p.slice(),state=room.state
+ if(action==='cancel'){restoreLocalTable();draw();return}
+ if(action==='finish'){
+  const previous=games
+  savePracticeGame()
+  if(games!==previous)restoreLocalTable()
+  return
+ }
+ if(action==='remove')players=players.filter(x=>x.id!==extra.player)
+ if(action==='rotate')players.push(players.shift())
+ if(action==='undo')players.unshift(players.pop())
+ if(action==='begin'&&players.length>=3&&players.every(x=>x.d))state='playing'
+ if(action==='pick'){
+  const d=library.find(l=>l.code===extra.code)?.commander||extra.cmd?.trim()
+  if(!d)return alert('Choose a commander.')
+  players=players.map(x=>x.id===me.id?{...x,d}:x)
+  box.close()
+ }
+ syncTable({...room,players,state},action)
+ draw()
 }
