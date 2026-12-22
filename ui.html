@@ -745,6 +745,7 @@ function userMenu(settings){
  const panel=$('#accountDrop')
  if(settings===undefined&&panel.hidden===false)return closeAccount(true)
  const paths={
+ Sessions:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 14h2 M14 14h2',
  Profile:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0',
  Decks:'M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4',
  Tournaments:'M6 3h12v6a6 6 0 0 1-12 0z M6 5H2q0 7 5 7 M18 5h4q0 7-5 7 M12 15v5 M7 21h10',
@@ -756,7 +757,7 @@ function userMenu(settings){
   const glyph=paths[title]?'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[title]+'"/></svg>':title==='Groups'?icon(6):''
   return '<button onclick="closeAccount(true);'+action+'">'+glyph+title+'</button>'
  }
- const nav=offlineMode?'':link('Profile','go(2)')+link('Decks','go(3)')+link('Tournaments','tournamentView()')+
+ const nav=offlineMode?'':link('Profile','go(2)')+link('Decks','go(3)')+link('Sessions','mySessions()')+link('Tournaments','tournamentView()')+
  (me.id==='demo'?'':link('Groups','groups()'))+(adminOwner===me.id?link('Admin','go(7)'):'')
  const options=link('Back','userMenu(false)')+'<label>Profile tab<select onchange="localStorage.setItem(key+\x27-panel\x27,this.value);panelOwner=null;if(page===2)report()">'+['overview','seats','decks'].map(v=>opt(v,v[0].toUpperCase()+v.slice(1),preferredPanel())).join('')+'</select></label>'+
  link('Sync alerts','syncPreferences()')+link('Install','installPod()')+
