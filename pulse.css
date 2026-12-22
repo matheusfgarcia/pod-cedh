@@ -611,3 +611,19 @@ section.hallRecords{display:block;width:100%;box-sizing:border-box}
 .gameType input:checked+span{background:#c9fa82;color:#132014}
 .gameType input:focus-visible+span{outline:2px solid white;outline-offset:1px}
 @container(max-width:315px){.gameType span svg{display:none}.gameType span{font-size:12px}}
+
+.profileIdentity .quickStats{grid-template-columns:minmax(90px,1fr) minmax(140px,1.55fr);text-align:center;gap:12px}
+.profileIdentity .quickStats>div>b{color:#c9fa82;font-variant-numeric:tabular-nums;font-size:24px;line-height:1.3}
+.profileIdentity .quickStats>div+div>b{color:#718180;font-size:20px;white-space:normal}
+.quickStats b span:first-child{color:#c9fa82}
+.quickStats b span:nth-child(2){color:#84cfe9}
+.quickStats b span:last-child{color:#e0e6ea}
+.quickStats small{display:block;font-size:12px;letter-spacing:0;text-transform:none;color:#b8c5c6}
+.eventScore{margin:12px 0;color:#bdcccb;font-size:14px}
+.eventScore summary{cursor:pointer;padding:13px 0}
+.cmddata .cmdlegend span{font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+ .profileIdentity .quickStats{grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:1px}
+ .profileIdentity .quickStats>div{padding:10px 4px;display:grid;align-content:center}
+ .profileIdentity .quickStats>div+div>b{font-size:clamp(16px,4.7vw,20px)}
+}

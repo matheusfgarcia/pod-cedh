@@ -679,7 +679,7 @@ ${best?'<small>MELHOR DECK · '+e(titleOf(best))+'</small>':''}</div>
 <div class=profileIdentity>
 <div class=monogram>${e(Array.from(person.name)[0]?.toUpperCase()||'P')}</div>
 <div class=handle><h1>${e(person.name)}</h1><div>${member.slug?'@'+e(member.slug):''}${handle?` <a href="https://topdeck.gg/profile/${handle}" target="_blank" rel="noopener noreferrer">TopDeck ↗</a>`:''}</div></div>
-<div class=quickStats><div>Jogos<b>${n}</b></div><div>Win rate<b>${percent(v,n)}</b></div><div>Event pts${scoreHelp()}<b>${tournament.points}</b></div><div>Pts/event game<b>${tournament.avg}</b></div></div>
+<div class=quickStats><div>Win rate<b>${n?percent(v,n):'—'}</b><small>${n} ${n===1?"game":"games"}</small></div><div>W / D / L<b aria-label="Wins ${v}, draws ${ties}, losses ${n-v-ties}"><span>${v}</span> / <span>${ties}</span> / <span>${n-v-ties}</span></b><small>Record</small></div></div>
 <div class=memberTools>
 ${me.id==='demo'?'':`<button class=copyProfile aria-label="Copy link" title="Copy link" data-path="${e(profileUrl)}" onclick="copyMember(this)"><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg></button>`}
 ${own?'<button class=primary onclick="shareProfile()">Share</button>':`<button onclick="toggleFav('players',selected)">${favs('players').includes(selected)?'★':'☆'} Favorite</button>`}</div>
@@ -693,6 +693,7 @@ ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,
 ${n?profileSwitch():''}
 <div id="panel-overview">
 ${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
+${n?`<details class=eventScore><summary>Tournament points</summary><p>${tournament.points} pts · ${tournament.avg} per tournament game ${scoreHelp()}</p></details>`:''}
 ${own&&n?monthlyRecap(rows):""}
 </div>
 <div id="panel-seats">${n?seatComparison(rows):''}</div>
@@ -702,15 +703,15 @@ ${!profileDeck&&!own?deckLinks(person,saved,decks):''}
 ${n?`<p>Melhor posição · <em>${top(seats)}</em></p><small class=criteria>Destaques por taxa de vitória, com pelo menos 3 jogos e 1 vitória. Mais jogos desempatam.</small>
 <section class=cmdtitle><h2>${profileDeck?'Deck stats':'Commanders'}</h2><small>${decks.length} · By win rate</small></section>
 <div class=cmdgrid>${decks.map(x=>{
-let pts=x.tour.points,loss=x.total-x.wins-x.draws
+let loss=x.total-x.wins-x.draws
 return `<article class=cmdcard>
 ${!profileDeck&&me.id!=='demo'?`<a class=cardHit aria-label="View stats for ${e(x.key)}" href="${e(playerPath(person.id,x.key))}" onclick="openPlayerLink(event,selected,new URL(this.href).searchParams.get('deck'))"></a>`:''}
 <header>${artFor(x)}<strong title="${e(x.key)}">${e(titleOf(x))}</strong></header>
 <div class=cmddata>
 <div class=cmdnames>${e(x.key)}</div>
-<div class=cmdnumbers><div><small>Win rate</small><b>${percent(x.wins,x.total)}</b></div><div><small>Games</small><b>${x.total}</b></div><div><small>Pts/event game</small><b>${x.tour.avg}</b></div></div>
+<div class=cmdnumbers><div><small>Win rate</small><b>${percent(x.wins,x.total)}</b></div><div><small>Games</small><b>${x.total}</b></div></div>
 <div class=cmddist aria-hidden=true><i style="flex:${x.wins}"></i><i style="flex:${x.draws}"></i><i style="flex:${loss}"></i></div>
-<div class=cmdlegend><span>${x.wins} W</span><span>${x.draws} D</span><span>${loss} L</span><strong>${pts} pts</strong></div>
+<div class=cmdlegend><span>${x.wins} W</span><span>${x.draws} D</span><span>${loss} L</span></div>
 </div></article>`
 }).join('')}</div>
 ${own?bars('Keep',breakdown(x=>keep(x.m))):''}`:'<p>Não há partidas para esse período e origem.</p>'}
