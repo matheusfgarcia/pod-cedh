@@ -197,7 +197,7 @@ w=null;draft={};undone=false;draw()
 }
 function tournamentView(){
 let events=groupByEvents(orderedGames().filter(g=>tdInfo(g).topdeck).map(g=>({g})))
-modal('<h2>My tournaments · '+events.size+'</h2><small>A dash means no official value was supplied. Refresh history to include older results.</small>'+Array.from(events,([k,items])=>{let gs=items.map(x=>x.g),r=roll(gs);return '<details><summary>'+e(tdInfo(gs[0]).event)+' · '+r.points+' pts</summary><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L</p>'+officialLine(k)+'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(k)+'">TopDeck.gg</a>'+gs.slice().reverse().map(g=>'<small>Round '+e(tdInfo(g).round)+'</small>'+gameRows([g])).join('')+'</details>'}).join(''))
+modal('<h2>My tournaments · '+events.size+'</h2><small>A dash means no official value was supplied. Refresh history to include older results.</small>'+Array.from(events.values(),items=>{let gs=items.map(x=>x.g),k=tdInfo(gs[0]).topdeck,r=roll(gs);return '<details><summary>'+e(tdInfo(gs[0]).event)+' · '+r.points+' pts</summary><p>'+r.wins+' W · '+r.draws+' D · '+(r.n-r.wins-r.draws)+' L</p>'+officialLine(k)+'<a target="_blank" rel=noopener href="https://topdeck.gg/bracket/'+encodeURIComponent(k)+'">TopDeck.gg</a>'+gs.slice().reverse().map(g=>'<small>Round '+e(tdInfo(g).round)+'</small>'+gameRows([g])).join('')+'</details>'}).join(''))
 }
 function queueKey(){return key+'-outbox'}
 function outbox(){return JSON.parse(localStorage.getItem(queueKey())||'[]')}
