@@ -469,6 +469,7 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
  .matrixScroll{padding-bottom:6px}
  .tools button,.deckHeading button{min-height:44px}
 }
+
 .profileSwitch{display:none}
 @media(max-width:700px){
  .playerHero{margin:8px 0 12px}
@@ -530,10 +531,41 @@ section.crossSeats,section.deckLab,section.simFinal{display:block;width:100%;max
  .profileIdentity .memberTools .copyProfile+button{flex:1}
  #profilePanels .seatBands{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
+.simFiles{padding:10px 14px;background:#182225;border:1px solid #344143;border-radius:14px;margin-bottom:16px}
+.simFiles summary{cursor:pointer;line-height:1.5;padding:10px 0;color:#c9fa82}
+.simFiles input{width:100%;font-size:16px}
+.duelFilters,.duelPicks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.duelFilters select{width:100%;margin:4px 0 0;font-size:16px;text-overflow:ellipsis}
+.duelPicks .art.wide{display:flex;width:100%;height:88px;margin:0 0 8px;overflow:hidden;border-radius:12px}
+.duelPicks img{min-width:0;flex:1;object-fit:cover}
+.duelPicks strong{display:block;color:#cefa8d;line-height:1.35}
+.duelGrid{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:16px 0}
+.duelGrid th,.duelGrid td{padding:9px 3px;border-bottom:1px solid #354046;text-align:center;overflow-wrap:anywhere}
+.duelGrid th:first-child{width:40%;text-align:left}
+.duelGrid thead th{background:#242f32;color:#d4e5e0}
+.duelGrid td span{display:block;padding:5px 1px;border-radius:8px;font-weight:650}
+.duelGrid small{font-weight:400;font-size:12px;margin:3px 0 0}
+.duelGrid .positive{color:#c9fa82;background:#213728}
+.duelGrid .negative{color:#ffd39e;background:#392e24}
+.duelGrid .lowSample{color:#aab8bc}
+.matchMap .heat{display:block;border-radius:8px;padding:8px 1px;font-weight:650;font-variant-numeric:tabular-nums}
+.matchMap .heat.high{background:#23452f;color:#c9fa82}
+.matchMap .heat.low{background:#442e21;color:#ffc992}
+.matchMap .heat.even{background:#293b46;color:#a6d9fc}
+.matchMap .heat.muted{color:#b4c1c6}
+.matchMap .heat small{font-weight:400}
+.matchMap .duelFilters select{width:100%;padding-inline:6px}
+@media(max-width:420px){#profilePanels .matchMap .matrixScroll{margin-inline:-6px}#profilePanels .matchMap tbody tr{gap:2px}}
 .podHonors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin-top:12px}
 .podHonors article{background:#202d30;border-radius:12px;padding:14px;overflow-wrap:anywhere}
 .podHonors b{display:block;color:#c9fa82;font-size:24px;margin:6px 0}
 .podHonors a{display:block;color:inherit;padding:10px 0;border-top:1px solid #394649}
+.openSeat{width:100%;margin:8px 0;padding:16px;border:1px dashed #91a599;color:#c9fa82;border-radius:12px}
+#sessionOffer:not([hidden]){margin:12px auto;max-width:820px}
+#sessionOffer .insight{display:block}
+#sessionOffer details{margin:12px 0;max-height:230px;overflow:auto}
+#sessionOffer .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#sessionOffer button{min-height:44px;white-space:normal}
 #user:not([hidden]){min-height:44px;position:relative;padding-right:25px;font-size:14px}
 #user:after{content:'⌄';position:absolute;right:9px;top:10px;color:#c9fa82}
 .accountNav{display:grid;gap:8px}
