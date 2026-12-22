@@ -13,7 +13,7 @@ assert.ok((await (await req('sdk.js')).text()).length>100000)
 const fields={},pick=s=>fields[s]??={value:'',showModal(){},querySelector:pick,close(){}}
 let data={me:{id:'a',name:'A'},players:[{id:'a',name:'A'},{id:'b',name:'B'}],rows:[],owned:[{owner:'b',commander:'Tymna the Weaver'}],totals:[{owner:'b',commander:'Arcum Dagsson',total:3,wins:1,draws:0,pos:1}],decks:[]}
 const db={rpc:async()=>({data})}
-let ui=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+';catalog=cat;return {setOfficial:v=>official=v,tournamentView,rotate,pulse,roll,cardKey,compileCommunity,assignDeck,score,load,draw,ranked,deckCode,picker,who,go,quickKeep,report,collection,historyPage,seat}')({querySelector:pick},{createClient:()=>db},{getItem:()=>null,setItem(){}},{search:''},cat)
+let ui=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+';catalog=cat;return {tournamentStats,setOfficial:v=>official=v,tournamentView,rotate,pulse,roll,cardKey,compileCommunity,assignDeck,score,load,draw,ranked,deckCode,picker,who,go,quickKeep,report,collection,historyPage,seat}')({querySelector:pick},{createClient:()=>db},{getItem:()=>null,setItem(){}},{search:''},cat)
 await ui.load()
 assert.equal(ui.ranked('b','')[0].n,'Tymna the Weaver')
 assert.equal(ui.ranked('b','')[1].n,'Arcum Dagsson')
@@ -285,3 +285,13 @@ assert.equal(sessionNotes.notes.g0.meta.notes,'preserve')
 assert.equal(sessionNotes.notes.g0.version,'v')
 assert.equal(sessionNotes.notes.g1.meta.minutes,35)
 console.log('Signed-in session grouping retries only unfinished notes')
+const eventRound=(topdeck,round)=>[{id:'a',t:100,details:JSON.stringify({topdeck,round})}]
+ui.setOfficial({first:{final_rank:2},second:{final_rank:7}})
+const standings=ui.tournamentStats([eventRound('first','Finals'),eventRound('first',2),eventRound('second','Top 16'),eventRound('third',1)])
+assert.equal(standings.events.length,3)
+assert.equal(standings.top4,1)
+assert.equal(standings.cuts,2)
+assert.equal(standings.unknown,1)
+assert.equal(standings.known,2)
+assert.equal(ui.tournamentStats([eventRound('second',1)]).known,0)
+console.log('Tournament placements, unique events and cut coverage passed')
