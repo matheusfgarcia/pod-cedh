@@ -194,7 +194,7 @@ const sessionGap=3*3600000
 let offeredSession=null,sessionVisit='',sessionSaving=false
 function suggestSession(history,now=Date.now()){
  const ordered=history.filter(g=>g[0]?.game&&Number.isFinite(g[0].t)&&selfSeat(g)).sort((a,b)=>b[0].t-a[0].t)
- if(!ordered.length||now-ordered[0][0].t<sessionGap)return []
+ if(!ordered.length||!sessionDelay()||now-ordered[0][0].t<sessionDelay())return []
  let batch=[]
  for(const g of ordered){
   const meta=entry(g).meta
@@ -225,7 +225,7 @@ function offerSession(){
 function renderSessionOffer(){
  const node=$('#sessionOffer')
  if(!node)return
- if(offeredSession&&!sessionSaving&&games.some(g=>g[0].t>Date.now()-sessionGap))offeredSession=null
+ if(offeredSession&&!sessionSaving&&games.some(g=>g[0].t>Date.now()-sessionDelay()))offeredSession=null
  const offer=offeredSession
  node.hidden=!offer||offer.owner!==key||!!room||![0,1,2].includes(page)||page===2&&selected&&selected!==me.id
  if(node.hidden)return
@@ -278,4 +278,193 @@ async function decideSession(choice){
  }catch{
   offer.status='Could not finish saving. Retry to save the remaining games.'
  }finally{sessionSaving=false;renderSessionOffer()}
+}
+
+function sessionGroups(){
+ const groups=new Map()
+ for(const g of orderedGames()){
+  if(tdInfo(g).topdeck||!selfSeat(g))continue
+  const name=entry(g).meta?.session?.trim()||''
+  if(!groups.has(name))groups.set(name,[])
+  groups.get(name).push(g)
+ }
+ return [...groups].sort(([a],[b])=>Number(!a)-Number(!b))
+}
+function mySessions(message=''){
+ const groups=sessionGroups()
+ modal('<h2>My sessions</h2><small>Private · Casual games only</small><p role=status>'+e(message)+'</p><div class=sessionList>'+
+ (groups.map(([name,list],i)=>{
+  const x=roll(list)
+  return '<button data-session="'+i+'"><strong>'+e(name||'Ungrouped')+'</strong><span>'+percent(x.wins,x.n)+'</span><small>'+x.n+' games · '+x.wins+' W · '+x.draws+' D · '+(x.n-x.wins-x.draws)+' L</small></button>'
+ }).join('')||'<p>No casual games yet.</p>')+'</div>')
+ box.querySelectorAll?.('[data-session]').forEach(btn=>btn.onclick=()=>editSession(...groups[+btn.dataset.session]))
+}
+function editSession(name,list){
+ modal('<h2>'+e(name||'Ungrouped')+'</h2><label>Session name<input id=sessionName maxlength=80 value="'+e(name)+'"></label>'+
+ '<small>Select all to rename or choose games to move into another session. An existing name merges them.</small>'+
+ '<div class=sessionGames>'+list.map((g,i)=>'<label><input type=checkbox data-game="'+i+'" '+(name?'checked':'')+'><span>'+e(selfSeat(g).d||'No commander')+'<small>'+e(new Date(g[0].t).toLocaleString())+'</small></span></label>').join('')+'</div>'+
+ (name?'<details id="sessionRecap"><summary>Session recap</summary><div id="recapBody"></div></details>':'')+
+ '<div class=tools><button id=sessionSave class=primary>Save</button>'+(name?'<button id=sessionRemove>Ungroup</button>':'')+'<button onclick="mySessions()">Back</button></div><small role=status id=sessionStatus></small>')
+ if(name)$('#sessionRecap').ontoggle=ev=>{
+  if(ev.currentTarget.open)showSessionRecap(list,$('#recapBody'))
+ }
+ const submit=async remove=>{
+  if(sessionSaving)return
+  const chosen=Array.from(box.querySelectorAll('[data-game]:checked'),x=>list[+x.dataset.game])
+  const title=remove?'':$('#sessionName').value.trim()
+  const status=$('#sessionStatus')
+  if(!chosen.length||!remove&&!title){status.textContent='Select games and enter a name.';return}
+  if(title===name){status.textContent='Enter a different name.';return}
+  if(title&&sessionGroups().some(([k])=>k===title)&&!confirm('Move selected games into this existing session?'))return
+  sessionSaving=true
+  status.textContent='Saving…'
+  try{
+   await changeSession(chosen,name,title)
+   if(box.open&&status.isConnected)mySessions('Saved')
+  }catch{status.textContent='Could not finish. Reopen Sessions to check saved games.'}
+  finally{
+   sessionSaving=false
+   if(page===1)historyPage()
+   if(page===5){sessionFilter='';pulse()}
+  }
+ }
+ $('#sessionSave').onclick=()=>submit(false)
+ if(name)$('#sessionRemove').onclick=()=>submit(true)
+}
+async function changeSession(list,from,to){
+ const owner=key
+ if(!sandboxPreview)await book()
+ if(owner!==key||!list.length||to.length>80||list.some(g=>!games.includes(g)||tdInfo(g).topdeck||!selfSeat(g)||(entry(g).meta?.session?.trim()||'')!==from))throw Error('Refresh sessions')
+ if(sandboxPreview){
+  const saved=JSON.parse(localStorage.getItem(previewSessionsKey)||'{}')
+  for(const g of list)saved[g[0].game]=to||false
+  localStorage.setItem(previewSessionsKey,JSON.stringify(saved))
+ }
+ for(const g of list){
+  if(owner!==key)throw Error('Profile changed')
+  const game=g[0].game,note=entry(g),meta={...note.meta}
+  if(to){meta.session=to;delete meta.skipSession}
+  else{delete meta.session;meta.skipSession=true}
+  if(sandboxPreview)journal.notes[game]={...note,meta}
+  else await book({action:'note',game,code:note.code??null,version:note.version??null,meta})
+ }
+ if(offeredSession?.batch.some(g=>list.includes(g))){offeredSession=null;renderSessionOffer()}
+}
+
+function sessionDelay(){
+ if(typeof localStorage==="undefined")return sessionGap
+ const hours=Number(localStorage.getItem(key+'-sessionHours')??3)
+ return [0,1,2,3,6,12].includes(hours)?hours*3600000:3*3600000
+}
+function deviceAvatar(){
+ const mark=localStorage.getItem(key+'-avatar')||''
+ const color=localStorage.getItem(key+'-accent')
+ return {mark:mark||initials(me.name),color:['lime','sky','gold','lilac'].includes(color)?color:'lime'}
+}
+function paintAvatar(){
+ const a=deviceAvatar()
+ $('#user').textContent=a.mark
+ $('#user').setAttribute?.('data-accent',a.color)
+}
+function deviceOptions(){
+ const a=deviceAvatar()
+ return '<label>Initials<input id="avatarMark" maxlength="2" placeholder="'+e(initials(me.name))+'" value="'+e(localStorage.getItem(key+'-avatar')||'')+'" onchange="setMark(this.value)"></label>'+
+ '<label>Avatar<select onchange="localStorage.setItem(key+\\x27-accent\\x27,this.value);paintAvatar()">'+['lime','sky','gold','lilac'].map(c=>opt(c,c[0].toUpperCase()+c.slice(1),a.color)).join('')+'</select></label>'+
+ '<label>Session suggestions<select onchange="setSessionDelay(+this.value)">'+[0,1,2,3,6,12].map(h=>opt(h,h?'After '+h+' h':'Off',sessionDelay()/3600000)).join('')+'</select></label><small>On this device only</small>'
+}
+function setMark(value){
+ const mark=Array.from(value.trim().toUpperCase()).filter(x=>/[\p{L}\p{N}]/u.test(x)).slice(0,2).join('')
+ localStorage.setItem(key+'-avatar',mark)
+ $('#avatarMark').value=mark
+ paintAvatar()
+}
+function setSessionDelay(hours){
+ if(![0,1,2,3,6,12].includes(hours)||sessionSaving)return
+ localStorage.setItem(key+'-sessionHours',String(hours))
+ offeredSession=null
+ sessionVisit=''
+ renderSessionOffer()
+ if(hours)offerSession()
+}
+
+function recapStats(list){
+ const rows=list.filter(g=>selfSeat(g)&&!tdInfo(g).topdeck).sort((a,b)=>b[0].t-a[0].t)
+ if(!rows.length)return null
+ const {n,wins,draws,trail}=roll(rows)
+ const decks=new Map()
+ for(const g of rows){
+  const seat=selfSeat(g),name=seat.d?canon(seat.d):'Unknown commander'
+  const k=cardKey(name),d=decks.get(k)||{name,n:0,w:0}
+  d.n++;d.w+=Number(seat.pos===seat.w);decks.set(k,d)
+ }
+ return {n,wins,draws,losses:n-wins-draws,results:trail.slice(-10).map(x=>x.result),
+  decks:[...decks.values()].sort((a,b)=>b.n-a.n||b.w-a.w||a.name.localeCompare(b.name))}
+}
+function paintSessionCard(ctx,s){
+ const ink='#f2f7f5',lime='#c9fa82',gray='#b3c5c6'
+ function block(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ function line(value,x,y,size,color=ink,width=940,align='left'){
+  ctx.font='bold '+size+'px system-ui, sans-serif'
+  ctx.fillStyle=color;ctx.textAlign=align
+  let str=String(value)
+  if(ctx.measureText(str).width>width){
+   const chars=Array.from(str)
+   while(chars.length&&ctx.measureText(chars.join('')+'…').width>width)chars.pop()
+   str=chars.join('')+'…'
+  }
+  ctx.fillText(str,x,y,width)
+ }
+ block(0,0,1080,1350,'#10181b')
+ block(0,0,1080,12,lime)
+ line('POD   /   cEDH',66,94,38,lime)
+ line('SESSION RECAP',1014,94,31,gray,460,'right')
+ line(percent(s.wins,s.n),60,313,184,lime,925)
+ line('WIN RATE   ·   '+s.n+' GAMES',68,381,36)
+ const metrics=[[s.wins,'WINS',lime],[s.draws,'DRAWS','#84cfe9'],[s.losses,'LOSSES',gray]]
+ metrics.forEach(([n,label,color],i)=>{
+  const x=66+i*322
+  block(x,435,304,168,'#203033')
+  line(n,x+26,523,68,color,254)
+  line(label,x+26,575,28,ink)
+ })
+ line('LAST '+s.results.length+'   /   OLDEST TO NEWEST',66,684,29,gray)
+ s.results.forEach((v,i)=>{
+  const x=66+i*96
+  block(x,719,84,82,{W:lime,D:'#84cfe9',L:gray}[v])
+  line(v,x+42,775,41,'#10181b',75,'center')
+ })
+ line(s.decks.length>3?'TOP 3 COMMANDERS':'COMMANDERS',66,900,31,gray)
+ line('WINS / GAMES',1014,900,26,gray,275,'right')
+ s.decks.slice(0,3).forEach((d,i)=>{
+  const y=935+i*92
+  block(66,y,948,2,'#32464b')
+  line(d.name,66,y+59,35,ink,710)
+  line(d.w+' / '+d.n,1014,y+59,35,lime,218,'right')
+ })
+ line('podcedh.vercel.app',66,1290,30,gray)
+}
+function showSessionRecap(list,node){
+ const stats=recapStats(list)
+ if(!stats){node.textContent='No casual games.';return}
+ node.innerHTML='<small>Full session · Your results only</small><canvas width="1080" height="1350" style="display:block;width:100%;height:auto;margin:12px auto;border-radius:14px" role="img"></canvas><div class=tools><button data-download disabled>PNG ↓</button><button data-share hidden>Share</button></div><small role=status></small>'
+ const canvas=node.querySelector('canvas'),status=node.querySelector('[role=status]')
+ canvas.setAttribute('aria-label',stats.wins+' wins, '+stats.draws+' draws, '+stats.losses+' losses. '+stats.decks.slice(0,3).map(d=>d.name).join(', '))
+ paintSessionCard(canvas.getContext('2d'),stats)
+ canvas.toBlob(blob=>{
+  if(!blob){status.textContent='Image unavailable.';return}
+  const download=node.querySelector('[data-download]'),share=node.querySelector('[data-share]')
+  const filename='pod-session.png'
+  download.disabled=false
+  download.onclick=()=>{
+   const a=document.createElement('a'),url=URL.createObjectURL(blob)
+   a.href=url;a.download=filename;a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }
+  if(navigator.share&&navigator.canShare&&typeof File!=='undefined'){
+   const files=[new File([blob],filename,{type:'image/png'})]
+   if(!navigator.canShare({files}))return
+   share.hidden=false
+   share.onclick=async()=>{try{await navigator.share({files})}catch(err){if(err.name!=='AbortError')status.textContent='Download the PNG instead.'}}
+  }
+ },'image/png')
 }
