@@ -14,6 +14,28 @@ article{position:relative;overflow:hidden;padding:0 12px 0 0;gap:0;margin:9px 0;
 const keeps=['7 (1st)','7 (2nd)','6','5','4','3','2','1','0'],keep=m=>m==null?'Não informado':keeps[Math.min(m,8)]
 function groupBy(a,f){return a.reduce((o,x)=>{(o[f(x)]??=[]).push(x);return o},Object.create(null))}
 const $=s=>document.querySelector(s),box=$('dialog'),root=$('main'),e=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+function enableBackdropClose(dialog){
+ let start=null
+ const outside=event=>{
+  if(!dialog.open||event.target!==dialog)return false
+  const {left,right,top,bottom}=dialog.getBoundingClientRect()
+  return event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom
+ }
+ const reset=()=>{start=null}
+ dialog.addEventListener('pointerdown',event=>{
+  start=event.isPrimary&&event.button===0&&outside(event)?event:null
+ })
+ dialog.addEventListener('pointercancel',reset)
+ dialog.addEventListener('close',reset)
+ dialog.addEventListener('click',event=>{
+  const down=start
+  reset()
+  if(!down||!outside(event)||event.button!==0||!event.isTrusted)return
+  if(Math.hypot(event.clientX-down.clientX,event.clientY-down.clientY)>12)return
+  dialog.close()
+ })
+}
+if(box.addEventListener)enableBackdropClose(box)
 let me,players,games=[],p,w=null,page=0,busy=false,key
 const sbURL='https://example-project.supabase.co',pk='sb_publishable_REPLACE_ME'
 const sandboxPreview=false
@@ -692,6 +714,7 @@ ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,
 <div id="profilePanels" data-view="${profilePanel}" class="${n?'hasStats':''}">
 ${n?profileSwitch():''}
 <div id="panel-overview">
+${own&&originFilter!=='local'?profileEvents(matches,profileDeck):''}
 ${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
 ${n?`<details class=eventScore><summary>Tournament points</summary><p>${tournament.points} pts · ${tournament.avg} per tournament game ${scoreHelp()}</p></details>`:''}
 ${own&&n?monthlyRecap(rows):""}

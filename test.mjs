@@ -13,7 +13,7 @@ assert.ok((await (await req('sdk.js')).text()).length>100000)
 const fields={},pick=s=>fields[s]??={value:'',showModal(){},querySelector:pick,close(){}}
 let data={me:{id:'a',name:'A'},players:[{id:'a',name:'A'},{id:'b',name:'B'}],rows:[],owned:[{owner:'b',commander:'Tymna the Weaver'}],totals:[{owner:'b',commander:'Arcum Dagsson',total:3,wins:1,draws:0,pos:1}],decks:[]}
 const db={rpc:async()=>({data})}
-let ui=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+';catalog=cat;return {rotate,pulse,roll,cardKey,compileCommunity,assignDeck,score,load,draw,ranked,deckCode,picker,who,go,quickKeep,report,collection,historyPage,seat}')({querySelector:pick},{createClient:()=>db},{getItem:()=>null,setItem(){}},{search:''},cat)
+let ui=new Function('document','supabase','localStorage','location','cat',js.split('start().catch')[0]+';catalog=cat;return {tournamentStats,setOfficial:v=>official=v,tournamentView,rotate,pulse,roll,cardKey,compileCommunity,assignDeck,score,load,draw,ranked,deckCode,picker,who,go,quickKeep,report,collection,historyPage,seat}')({querySelector:pick},{createClient:()=>db},{getItem:()=>null,setItem(){}},{search:''},cat)
 await ui.load()
 assert.equal(ui.ranked('b','')[0].n,'Tymna the Weaver')
 assert.equal(ui.ranked('b','')[1].n,'Arcum Dagsson')
@@ -47,6 +47,11 @@ assert.ok(pick('main').innerHTML.includes(cat['Ishai, Ojutai Dragonspeaker']))
 assert.ok(pick('main').innerHTML.includes(cat['Rograkh, Son of Rohgahh']))
 ui.historyPage()
 assert.ok(pick('main').innerHTML.includes('topdeck.gg/bracket/event'))
+ui.setOfficial({event:{final_rank:3}})
+ui.tournamentView()
+assert.match(pick('dialog').innerHTML,/Final place · 3/)
+assert.match(pick('dialog').innerHTML,/href="https:\/\/topdeck\.gg\/bracket\/event"/)
+assert.doesNotMatch(pick('dialog').innerHTML,/event%3A/i)
 assert.ok(!pick('main').innerHTML.includes('Invite'))
 data.rows=[];await ui.load();ui.report()
 assert.ok(pick('main').innerHTML.includes('/duelo.webp'))
@@ -281,3 +286,27 @@ assert.equal(sessionNotes.notes.g0.meta.notes,'preserve')
 assert.equal(sessionNotes.notes.g0.version,'v')
 assert.equal(sessionNotes.notes.g1.meta.minutes,35)
 console.log('Signed-in session grouping retries only unfinished notes')
+const eventRound=(topdeck,round)=>[{id:'a',t:100,details:JSON.stringify({topdeck,round})}]
+ui.setOfficial({first:{final_rank:2},second:{final_rank:7}})
+const standings=ui.tournamentStats([eventRound('first','Finals'),eventRound('first',2),eventRound('second','Top 16'),eventRound('third',1)])
+assert.equal(standings.events.length,3)
+assert.equal(standings.top4,1)
+assert.equal(standings.cuts,2)
+assert.equal(standings.unknown,1)
+assert.equal(standings.known,2)
+assert.equal(ui.tournamentStats([eventRound('second',1)]).known,0)
+console.log('Tournament placements, unique events and cut coverage passed')
+const bindBackdrop=new Function(js.slice(js.indexOf('function enableBackdropClose'),js.indexOf('if(box.addEventListener)enableBackdropClose'))+';return enableBackdropClose')()
+const listeners={}
+const popup={open:true,addEventListener:(k,fn)=>listeners[k]=fn,close(){this.open=false},getBoundingClientRect:()=>({left:0,right:360,top:140,bottom:740})}
+bindBackdrop(popup)
+const tap=(type,y,extra={})=>listeners[type]({clientX:120,clientY:y,isPrimary:true,isTrusted:true,target:popup,button:0,...extra})
+for(const [start,end] of [[145,135],[130,145],[160,160],[20,110]]){
+ tap('pointerdown',start);tap('click',end);assert.ok(popup.open)
+}
+tap('pointerdown',35);tap('pointercancel',35);tap('click',35);assert.ok(popup.open)
+tap('pointerdown',40);tap('click',42);assert.equal(popup.open,false)
+popup.open=true
+tap('pointerdown',40,{button:2});tap('click',40);assert.ok(popup.open)
+tap('pointerdown',40);tap('click',40);assert.equal(popup.open,false)
+console.log('Dialog backdrop taps, inside clicks, drags and cancellation passed')
