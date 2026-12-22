@@ -600,3 +600,14 @@ section.hallRecords{display:block;width:100%;box-sizing:border-box}
  .deckLab .podHonors{grid-template-columns:minmax(0,1fr)}
  .deckLab .podHonors article{padding:14px}
 }
+
+.gameType{container-type:inline-size;display:grid;grid-template-columns:1fr 1.65fr 1.2fr;gap:3px;padding:4px;background:#111a1d;border:1px solid #334145;border-radius:16px;width:min(100%,390px);box-sizing:border-box;margin:12px 0}
+.periodControls .gameType{margin:0}
+.filters .gameType{grid-column:1/-1;grid-row:1;margin:0}
+.gameType label{position:relative;display:block;margin:0;padding:0;cursor:pointer;min-width:0}
+.gameType input[type=radio]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.gameType span{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:12px;min-height:44px;font:600 13px system-ui;color:#b8c5c6}
+.gameType svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.gameType input:checked+span{background:#c9fa82;color:#132014}
+.gameType input:focus-visible+span{outline:2px solid white;outline-offset:1px}
+@container(max-width:315px){.gameType span svg{display:none}.gameType span{font-size:12px}}

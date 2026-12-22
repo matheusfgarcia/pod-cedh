@@ -292,7 +292,12 @@ p[i]={id,code:$('#mine').value!==''?library[$('#mine').value]?.code:(d===x.d?x.c
 let tdFilter='all',originFilter='all'
 const tdInfo=g=>JSON.parse(g[0].details||'{}')
 const bySource=(g,f)=>f==='all'||(f==='td'?!!tdInfo(g).topdeck:!tdInfo(g).topdeck)
-function sourceTabs(f,action){return '<div class=chips>'+[['all','Tudo'],['td','TopDeck'],['local','Manuais']].map(([key,title])=>`<button class="${f===key?'active':''}" onclick="${action.replace('KEY',key)}">${title}</button>`).join('')+'</div>'}
+function sourceTabs(f,action,name='gameType'){
+ const modes=[['all','All','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],['td','Tournament','M6 3h12v6a6 6 0 0 1-12 0z M6 5H2q0 7 5 7 M18 5h4q0 7-5 7 M12 15v5 M7 21h10'],['local','Casual','M12 2l10 10-10 10L2 12z M12 10v4 M10 12h4']]
+ return '<div class="gameType" role="radiogroup" aria-label="Game type">'+modes.map(([key,title,path])=>
+  `<label><input type="radio" name="${name}" value="${key}" ${key===f?'checked':''} onchange="${action.replace('KEY',key)}"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${title}</span></label>`
+ ).join('')+'</div>'
+}
 async function tdManage(payload={}){
 let {data,error}=await db.rpc('pod_td_manage',{payload})
 if(error)throw Error(error.message)
