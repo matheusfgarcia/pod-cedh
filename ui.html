@@ -692,6 +692,7 @@ ${'<div class=periodControls>'+periodPicker(years)+(own?sourceTabs(originFilter,
 <div id="profilePanels" data-view="${profilePanel}" class="${n?'hasStats':''}">
 ${n?profileSwitch():''}
 <div id="panel-overview">
+${own&&originFilter!=='local'?profileEvents(matches,profileDeck):''}
 ${n?profileInsights(rows,n,v,ties,decks,own||me.id==='demo',person.id):''}
 ${n?`<details class=eventScore><summary>Tournament points</summary><p>${tournament.points} pts · ${tournament.avg} per tournament game ${scoreHelp()}</p></details>`:''}
 ${own&&n?monthlyRecap(rows):""}
