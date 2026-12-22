@@ -149,9 +149,10 @@ function compareDecks(){
  const picker=(id,label,index)=>'<label>'+label+'<select id="'+id+'">'+library.map((x,i)=>opt(i,x.title,index)).join('')+'</select></label>'
  modal('<h2>Compare lists</h2><div class="duelFilters">'+picker('first','List A',0)+picker('second','List B',1)+
  '<label>Period<select id="duelDays"><option value="0">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>'+
- '<label>Source<select id="duelSource"><option value="all">All games</option><option value="td">TopDeck</option><option value="local">Manual</option></select></label></div><div id="comparison" aria-live="polite"></div>')
- const update=()=>$('#comparison').innerHTML=compareLists(+$('#first').value,+$('#second').value,+$('#duelDays').value,$('#duelSource').value)
- for(const id of ['first','second','duelDays','duelSource'])$('#'+id).onchange=update
+ '</div>'+sourceTabs('all','','duelType')+'<div id="comparison" aria-live="polite"></div>')
+ const update=()=>$('#comparison').innerHTML=compareLists(+$('#first').value,+$('#second').value,+$('#duelDays').value,box.querySelector('input[name=duelType]:checked').value)
+ for(const input of box.querySelectorAll('input[name=duelType]'))input.onchange=update
+ for(const id of ['first','second','duelDays'])$('#'+id).onchange=update
  update()
 }
 function listStats(list,days,source,now){
@@ -433,7 +434,7 @@ holder.className='historysplit';side.className='historydetail';grid.before(holde
 function preview(item){
 grid.querySelector('.chosen')?.classList.remove('chosen');item.classList.add('chosen')
 let g=games[Number(item.dataset.index)],info=tdInfo(g)
-side.innerHTML='<small>'+e(info.event||'Manual game')+'</small><h2>'+e(info.topdeck?'Round '+info.round+' · Table '+info.table:new Date(g[0].t).toLocaleString('en-GB'))+'</h2><p>'+e(g.find(x=>x.pos===x.w)?.n?g.find(x=>x.pos===x.w).n+' wins':'Draw')+'</p>'
+side.innerHTML='<small>'+e(info.event||'Casual game')+'</small><h2>'+e(info.topdeck?'Round '+info.round+' · Table '+info.table:new Date(g[0].t).toLocaleString('en-GB'))+'</h2><p>'+e(g.find(x=>x.pos===x.w)?.n?g.find(x=>x.pos===x.w).n+' wins':'Draw')+'</p>'
 for(let child of [...item.children].slice(1))side.append(child.cloneNode(true))
 }
 first.closest('.tgroup')?.setAttribute('open','')
